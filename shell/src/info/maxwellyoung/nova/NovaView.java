@@ -176,6 +176,9 @@ public final class NovaView extends View {
     private final Typeface medium = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 500, false);
     private final Typeface bold = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 600, false);
     private final Typeface heavy = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 700, false);
+    private final Typeface mono = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL);
+    private final Typeface monoBold = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+    private final Typeface serifBold = Typeface.create(Typeface.SERIF, Typeface.BOLD);
     private float scale = 1, ox, oy;
     private long enteredAt;
     private int enterDir;
@@ -183,14 +186,18 @@ public final class NovaView extends View {
     private long toastAt, toastUntil;
 
     // Live hardware skin state (180ms smooth ARGB morph) + procedural surface micro-textures.
-    private Themes.Palette theme = Themes.OBSIDIAN, prevTheme = Themes.OBSIDIAN;
+    private Themes.Palette theme = Themes.NOIR, prevTheme = Themes.NOIR;
     private long themeAt;
     private int scrimGround = 0;
     private LinearGradient scrimHome, scrimList;
-    private final BitmapShader paperGrain, dmgGrid;
+    private final BitmapShader paperGrain, dmgGrid, scanlineGrid;
+    private final LinearGradient glassSheen = new LinearGradient(0, 0, W * 0.76f, H * 0.66f,
+        new int[] {0x32529FFF, 0x12529FFF, 0x00529FFF}, new float[] {0f, 0.44f, 1f}, Shader.TileMode.CLAMP);
     private final Paint texturePaint = new Paint();
     private final LinearGradient maskLeft = new LinearGradient(0, 0, 68, 0, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP);
+    private final LinearGradient maskLeftLight = new LinearGradient(0, 0, 34, 0, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP);
     private final LinearGradient maskRight = new LinearGradient(W - 76, 0, W, 0, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
+    private final LinearGradient maskRightLight = new LinearGradient(W - 34, 0, W, 0, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
     private final Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path bookmarkPath = new Path();
     private final SimpleDateFormat noteFmt = new SimpleDateFormat("d MMM HH:mm", Locale.getDefault());
@@ -347,6 +354,7 @@ public final class NovaView extends View {
         maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         paperGrain = buildPaperGrain();
         dmgGrid = buildDmgGrid();
+        scanlineGrid = buildScanlineGrid();
         setFocusable(true);
         setFocusableInTouchMode(true);
         stack.add(new Screen(Kind.HOME, null, null, null, null));
@@ -374,6 +382,17 @@ public final class NovaView extends View {
         for (int y = 0; y < 4; y++) {
             for (int x = 0; x < 4; x++) {
                 b.setPixel(x, y, (x == 0 || y == 0) ? 0x16000000 : 0x00000000);
+            }
+        }
+        return new BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+    }
+
+    /** Ultra-fine 4x3 Trinitron PVM horizontal aperture grille shader (zero image assets). */
+    private static BitmapShader buildScanlineGrid() {
+        Bitmap b = Bitmap.createBitmap(4, 3, Bitmap.Config.ARGB_8888);
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 4; x++) {
+                b.setPixel(x, y, y == 0 ? 0x1D000000 : (y == 1 && x == 0 ? 0x0AFFFFFF : 0x00000000));
             }
         }
         return new BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
@@ -528,15 +547,20 @@ public final class NovaView extends View {
     private int cWarn() { return Themes.mix(prevTheme.warn, theme.warn, themeT()); }
     private int cStar() { return Themes.mix(prevTheme.star, theme.star, themeT()); }
     private int cAccent() { return Themes.mix(prevTheme.accent, theme.accent, themeT()); }
+    private int cMatInner() { return Themes.mix(prevTheme.matInner, theme.matInner, themeT()); }
+    private int cBevel() { return Themes.mix(prevTheme.bevelColor, theme.bevelColor, themeT()); }
 
     private void ensureScrims(int ground) {
         if (ground == scrimGround && scrimHome != null) return;
         scrimGround = ground;
         int rgb = ground & 0x00FFFFFF;
+        // Anchor top header band so status clock, battery %, and shelf eyebrow stay >= 5.5:1 over vivid washes.
         scrimHome = new LinearGradient(0, 0, 0, H * 0.84f,
-            new int[] {0x24000000 | rgb, 0xCC000000 | rgb, ground}, new float[] {0f, 0.56f, 1f}, Shader.TileMode.CLAMP);
+            new int[] {0xE4000000 | rgb, 0x9C000000 | rgb, 0x2E000000 | rgb, 0xCC000000 | rgb, ground},
+            new float[] {0f, 0.15f, 0.34f, 0.60f, 1f}, Shader.TileMode.CLAMP);
         scrimList = new LinearGradient(0, 0, 0, H * 0.72f,
-            new int[] {0x50000000 | rgb, 0xDF000000 | rgb, ground}, new float[] {0f, 0.52f, 1f}, Shader.TileMode.CLAMP);
+            new int[] {0xD4000000 | rgb, 0x84000000 | rgb, 0xDF000000 | rgb, ground},
+            new float[] {0f, 0.18f, 0.56f, 1f}, Shader.TileMode.CLAMP);
     }
 
     // ------------------------------------------------------------------ input
@@ -1271,7 +1295,7 @@ public final class NovaView extends View {
 
         Screen s = top();
         drawScreenAmbient(c, s);
-        drawSurfaceTexture(c);
+        drawSurfaceTexture(c, s);
 
         float t = Math.min(1f, (now - enteredAt) / 170f);
         float e = 1 - (1 - t) * (1 - t) * (1 - t);
@@ -1379,8 +1403,10 @@ public final class NovaView extends View {
 
     private void focusRing(Canvas c, RectF box, float radius, boolean on) {
         if (!on) return;
-        ringTarget.set(box.left - 4, box.top - 4, box.right + 4, box.bottom + 4);
-        ringRadius = radius + 4;
+        boolean compact = Math.min(box.width(), box.height()) <= 92f;
+        float pad = theme.ringStyle == Themes.RING_MAT ? (compact ? 4.2f : 7f) : (compact ? 2.4f : 4f);
+        ringTarget.set(box.left - pad, box.top - pad, box.right + pad, box.bottom + pad);
+        ringRadius = radius + (theme.ringStyle == Themes.RING_SHARP ? 0f : pad * 0.7f);
         ringWanted = true;
         ringFill = false;
     }
@@ -1395,50 +1421,191 @@ public final class NovaView extends View {
             ease(ringCur.right, ringTarget.right, 0.35f), ease(ringCur.bottom, ringTarget.bottom, 0.35f));
     }
 
-    private void drawSurfaceTexture(Canvas c) {
-        if ("dmg".equals(theme.id)) {
+    private void drawSurfaceTexture(Canvas c, Screen s) {
+        if (theme.surfaceStyle == Themes.SURF_GRID) {
+            boolean quiet = s.kind != Kind.HOME && s.kind != Kind.SETTINGS && s.kind != Kind.ROULETTE;
+            texturePaint.setAlpha(quiet ? 145 : 255);
             texturePaint.setShader(dmgGrid);
             c.drawRect(0, 0, W, H, texturePaint);
             texturePaint.setShader(null);
-        } else if (theme.light) {
+            texturePaint.setAlpha(255);
+        } else if (theme.surfaceStyle == Themes.SURF_PAPER) {
             texturePaint.setShader(paperGrain);
             c.drawRect(0, 0, W, H, texturePaint);
             texturePaint.setShader(null);
+        } else if (theme.surfaceStyle == Themes.SURF_SCANLINE) {
+            texturePaint.setShader(scanlineGrid);
+            c.drawRect(0, 0, W, H, texturePaint);
+            texturePaint.setShader(null);
+        } else if (theme.surfaceStyle == Themes.SURF_GLASS) {
+            texturePaint.setShader(glassSheen);
+            c.drawRect(0, 0, W, H, texturePaint);
+            texturePaint.setShader(null);
         }
+    }
+
+    private float capRadius() {
+        return theme.ringStyle == Themes.RING_SHARP ? 2f
+            : (theme.ringStyle == Themes.RING_BRACKETS || theme.ringStyle == Themes.RING_TALLY) ? 4f
+            : Math.min(14f, theme.tileRadius);
+    }
+
+    private float tallyReserve(boolean on) {
+        return (on && theme.ringStyle == Themes.RING_TALLY) ? 20f : 0f;
     }
 
     private void drawRing(Canvas c) {
         stepRing();
+        boolean compact = Math.min(ringCur.width(), ringCur.height()) <= 96f;
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(3.2f);
         p.setColor(cFocus());
+        if (theme.ringStyle == Themes.RING_BRACKETS) {
+            // Precision corner viewfinder brackets (Braun / Field 01).
+            float leg = Math.min(compact ? 11f : 22f, Math.min(ringCur.width(), ringCur.height()) * 0.24f);
+            float pad = compact ? 0.5f : 2f;
+            float l = ringCur.left - pad, t = ringCur.top - pad, ri = ringCur.right + pad, b = ringCur.bottom + pad;
+            p.setStrokeWidth(compact ? 2.6f : 3.4f);
+            p.setStrokeCap(Paint.Cap.SQUARE);
+            c.drawLine(l, t + leg, l, t, p);
+            c.drawLine(l, t, l + leg, t, p);
+            c.drawLine(ri - leg, t, ri, t, p);
+            c.drawLine(ri, t, ri, t + leg, p);
+            c.drawLine(l, b - leg, l, b, p);
+            c.drawLine(l, b, l + leg, b, p);
+            c.drawLine(ri - leg, b, ri, b, p);
+            c.drawLine(ri, b - leg, ri, b, p);
+            p.setStrokeCap(Paint.Cap.BUTT);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        if (theme.ringStyle == Themes.RING_MAT) {
+            // Museum archival double-rule frame with clean breathing room around the artwork.
+            p.setStrokeWidth(compact ? 2.0f : 2.4f);
+            c.drawRoundRect(ringCur, ringRadius, ringRadius, p);
+            float inset = compact ? 2.6f : 4.4f;
+            RectF inner = new RectF(ringCur.left + inset, ringCur.top + inset, ringCur.right - inset, ringCur.bottom - inset);
+            int mi = cMatInner();
+            p.setStrokeWidth(theme.surfaceStyle == Themes.SURF_NONE ? (compact ? 1.5f : 2.0f) : 1.15f);
+            p.setColor((mi >>> 24) > 8 ? mi : cBorderStrong());
+            c.drawRoundRect(inner, Math.max(1.5f, ringRadius - inset * 0.8f), Math.max(1.5f, ringRadius - inset * 0.8f), p);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        if (theme.ringStyle == Themes.RING_TALLY) {
+            // Broadcast studio monitor safe-area frame with distinct crimson ON-AIR tally LED.
+            p.setStrokeWidth(compact ? 2.0f : 2.5f);
+            c.drawRoundRect(ringCur, ringRadius, ringRadius, p);
+            float my = ringCur.centerY();
+            float tickOut = compact ? 2.2f : 5f;
+            p.setStrokeWidth(compact ? 2.0f : 2.5f);
+            c.drawLine(ringCur.left - tickOut, my, ringCur.left + 3.5f, my, p);
+            c.drawLine(ringCur.right - 3.5f, my, ringCur.right + tickOut, my, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFE8322A);
+            p.setShadowLayer(compact ? 6f : 11f, 0, 0, 0xCCE8322A);
+            c.drawCircle(ringCur.right - 1f, ringCur.top + 1f, compact ? 3.6f : 4.8f, p);
+            p.clearShadowLayer();
+            return;
+        }
+        if (theme.ringStyle == Themes.RING_SHARP) {
+            // Crisp hard-edge hardware LCD cursor (zero soft glow).
+            p.setStrokeWidth(compact ? 2.4f : 3.2f);
+            c.drawRoundRect(ringCur, 2f, 2f, p);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        // Default OLED Glass ring with soft cover-tinted halo (plus bevel highlight on Midnight).
+        p.setStrokeWidth(compact ? 2.4f : 3.2f);
+        int bv = cBevel();
         if (!theme.light) {
-            int aura = 0x48FFFFFF;
-            if (ambientKey != null && coverAccent.containsKey(ambientKey)) {
+            int aura = (bv >>> 24) > 12 ? 0x7A7CC8FF : 0x48FFFFFF;
+            if ((bv >>> 24) <= 12 && ambientKey != null && coverAccent.containsKey(ambientKey)) {
                 aura = (0x78 << 24) | (coverAccent.get(ambientKey) & 0x00FFFFFF);
             }
-            p.setShadowLayer(16, 0, 0, aura);
+            p.setShadowLayer(compact ? 10 : 16, 0, 0, aura);
         }
         c.drawRoundRect(ringCur, ringRadius, ringRadius, p);
         p.clearShadowLayer();
+        if ((bv >>> 24) > 12) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(bv);
+            c.drawRect(ringCur.left + ringRadius, ringCur.top + 1.6f, ringCur.right - ringRadius, ringCur.top + 2.9f, p);
+        }
         p.setStyle(Paint.Style.FILL);
     }
 
     private void focusFill(Canvas c, RectF box, int color) {
+        float tr = Math.min(11f, theme.tileRadius);
         ringTarget.set(box);
-        ringRadius = 11;
+        ringRadius = tr;
         ringWanted = true;
         ringFill = true;
         stepRing();
         p.setColor(color);
-        c.drawRoundRect(ringCur, 11, 11, p);
+        c.drawRoundRect(ringCur, tr, tr, p);
+        int bv = cBevel();
+        if ((bv >>> 24) > 12) {
+            p.setColor(bv);
+            c.drawRect(ringCur.left + tr, ringCur.top + 1f, ringCur.right - tr, ringCur.top + 2.5f, p);
+        }
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.25f);
-        p.setColor(cBorderStrong());
-        c.drawRoundRect(ringCur, 11, 11, p);
+        if (theme.ringStyle == Themes.RING_BRACKETS) {
+            // Subtle structural border + signature 4-corner viewfinder brackets on every row.
+            p.setStrokeWidth(1.1f);
+            p.setColor(cBorder());
+            c.drawRoundRect(ringCur, tr, tr, p);
+            float leg = 9f;
+            float l = ringCur.left + 1.5f, t = ringCur.top + 1.5f, ri = ringCur.right - 1.5f, b = ringCur.bottom - 1.5f;
+            p.setStrokeWidth(2.6f);
+            p.setStrokeCap(Paint.Cap.SQUARE);
+            p.setColor(cFocus());
+            c.drawLine(l, t + leg, l, t, p);
+            c.drawLine(l, t, l + leg, t, p);
+            c.drawLine(ri - leg, t, ri, t, p);
+            c.drawLine(ri, t, ri, t + leg, p);
+            c.drawLine(l, b - leg, l, b, p);
+            c.drawLine(l, b, l + leg, b, p);
+            c.drawLine(ri - leg, b, ri, b, p);
+            c.drawLine(ri, b - leg, ri, b, p);
+            p.setStrokeCap(Paint.Cap.BUTT);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        if (theme.ringStyle == Themes.RING_TALLY) {
+            // Broadcast safe-area frame + midpoint ticks + crimson ON-AIR tally pip.
+            p.setStrokeWidth(1.8f);
+            p.setColor(cFocus());
+            c.drawRoundRect(ringCur, tr, tr, p);
+            float my = ringCur.centerY();
+            c.drawLine(ringCur.left - 3f, my, ringCur.left + 3.5f, my, p);
+            c.drawLine(ringCur.right - 3.5f, my, ringCur.right + 3f, my, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFE8322A);
+            c.drawCircle(ringCur.right - 14f, my, 4.0f, p);
+            return;
+        }
+        if (theme.ringStyle == Themes.RING_SHARP || theme.ringStyle == Themes.RING_MAT) {
+            p.setStrokeWidth(theme.ringStyle == Themes.RING_SHARP ? 2.4f : 1.8f);
+            p.setColor(cFocus());
+            c.drawRoundRect(ringCur, tr, tr, p);
+            if (theme.ringStyle == Themes.RING_MAT) {
+                RectF inner = new RectF(ringCur.left + 3.4f, ringCur.top + 3.4f, ringCur.right - 3.4f, ringCur.bottom - 3.4f);
+                int mi = cMatInner();
+                p.setStrokeWidth(theme.surfaceStyle == Themes.SURF_NONE ? 1.6f : 1.05f);
+                p.setColor((mi >>> 24) > 8 ? mi : cBorderStrong());
+                c.drawRoundRect(inner, Math.max(1.5f, tr - 2.8f), Math.max(1.5f, tr - 2.8f), p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        // RING_GLOW (OLED Noir & PS2 Midnight): crisp perimeter ring echoing Home focus + subtle left accent.
+        p.setStrokeWidth(1.6f);
+        p.setColor(((bv >>> 24) > 12 ? 0xCC : 0xB8) << 24 | (cFocus() & 0x00FFFFFF));
+        c.drawRoundRect(ringCur, tr, tr, p);
         p.setStyle(Paint.Style.FILL);
         p.setColor(cFocus());
-        c.drawRoundRect(new RectF(ringCur.left + 4, ringCur.top + 11, ringCur.left + 7.5f, ringCur.bottom - 11), 2, 2, p);
+        c.drawRoundRect(new RectF(ringCur.left + 4, ringCur.top + 11, ringCur.left + 7.5f, ringCur.bottom - 11),
+            Math.min(2f, tr), Math.min(2f, tr), p);
     }
 
     private void text(Canvas c, String s, float x, float y, float size, int color, boolean strong, float maxW) {
@@ -1500,8 +1667,8 @@ public final class NovaView extends View {
             if (PlatformMarks.draw(c, systemMark, x, 50, 30, 22, 0f, p)) x += 40;
         }
         if (left != null && !left.isEmpty()) {
-            p.setLetterSpacing(0.05f);
-            text(c, left.toUpperCase(Locale.ROOT), x, 68, 20, cQuiet(), true, 820 - x);
+            p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.05f);
+            metaText(c, left.toUpperCase(Locale.ROOT), x, 68, 20, cQuiet(), true, 820 - x);
             p.setLetterSpacing(0f);
         }
     }
@@ -1526,18 +1693,19 @@ public final class NovaView extends View {
             int tint = battery < 20 && !charging ? cWarn() : cQuiet();
             float bw = 38, bh = 18, by = 68 - 16;
             r.set(x - bw, by, x, by + bh);
+            float batR = Math.min(4.5f, theme.cardRadius);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.8f);
             p.setColor(tint);
-            c.drawRoundRect(r, 4.5f, 4.5f, p);
+            c.drawRoundRect(r, batR, batR, p);
             p.setStyle(Paint.Style.FILL);
             c.drawRoundRect(new RectF(x + 2, by + 5.5f, x + 4.5f, by + bh - 5.5f), 1, 1, p);
             float fillW = Math.max(2, (bw - 7) * battery / 100f);
-            c.drawRoundRect(new RectF(r.left + 3.5f, r.top + 3.5f, r.left + 3.5f + fillW, r.bottom - 3.5f), 2, 2, p);
+            c.drawRoundRect(new RectF(r.left + 3.5f, r.top + 3.5f, r.left + 3.5f + fillW, r.bottom - 3.5f), Math.min(2f, batR), Math.min(2f, batR), p);
             if (showPct) {
                 String pct = (charging ? "⚡ " : "") + battery + "%";
-                p.setTextSize(20);
-                p.setTypeface(medium);
+                p.setTextSize(theme.monoMeta ? 18.4f : 20f);
+                p.setTypeface(theme.monoMeta ? mono : medium);
                 x -= bw + 11 + p.measureText(pct);
                 p.setColor(tint);
                 c.drawText(pct, x, 68, p);
@@ -1554,36 +1722,53 @@ public final class NovaView extends View {
             }
         }
         String clk = refreshClock();
-        p.setTextSize(21);
-        p.setTypeface(bold);
+        p.setTextSize(theme.monoMeta ? 19.5f : 21f);
+        p.setTypeface(theme.monoMeta ? monoBold : bold);
         p.setColor(cInk());
         c.drawText(clk, x - p.measureText(clk), 68, p);
         p.setFontFeatureSettings(null);
+    }
+
+    private void titleText(Canvas c, String s, float x, float y, float size, int color, float maxW) {
+        p.setTextSize(size);
+        p.setTypeface(theme.serifTitles ? serifBold : heavy);
+        p.setColor(color);
+        p.setTextAlign(Paint.Align.LEFT);
+        c.drawText(maxW > 0 ? fit(s, maxW) : s, x, y, p);
+    }
+
+    private void metaText(Canvas c, String s, float x, float y, float size, int color, boolean isBold, float maxW) {
+        p.setTextSize(theme.monoMeta ? size * 0.92f : size);
+        p.setTypeface(theme.monoMeta ? (isBold ? monoBold : mono) : (isBold ? bold : sans));
+        p.setColor(color);
+        p.setTextAlign(Paint.Align.LEFT);
+        c.drawText(maxW > 0 ? fit(s, maxW) : s, x, y, p);
     }
 
     private void hints(Canvas c, String... pairs) {
         float x = 64, y = H - 38;
         int capBg = theme.light ? 0x10000000 : 0x14FFFFFF;
         int capStroke = theme.light ? 0x55000000 : 0x66A8ACB2;
+        float capR = capRadius();
         for (int i = 0; i + 1 < pairs.length; i += 2) {
             String key = pairs[i], label = pairs[i + 1];
-            p.setTextSize(15.5f);
-            p.setTypeface(heavy);
-            float kw = key.length() == 1 ? 28 : p.measureText(key) + 20;
+            p.setTextSize(theme.monoMeta ? 14.5f : 15.5f);
+            p.setTypeface(theme.monoMeta ? monoBold : heavy);
+            float kw = key.length() == 1 ? 28 : p.measureText(key) + 18;
             RectF cap = new RectF(x, y - 21, x + kw, y + 7);
             p.setColor(capBg);
-            c.drawRoundRect(cap, 14, 14, p);
+            c.drawRoundRect(cap, capR, capR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.5f);
             p.setColor(capStroke);
-            c.drawRoundRect(cap, 14, 14, p);
+            c.drawRoundRect(cap, capR, capR, p);
             p.setStyle(Paint.Style.FILL);
-            p.setTextSize(15.5f);
-            p.setTypeface(heavy);
+            p.setTextSize(theme.monoMeta ? 14.5f : 15.5f);
+            p.setTypeface(theme.monoMeta ? monoBold : heavy);
             p.setColor(cInk());
             c.drawText(key, cap.centerX() - p.measureText(key) / 2, y - 2, p);
-            p.setTextSize(19);
-            p.setTypeface(sans);
+            p.setTextSize(theme.monoMeta ? 17.5f : 19f);
+            p.setTypeface(theme.monoMeta ? mono : sans);
             p.setColor(cQuiet());
             c.drawText(label, cap.right + 10, y, p);
             x = cap.right + 10 + p.measureText(label) + 28;
@@ -1807,23 +1992,41 @@ public final class NovaView extends View {
     private static final int[] SYSTEM_TINTS = {0xFF344464, 0xFF56374B, 0xFF355444, 0xFF5A4830, 0xFF3B3D58, 0xFF563632, 0xFF2E4E56};
 
     private void drawCard(Canvas c, Catalogue.Game g, RectF box, float radius, int alpha) {
-        int tint = SYSTEM_TINTS[Math.abs(g.systemId().hashCode()) % SYSTEM_TINTS.length];
+        int bandFill;
+        int bandInk;
+        if (theme.ringStyle == Themes.RING_SHARP) {
+            // Preserve Pocket DMG's monochrome four-green LCD palette on no-art cartridge cards.
+            bandFill = cInk();
+            bandInk = cGround();
+        } else if (theme.light) {
+            bandFill = cRaised();
+            bandInk = cInk();
+        } else {
+            bandFill = SYSTEM_TINTS[Math.abs(g.systemId().hashCode()) % SYSTEM_TINTS.length];
+            bandInk = 0xFFF0F1F2;
+        }
         p.setColor(cSlab());
         p.setAlpha(alpha);
         c.drawRoundRect(box, radius, radius, p);
         float bandH = Math.min(54, box.height() * 0.18f);
-        p.setColor(tint);
+        p.setColor(bandFill);
         p.setAlpha(alpha);
         c.save();
         c.clipRect(box.left, box.top, box.right, box.top + bandH);
         c.drawRoundRect(box, radius, radius, p);
         c.restore();
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(theme.ringStyle == Themes.RING_SHARP ? 1.5f : 1.1f);
+        p.setColor(cBorder());
+        p.setAlpha(alpha);
+        c.drawRoundRect(box, radius, radius, p);
+        p.setStyle(Paint.Style.FILL);
         p.setAlpha(alpha);
         if (library != null) {
-            text(c, library.shortName(g.systemId()).toUpperCase(Locale.ROOT), box.left + 16, box.top + bandH - 16, 15, 0xFFF0F1F2, true, box.width() - 32);
+            metaText(c, library.shortName(g.systemId()).toUpperCase(Locale.ROOT), box.left + 16, box.top + bandH - 16, 15, bandInk, true, box.width() - 32);
         }
         float size = Math.max(20, Math.min(32, box.width() / 8.5f));
-        p.setTypeface(heavy);
+        p.setTypeface(theme.serifTitles ? serifBold : heavy);
         drawWrapped(c, g.setTitle(), box.left + 18, box.top + bandH + size + 16, size, cInk(), box.width() - 36, 5);
         p.setAlpha(255);
     }
@@ -1837,16 +2040,19 @@ public final class NovaView extends View {
         float w = Math.min(box.width(), box.height() * a), h = w / a;
         float left = centerX ? box.centerX() - w / 2 : box.left;
         RectF fit = new RectF(left, box.top, left + w, box.top + h);
+        float cr = theme.cardRadius;
         p.setColor(cGround());
-        p.setShadowLayer(24, allowFoil ? -tiltX * 5 : 0, 12 + (allowFoil ? -tiltY * 3 : 0), theme.light ? 0x3A000000 : 0x9A000000);
-        c.drawRoundRect(fit, 12, 12, p);
+        if (theme.ringStyle != Themes.RING_SHARP) {
+            p.setShadowLayer(24, allowFoil ? -tiltX * 5 : 0, 12 + (allowFoil ? -tiltY * 3 : 0), theme.light ? 0x36000000 : 0x9A000000);
+        }
+        c.drawRoundRect(fit, cr, cr, p);
         p.clearShadowLayer();
         boolean flipped = allowFlip && g.editionId().equals(flipKey) && flipAnim > 0.004f;
         if (flipped) {
-            drawFlippedCover(c, g, fit, 12, (int) (w * scale), 1f, allowFoil);
+            drawFlippedCover(c, g, fit, cr, (int) (w * scale), 1f, allowFoil);
         } else {
-            drawArt(c, g, fit, 12, (int) (w * scale), 1f, true);
-            if (allowFoil) drawFoilSheen(c, g, fit, 12);
+            drawArt(c, g, fit, cr, (int) (w * scale), 1f, true);
+            if (allowFoil) drawFoilSheen(c, g, fit, cr);
         }
         return fit;
     }
@@ -1949,15 +2155,16 @@ public final class NovaView extends View {
         c.clipPath(clip);
 
         float pad = 16, x = rect.left + pad, mw = rect.width() - pad * 2, y = rect.top + pad;
+        float boxR = Math.min(8f, theme.cardRadius);
         p.setColor(cQuiet());
         float hx = x;
         if (PlatformMarks.draw(c, g.systemId(), hx, y, 22, 16, 0f, p)) hx += 28;
-        text(c, library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId(), hx, y + 13, 13.5f, cQuiet(), true, mw - 96);
+        metaText(c, library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId(), hx, y + 13, 13.5f, cQuiet(), true, mw - 96);
         String backBadge = "L2 FRONT";
-        p.setTextSize(11.5f);
-        p.setTypeface(bold);
+        p.setTextSize(theme.monoMeta ? 10.6f : 11.5f);
+        p.setTypeface(theme.monoMeta ? monoBold : bold);
         float bw = p.measureText(backBadge) + 12;
-        text(c, backBadge, rect.right - pad - bw + 6, y + 13, 11.5f, cFaint(), true, bw);
+        metaText(c, backBadge, rect.right - pad - bw + 6, y + 13, 11.5f, cFaint(), true, bw);
         y += 28;
 
         BackInfo info = backCache.get(g.noteKey());
@@ -1972,7 +2179,7 @@ public final class NovaView extends View {
             float fh = Math.min(rect.height() * 0.44f, mw * activeFrame.getHeight() / Math.max(1f, activeFrame.getWidth()));
             RectF fr = new RectF(x, y, x + mw, y + fh);
             Path fp = new Path();
-            fp.addRoundRect(fr, 8, 8, Path.Direction.CW);
+            fp.addRoundRect(fr, boxR, boxR, Path.Direction.CW);
             c.save();
             c.clipPath(fp);
             c.drawBitmap(activeFrame, null, fr, p);
@@ -1980,11 +2187,11 @@ public final class NovaView extends View {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1f);
             p.setColor(cBorder());
-            c.drawRoundRect(fr, 8, 8, p);
+            c.drawRoundRect(fr, boxR, boxR, p);
             p.setStyle(Paint.Style.FILL);
             y = fr.bottom + 16;
             String cap = fCount > 1 ? (fIdx + 1) + " / " + fCount + " · " + activeSrc : activeSrc;
-            text(c, cap != null ? cap : "Captured frame", x, y, 12.5f, cQuiet(), false, mw - (fCount > 1 ? 56 : 0));
+            metaText(c, cap != null ? cap : "Captured frame", x, y, 12.5f, cQuiet(), false, mw - (fCount > 1 ? 56 : 0));
             if (fCount > 1) {
                 float dx0 = rect.right - pad - (fCount - 1) * 10f - 4f;
                 for (int di = 0; di < fCount; di++) {
@@ -1997,7 +2204,7 @@ public final class NovaView extends View {
             // Honest cartridge spec card when no captured screenshot exists yet.
             RectF spec = new RectF(x, y, x + mw, y + Math.min(106, rect.height() * 0.36f));
             p.setColor(cRaised());
-            c.drawRoundRect(spec, 8, 8, p);
+            c.drawRoundRect(spec, boxR, boxR, p);
             float sy = spec.top + 22;
             String dev = join(g.get("developer"), g.get("genre"));
             if (!dev.isEmpty()) sy = para(c, dev, spec.left + 12, sy, 14, cInk(), spec.width() - 24, 2);
@@ -2005,7 +2212,8 @@ public final class NovaView extends View {
             String route = g.routeLabel();
             String specLine = join(route, sizeStr);
             if (!specLine.isEmpty() && sy < spec.bottom - 10) {
-                para(c, specLine, spec.left + 12, sy + 2, 13, cQuiet(), spec.width() - 24, 2);
+                p.setTypeface(theme.monoMeta ? mono : sans);
+                drawWrapped(c, specLine, spec.left + 12, sy + 2, theme.monoMeta ? 12f : 13f, cQuiet(), spec.width() - 24, 2);
             }
             y = spec.bottom + 16;
         }
@@ -2013,10 +2221,10 @@ public final class NovaView extends View {
         // Stopping note slip or optional local pamphlet text.
         Notebook.Note stop = host.notebook(g.noteKey()).stopping();
         if (stop != null && y < rect.bottom - 44) {
-            text(c, "STOPPING NOTE", x, y + 10, 11.5f, cQuiet(), true, mw);
+            metaText(c, "STOPPING NOTE", x, y + 10, 11.5f, cQuiet(), true, mw);
             y = para(c, stop.text.replace('\n', ' '), x, y + 28, 15.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 38 - y) / 21)));
         } else if (info != null && info.manual != null && y < rect.bottom - 44) {
-            text(c, "FIELD MANUAL", x, y + 10, 11.5f, cQuiet(), true, mw);
+            metaText(c, "FIELD MANUAL", x, y + 10, 11.5f, cQuiet(), true, mw);
             y = para(c, info.manual, x, y + 28, 13.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 38 - y) / 18)));
         } else if (y < rect.bottom - 44) {
             String empty = (info != null && !info.frames.isEmpty())
@@ -2034,7 +2242,7 @@ public final class NovaView extends View {
             float bx = drawDot(c, x, rect.bottom - 14, cOk());
             String bLine = "Beaten · " + Beaten.formatDate(beatenStamp.beatenAtMs)
                 + (playMs >= 60_000L ? " · " + History.formatPlayTime(playMs) : "");
-            text(c, bLine, bx, rect.bottom - 14, 12.5f, cOk(), true, mw - 16);
+            metaText(c, bLine, bx, rect.bottom - 14, 12.5f, cOk(), true, mw - 16);
         } else {
             StringBuilder fb = new StringBuilder();
             if (playMs >= 60_000L) {
@@ -2044,7 +2252,7 @@ public final class NovaView extends View {
                 fb.append(library.historyText(g));
             }
             if (!tagShort.isEmpty()) fb.append(" · ").append(tagShort);
-            text(c, fb.toString(), x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
+            metaText(c, fb.toString(), x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
         }
         c.restore();
     }
@@ -2118,6 +2326,8 @@ public final class NovaView extends View {
     }
 
     private void drawAmbient(Canvas c, Catalogue.Game g, boolean subtle) {
+        // Light paper, alabaster, satin lacquer, and transflective LCD skins stay stain-free.
+        if (theme.light) return;
         float glow = host.prefs() != null ? host.prefs().glowFactor() : 1f;
         if (glow <= 0.01f) return;
         String key = g == null ? null : g.editionId();
@@ -2128,7 +2338,7 @@ public final class NovaView extends View {
         }
         float t = Math.min(1f, (SystemClock.uptimeMillis() - ambientAt) / 340f);
         if (t < 1) moving = true;
-        float maxAlpha = (theme.light ? (subtle ? 26f : 44f) : (subtle ? 68f : 108f)) * glow;
+        float maxAlpha = (subtle ? 68f : 108f) * glow;
         if (ambientPrevKey != null && library != null && t < 1) washWith(c, library.byEdition(ambientPrevKey), (1 - t) * maxAlpha);
         if (g != null) washWith(c, g, t * maxAlpha);
         p.setShader(subtle ? scrimList : scrimHome);
@@ -2143,7 +2353,7 @@ public final class NovaView extends View {
         if (glow <= 0.01f) return;
         Integer acc = coverAccent.get(g.editionId());
         if (acc == null) return;
-        float peak = "stealth".equals(theme.id) ? 74f : 86f;
+        float peak = "noir".equals(theme.id) ? 74f : 86f;
         int alpha = Math.round(peak * liftFrac * glow);
         if (alpha < 3) return;
         int rgb = acc & 0x00FFFFFF;
@@ -2175,13 +2385,23 @@ public final class NovaView extends View {
 
     private void applyHorizontalMask(Canvas c, float top, float bottom, boolean left, boolean right) {
         if (left) {
-            maskPaint.setShader(maskLeft);
-            c.drawRect(0, top, 68, bottom, maskPaint);
+            if (theme.light) {
+                maskPaint.setShader(maskLeftLight);
+                c.drawRect(0, top, 34, bottom, maskPaint);
+            } else {
+                maskPaint.setShader(maskLeft);
+                c.drawRect(0, top, 68, bottom, maskPaint);
+            }
             maskPaint.setShader(null);
         }
         if (right) {
-            maskPaint.setShader(maskRight);
-            c.drawRect(W - 76, top, W, bottom, maskPaint);
+            if (theme.light) {
+                maskPaint.setShader(maskRightLight);
+                c.drawRect(W - 34, top, W, bottom, maskPaint);
+            } else {
+                maskPaint.setShader(maskRight);
+                c.drawRect(W - 76, top, W, bottom, maskPaint);
+            }
             maskPaint.setShader(null);
         }
     }
@@ -2275,18 +2495,18 @@ public final class NovaView extends View {
 
         String shelfTitle = deck.title;
         String shelfUpper = shelfTitle.toUpperCase(Locale.ROOT);
-        p.setLetterSpacing(0.05f);
-        text(c, shelfUpper, 64, 68, 20, cQuiet(), true, 500);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.05f);
+        metaText(c, shelfUpper, 64, 68, 20, cQuiet(), true, 500);
         p.setLetterSpacing(0f);
-        p.setTextSize(20);
-        p.setTypeface(bold);
-        float hdrX = 64 + p.measureText(shelfUpper) * 1.05f + 18;
+        p.setTextSize(theme.monoMeta ? 18.4f : 20f);
+        p.setTypeface(theme.monoMeta ? monoBold : bold);
+        float hdrX = 64 + p.measureText(shelfUpper) * (theme.monoMeta ? 1.08f : 1.05f) + 18;
         if (row.size() > 1 && captionIdx >= 0) {
             p.setFontFeatureSettings("tnum");
             String cnt = (captionIdx + 1) + " / " + row.size();
-            text(c, cnt, hdrX, 68, 19, cQuiet(), false, 120);
-            p.setTextSize(19);
-            p.setTypeface(sans);
+            metaText(c, cnt, hdrX, 68, 19, cQuiet(), false, 120);
+            p.setTextSize(theme.monoMeta ? 17.5f : 19f);
+            p.setTypeface(theme.monoMeta ? mono : sans);
             hdrX += p.measureText(cnt) + 14;
             p.setFontFeatureSettings(null);
         }
@@ -2344,6 +2564,7 @@ public final class NovaView extends View {
         boolean fadeRowL = s.scrollAnim > 4, fadeRowR = acc - gap - s.scrollAnim > W - 70;
         int rowLayer = (fadeRowL || fadeRowR) ? c.saveLayer(0, top - 28, W, baseLine + 34, null) : -1;
         boolean gyroOn = host.prefs() == null || host.prefs().gyroEnabled;
+        float cr = theme.cardRadius;
         for (int i = 0; i < row.size(); i++) {
             final Catalogue.Game g = row.get(i);
             boolean on = onRow && s.focus == i;
@@ -2375,7 +2596,7 @@ public final class NovaView extends View {
                     else details(g);
                 }, () -> details(g), false).game(g));
             if (on && x + ws[i] > 0 && x < W) {
-                focusRing(c, new RectF(tx + pxOff, baseLine - thTarget - 10 + pyOff, tx + targetWs[i] + pxOff, baseLine - 10 + pyOff), 12, true);
+                focusRing(c, new RectF(tx + pxOff, baseLine - thTarget - 10 + pyOff, tx + targetWs[i] + pxOff, baseLine - 10 + pyOff), cr, true);
             }
             if (x > W + 40 || x + ws[i] < -40) continue;
 
@@ -2395,23 +2616,26 @@ public final class NovaView extends View {
             }
 
             p.setColor(cGround());
-            int shColor = theme.light ? (l > 0.1f ? 0x3C000000 : 0x22000000) : (l > 0.1f ? 0xC8000000 : 0x70000000);
-            p.setShadowLayer(12 + 20 * l, (on && gyroOn) ? -tiltX * 5 : 0, 6 + 10 * l, shColor);
-            c.drawRoundRect(box, 12, 12, p);
+            int shColor = theme.light ? (l > 0.1f ? 0x36000000 : 0x1D000000) : (l > 0.1f ? 0xC8000000 : 0x70000000);
+            if (theme.ringStyle != Themes.RING_SHARP) {
+                p.setShadowLayer(12 + 20 * l, (on && gyroOn) ? -tiltX * 5 : 0, 6 + 10 * l, shColor);
+            }
+            c.drawRoundRect(box, cr, cr, p);
             p.clearShadowLayer();
 
-            float opacity = onRow ? 0.68f + 0.32f * l : 0.78f;
+            // Keep light/LCD secondary artwork at full opacity so ground tones never bleed through and veil covers.
+            float opacity = theme.light ? 1f : (onRow ? 0.68f + 0.32f * l : 0.78f);
             boolean isFlipped = on && g.editionId().equals(flipKey) && flipAnim > 0.004f;
             if (isFlipped) {
-                drawFlippedCover(c, g, box, 12, (int) (ws[i] * scale), opacity, true);
+                drawFlippedCover(c, g, box, cr, (int) (ws[i] * scale), opacity, true);
             } else {
-                drawArt(c, g, box, 12, (int) (ws[i] * scale), opacity, true);
-                if (on) drawFoilSheen(c, g, box, 12);
+                drawArt(c, g, box, cr, (int) (ws[i] * scale), opacity, true);
+                if (on) drawFoilSheen(c, g, box, cr);
                 if (bloomT >= 0f) {
                     float sx = box.left + (box.width() + box.height() * 0.5f) * bloomT - box.height() * 0.25f;
                     int flashA = Math.round(90f * (float) Math.sin(bloomT * Math.PI));
                     clip.reset();
-                    clip.addRoundRect(box, 12, 12, Path.Direction.CW);
+                    clip.addRoundRect(box, cr, cr, Path.Direction.CW);
                     c.save();
                     c.clipPath(clip);
                     p.setShader(new LinearGradient(sx - 64, box.top, sx + 64, box.bottom,
@@ -2423,23 +2647,26 @@ public final class NovaView extends View {
                 }
                 boolean fav = library.isFavourite(g, sh);
                 if (fav) {
+                    float favR = theme.ringStyle == Themes.RING_SHARP ? 2f : 13f;
                     RectF badge = new RectF(box.right - 36, box.top + 10, box.right - 10, box.top + 36);
-                    p.setColor(0xC00A0B0D);
-                    c.drawRoundRect(badge, 13, 13, p);
+                    p.setColor(0xCC0A0B0D);
+                    c.drawRoundRect(badge, favR, favR, p);
                     p.setTextSize(16);
                     p.setTypeface(bold);
-                    p.setColor(cStar());
+                    // Bright warm gold against the dark scrim guarantees >10:1 contrast on light & dark skins alike.
+                    p.setColor(0xFFF2C964);
                     c.drawText("★", badge.centerX() - p.measureText("★") / 2, badge.top + 19, p);
                 }
                 int discs = library.discs(g).size();
                 if (discs > 1) {
                     String dl = discs + " discs";
-                    p.setTextSize(14);
-                    p.setTypeface(bold);
+                    p.setTextSize(theme.monoMeta ? 13f : 14f);
+                    p.setTypeface(theme.monoMeta ? monoBold : bold);
                     float dw = p.measureText(dl) + 18;
+                    float discR = theme.ringStyle == Themes.RING_SHARP ? 2f : Math.min(8f, theme.cardRadius);
                     RectF dp = new RectF(box.right - dw - 10, box.bottom - 32, box.right - 10, box.bottom - 10);
                     p.setColor(0xCC0A0B0D);
-                    c.drawRoundRect(dp, 8, 8, p);
+                    c.drawRoundRect(dp, discR, discR, p);
                     p.setColor(0xFFF0F1F2);
                     c.drawText(dl, dp.left + 9, dp.top + 16, p);
                 }
@@ -2459,26 +2686,27 @@ public final class NovaView extends View {
             Launcher.Readiness rd = host.readiness(playable != null ? playable : g);
             boolean unknown = !host.readinessKnown();
 
-            p.setLetterSpacing(-0.024f);
-            text(c, g.setTitle(), 64, cy, 40, onRow ? cInk() : cQuiet(), true, W - 128);
+            p.setLetterSpacing(theme.serifTitles ? -0.01f : -0.024f);
+            titleText(c, g.setTitle(), 64, cy, theme.serifTitles ? 42 : 40, onRow ? cInk() : cQuiet(), W - 128);
             p.setLetterSpacing(0f);
             float mx = 64, my = cy + 38;
             p.setColor(cQuiet());
             if (PlatformMarks.draw(c, g.systemId(), mx, my - 18, 26, 20, 0f, p)) mx += 34;
             String meta = library.shortName(g.systemId()) + library.lastLine(g);
-            text(c, meta, mx, my, 21, cQuiet(), false, W - mx - 280);
-            p.setTextSize(21);
-            p.setTypeface(sans);
+            metaText(c, meta, mx, my, 21, cQuiet(), false, W - mx - 280);
+            p.setTextSize(theme.monoMeta ? 19.3f : 21f);
+            p.setTypeface(theme.monoMeta ? mono : sans);
             float dotX = mx + p.measureText(fit(meta, W - mx - 280)) + 20;
             if (rd.ready) {
                 float lx = drawDot(c, dotX, my, cOk());
-                text(c, "Ready", lx, my, 20, cQuiet(), false, 160);
+                metaText(c, "Ready", lx, my, 20, cQuiet(), false, 160);
             } else if (!unknown) {
                 float lx = drawDot(c, dotX, my, cWarn());
-                text(c, "Can't start here: " + rd.reason, lx, my, 20, cWarn(), false, W - lx - 64);
+                metaText(c, "Can't start here: " + rd.reason, lx, my, 20, cWarn(), false, W - lx - 64);
             }
 
             float ny = my + 30;
+            float noteR = Math.min(10f, theme.tileRadius);
             Notebook.Note stop = host.notebook(g.noteKey()).stopping();
             if (stop != null) {
                 String line = "Stopped: " + stop.text.replace('\n', ' ');
@@ -2487,14 +2715,14 @@ public final class NovaView extends View {
                 float nw = Math.min(W - 128, p.measureText(line) + 46);
                 RectF card = new RectF(64, ny, 64 + nw, ny + 44);
                 p.setColor(cSlab());
-                c.drawRoundRect(card, 10, 10, p);
+                c.drawRoundRect(card, noteR, noteR, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.2f);
                 p.setColor(cBorder());
-                c.drawRoundRect(card, 10, 10, p);
+                c.drawRoundRect(card, noteR, noteR, p);
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(cAccent());
-                c.drawRoundRect(new RectF(card.left + 4, card.top + 9, card.left + 7.5f, card.bottom - 9), 2, 2, p);
+                c.drawRoundRect(new RectF(card.left + 4, card.top + 9, card.left + 7.5f, card.bottom - 9), Math.min(2f, noteR), Math.min(2f, noteR), p);
                 text(c, line, card.left + 20, card.top + 29, 21, cInk(), false, nw - 32);
                 ny += 54;
             }
@@ -2502,23 +2730,27 @@ public final class NovaView extends View {
                 String wrap = Prefs.formatSessionWrap(returnedDurationMs);
                 if (wrap != null) {
                     String action = stop != null ? "Edit note" : "Add stopping note";
-                    p.setTextSize(19.5f);
-                    p.setTypeface(medium);
+                    p.setTextSize(theme.monoMeta ? 19.5f * 0.92f : 19.5f);
+                    p.setTypeface(theme.monoMeta ? monoBold : bold);
                     float wWrap = p.measureText(wrap);
+                    p.setTypeface(theme.monoMeta ? mono : sans);
                     float wAct = p.measureText(action);
-                    float pillW = Math.min(W - 128, 22 + wWrap + 26 + 76 + 10 + wAct + 20);
+                    p.setTextSize(theme.monoMeta ? 14.5f : 15.5f);
+                    p.setTypeface(theme.monoMeta ? monoBold : heavy);
+                    float kwStart = p.measureText("Start") + 18f;
+                    float pillW = Math.min(W - 128, 34 + wWrap + 18 + kwStart + 10 + wAct + 18);
                     RectF pill = new RectF(64, ny, 64 + pillW, ny + 40);
                     p.setColor(cSlab());
-                    c.drawRoundRect(pill, 10, 10, p);
+                    c.drawRoundRect(pill, noteR, noteR, p);
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(1.2f);
                     p.setColor(cBorderStrong());
-                    c.drawRoundRect(pill, 10, 10, p);
+                    c.drawRoundRect(pill, noteR, noteR, p);
                     p.setStyle(Paint.Style.FILL);
                     float wx = drawDot(c, pill.left + 16, pill.top + 27, cOk());
-                    text(c, wrap, wx, pill.top + 27, 19.5f, cInk(), true, 240);
-                    float kx = keyCap(c, "Start", wx + wWrap + 20, pill.top + 27);
-                    text(c, action, kx + 10, pill.top + 27, 19.5f, cQuiet(), false, 240);
+                    metaText(c, wrap, wx, pill.top + 27, 19.5f, cInk(), true, 260);
+                    float kx = keyCap(c, "Start", wx + wWrap + 18, pill.top + 27);
+                    metaText(c, action, kx + 10, pill.top + 27, 19.5f, cQuiet(), false, 260);
                 } else {
                     float kx = keyCap(c, "Start", 64, ny + 22);
                     text(c, "Write where you stopped", kx + 10, ny + 22, 21, cInk(), false, 600);
@@ -2527,12 +2759,20 @@ public final class NovaView extends View {
         }
 
         // Hairline architectural rule separating the hero shelf from the Library dock.
-        p.setColor(cBorder());
-        c.drawRect(64, 666, W - 64, 667.2f, p);
+        int matDiv = cMatInner();
+        if (theme.ringStyle == Themes.RING_MAT && theme.surfaceStyle == Themes.SURF_NONE && (matDiv >>> 24) > 12) {
+            p.setColor(0xAA7F1A2B);
+            c.drawRect(64, 665.2f, W - 64, 667.2f, p);
+            p.setColor(matDiv);
+            c.drawRect(64, 668.2f, W - 64, 669.8f, p);
+        } else {
+            p.setColor(cBorder());
+            c.drawRect(64, 666, W - 64, 667.2f, p);
+        }
 
         // Library row.
-        p.setLetterSpacing(0.06f);
-        text(c, "LIBRARY", 64, 704, 18.5f, cQuiet(), true, 400);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
+        metaText(c, "LIBRARY", 64, 704, 18.5f, cQuiet(), true, 400);
         p.setLetterSpacing(0f);
         List<String> ids = new ArrayList<>();
         ids.add("@all");
@@ -2606,22 +2846,29 @@ public final class NovaView extends View {
                 }
             }
             RectF box = new RectF(x, ty - 4 * tl, x + tw, ty + th - 4 * tl);
+            float tr = theme.tileRadius;
             nodes.add(new Node(new Focus.Item(id, txT, ty, txT + tw, ty + th), new RectF(box), open, null, false)
                 .sys(id.startsWith("@") ? null : id));
-            if (focused && x + tw > 0 && x < W) focusRing(c, new RectF(txT, ty - 4, txT + tw, ty + th - 4), 14, true);
+            if (focused && x + tw > 0 && x < W) focusRing(c, new RectF(txT, ty - 4, txT + tw, ty + th - 4), tr, true);
             if (x > W + 20 || x + tw < -20) continue;
 
             p.setColor(focused ? cRaised() : cSlab());
-            c.drawRoundRect(box, 14, 14, p);
-            if (focused) {
+            c.drawRoundRect(box, tr, tr, p);
+            int bv = cBevel();
+            if ((bv >>> 24) > 12) {
+                // Studio cobalt bevelled glass top lip (smoothly interpolated across skin transitions).
+                int lipA = focused ? (bv >>> 24) : Math.max(0x38, (bv >>> 24) / 2);
+                p.setColor((lipA << 24) | (bv & 0x00FFFFFF));
+                c.drawRect(box.left + tr, box.top + 1, box.right - tr, box.top + 2.5f, p);
+            } else if (focused && theme.ringStyle != Themes.RING_SHARP) {
                 // Subtle top-edge studio sheen on active library tile.
                 p.setColor(theme.light ? 0x22FFFFFF : 0x26FFFFFF);
-                c.drawRect(box.left + 14, box.top + 1, box.right - 14, box.top + 2.2f, p);
+                c.drawRect(box.left + tr, box.top + 1, box.right - tr, box.top + 2.2f, p);
             }
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.25f);
+            p.setStrokeWidth(theme.ringStyle == Themes.RING_SHARP ? 1.5f : 1.25f);
             p.setColor(focused ? cBorderStrong() : cBorder());
-            c.drawRoundRect(box, 14, 14, p);
+            c.drawRoundRect(box, tr, tr, p);
             p.setStyle(Paint.Style.FILL);
 
             drawTileGlyph(c, id, box.left + 18, box.top + 16, 24, focused ? cInk() : cQuiet());
@@ -2629,7 +2876,7 @@ public final class NovaView extends View {
             text(c, name, box.left + 18, box.top + 72, 23, cInk(), true, tw - 36);
             p.setLetterSpacing(0f);
             p.setFontFeatureSettings("tnum");
-            text(c, sub, box.left + 18, box.top + 98, 17, focused ? cQuiet() : subColor, false, tw - 36);
+            metaText(c, sub, box.left + 18, box.top + 98, 17, focused ? cQuiet() : subColor, false, tw - 36);
             p.setFontFeatureSettings(null);
         }
         if (tileLayer >= 0) {
@@ -2648,16 +2895,17 @@ public final class NovaView extends View {
     }
 
     private float keyCap(Canvas c, String key, float x, float y) {
-        p.setTextSize(15.5f);
-        p.setTypeface(heavy);
-        float kw = key.length() == 1 ? 28 : p.measureText(key) + 20;
+        p.setTextSize(theme.monoMeta ? 14.5f : 15.5f);
+        p.setTypeface(theme.monoMeta ? monoBold : heavy);
+        float kw = key.length() == 1 ? 28 : p.measureText(key) + 18;
+        float cr = capRadius();
         RectF cap = new RectF(x, y - 21, x + kw, y + 7);
         p.setColor(theme.light ? 0x12000000 : 0x1CFFFFFF);
-        c.drawRoundRect(cap, 14, 14, p);
+        c.drawRoundRect(cap, cr, cr, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.6f);
         p.setColor(cInk());
-        c.drawRoundRect(cap, 14, 14, p);
+        c.drawRoundRect(cap, cr, cr, p);
         p.setStyle(Paint.Style.FILL);
         p.setColor(cInk());
         c.drawText(key, cap.centerX() - p.measureText(key) / 2, y - 2, p);
@@ -2667,24 +2915,28 @@ public final class NovaView extends View {
     // ------------------------------------------------------------------ Command Palette (Omarchy-style)
 
     private void drawPalette(Canvas c, Screen s) {
-        // Subtle backdrop veil over ambient wash.
-        p.setColor(theme.light ? 0x99ECE8E0 : 0xB8050608);
+        // Backdrop veil tinted from the active skin's ground so olive LCD or ivory never washes in beige.
+        int veil = theme.light ? (0xA8000000 | (cGround() & 0x00FFFFFF)) : 0xB8050608;
+        p.setColor(veil);
         c.drawRect(0, 0, W, H, p);
 
-        float pw = 760, px = (W - pw) / 2f, py = 110, ph = H - 200;
+        float pw = 880, px = (W - pw) / 2f, py = 110, ph = H - 200;
+        float pr = theme.ringStyle == Themes.RING_SHARP ? 2f : Math.min(16f, theme.tileRadius + 2f);
         RectF card = new RectF(px, py, px + pw, py + ph);
         p.setColor(cSlab());
-        p.setShadowLayer(36, 0, 16, theme.light ? 0x3A000000 : 0xCC000000);
-        c.drawRoundRect(card, 18, 18, p);
+        if (theme.ringStyle != Themes.RING_SHARP) {
+            p.setShadowLayer(36, 0, 16, theme.light ? 0x3A000000 : 0xCC000000);
+        }
+        c.drawRoundRect(card, pr, pr, p);
         p.clearShadowLayer();
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.5f);
-        p.setColor(cBorderStrong());
-        c.drawRoundRect(card, 18, 18, p);
+        p.setStrokeWidth(theme.ringStyle == Themes.RING_SHARP ? 2f : 1.5f);
+        p.setColor(theme.ringStyle == Themes.RING_SHARP ? cFocus() : cBorderStrong());
+        c.drawRoundRect(card, pr, pr, p);
         p.setStyle(Paint.Style.FILL);
 
-        p.setLetterSpacing(0.06f);
-        text(c, "NOVA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw - 56);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
+        metaText(c, "NOVA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw - 56);
         p.setLetterSpacing(0f);
         p.setColor(cBorder());
         c.drawRect(px + 20, py + 58, px + pw - 20, py + 59.2f, p);
@@ -2696,10 +2948,10 @@ public final class NovaView extends View {
 
         // 1. Live skin switcher + Settings
         titles.add("Skin: " + theme.name);
-        subs.add(theme.tagline + " · A cycles");
+        subs.add("Cycles live · " + theme.tagline);
         icons.add("@skin");
         acts.add(() -> {
-            Themes.Palette next = Themes.next(host.preferredTheme());
+            Themes.Palette next = Themes.next(theme);
             host.saveThemeId(next.id);
             say("Skin: " + next.name);
         });
@@ -2824,30 +3076,36 @@ public final class NovaView extends View {
                 clipped, acts.get(i), null, true).sys(icons.get(i).startsWith("@") ? null : icons.get(i)));
             if (y < rowTop - rowH || y > rowTop + visible * rowH) continue;
             boolean on = s.focus == i;
-            if (on) {
-                p.setColor(cFocus());
-                c.drawRoundRect(new RectF(hb.left + 3, hb.top + 11, hb.left + 6.5f, hb.bottom - 11), 2, 2, p);
-            }
             String ic = icons.get(i);
             float tx = hb.left + 20;
             if ("@skin".equals(ic)) {
+                float swR = Math.min(4f, capRadius());
+                RectF sw = new RectF(tx, hb.centerY() - 8.5f, tx + 17f, hb.centerY() + 8.5f);
                 p.setColor(cGround());
-                c.drawCircle(tx + 9, hb.centerY(), 8.5f, p);
+                c.drawRoundRect(sw, swR, swR, p);
+                p.setColor(cFocus());
+                c.drawRect(sw.left + 3f, sw.bottom - 5.5f, sw.right - 3f, sw.bottom - 2.5f, p);
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(1.5f);
+                p.setStrokeWidth(1.4f);
                 p.setColor(cInk());
-                c.drawCircle(tx + 9, hb.centerY(), 8.5f, p);
+                c.drawRoundRect(sw, swR, swR, p);
                 p.setStyle(Paint.Style.FILL);
                 tx += 28;
             } else if (!ic.startsWith("@")) {
                 p.setColor(on ? cInk() : cQuiet());
                 if (PlatformMarks.draw(c, ic, tx, hb.top + 16, 26, 20, 0f, p)) tx += 34;
             }
-            p.setTextSize(17);
-            p.setTypeface(sans);
-            float sw = Math.min(300, p.measureText(subs.get(i)));
-            text(c, titles.get(i), tx, hb.top + 35, 22, on ? cInk() : cQuiet(), on, hb.width() - (tx - hb.left) - sw - 34);
-            text(c, subs.get(i), hb.right - 18 - sw, hb.top + 34, 17, on ? cQuiet() : cFaint(), false, 300);
+            float tRes = tallyReserve(on);
+            p.setTextSize(22f);
+            p.setTypeface(on ? bold : sans);
+            float titleW = Math.min(340f, p.measureText(titles.get(i)));
+            float subMax = Math.max(220f, hb.width() - (tx - hb.left) - titleW - 28f - tRes);
+            p.setTextSize(theme.monoMeta ? 17f * 0.92f : 17f);
+            p.setTypeface(theme.monoMeta ? mono : sans);
+            String fittedSub = fit(subs.get(i), subMax);
+            float sw = p.measureText(fittedSub);
+            text(c, titles.get(i), tx, hb.top + 35, 22, on ? cInk() : cQuiet(), on, hb.width() - (tx - hb.left) - sw - 28f - tRes);
+            metaText(c, fittedSub, hb.right - 18f - tRes - sw, hb.top + 34, 17, on ? cQuiet() : cFaint(), false, subMax + 4f);
         }
         c.restore();
         hints(c, "A", "Run", "B", "Close");
@@ -2885,34 +3143,35 @@ public final class NovaView extends View {
         float rx = 64;
         if (!rouletteSpinning) {
             rx = drawDot(c, rx, 114, cOk());
-            text(c, "Locked in · " + poolLabel, rx, 114, 19, cInk(), true, 640);
+            metaText(c, "Locked in · " + poolLabel, rx, 114, 19, cInk(), true, 640);
         } else {
-            text(c, "Spinning · " + poolLabel, rx, 114, 19, cQuiet(), false, 640);
+            metaText(c, "Spinning · " + poolLabel, rx, 114, 19, cQuiet(), false, 640);
         }
 
         RectF stage = new RectF((W - 440) / 2f, 152, (W + 440) / 2f, 152 + 430);
         RectF drawn = drawCover(c, cur, stage, true, !rouletteSpinning, false);
         if (!rouletteSpinning) {
-            focusRing(c, drawn, 12, true);
+            focusRing(c, drawn, theme.cardRadius, true);
             drawRouletteSparks(c, cur, drawn, now);
         }
 
         float ty = drawn.bottom + 54;
-        p.setLetterSpacing(-0.024f);
-        p.setTextSize(40);
-        p.setTypeface(heavy);
+        p.setLetterSpacing(theme.serifTitles ? -0.01f : -0.024f);
+        float tSize = theme.serifTitles ? 42 : 40;
+        p.setTextSize(tSize);
+        p.setTypeface(theme.serifTitles ? serifBold : heavy);
         String tStr = fit(cur.setTitle(), W - 160);
-        text(c, tStr, (W - p.measureText(tStr)) / 2f, ty, 40, cInk(), true, W - 160);
+        titleText(c, tStr, (W - p.measureText(tStr)) / 2f, ty, tSize, cInk(), W - 160);
         p.setLetterSpacing(0f);
 
         String sub = library.shortName(cur.systemId()) + library.lastLine(cur);
-        p.setTextSize(21);
-        p.setTypeface(sans);
+        p.setTextSize(theme.monoMeta ? 19.3f : 21f);
+        p.setTypeface(theme.monoMeta ? mono : sans);
         float subW = p.measureText(sub);
         float sx = (W - subW - 32) / 2f;
         p.setColor(cQuiet());
         if (PlatformMarks.draw(c, cur.systemId(), sx, ty + 20, 24, 18, 0f, p)) sx += 32;
-        text(c, sub, sx, ty + 37, 21, cQuiet(), false, W - 160);
+        metaText(c, sub, sx, ty + 37, 21, cQuiet(), false, W - 160);
 
         Notebook.Note stop = host.notebook(cur.noteKey()).stopping();
         if (!rouletteSpinning && stop != null) {
@@ -2962,29 +3221,30 @@ public final class NovaView extends View {
 
         // Precision capacity bar (exact StatFs bytes)
         float barX = 64, barY = 114, barW = W - 128, barH = 14;
+        float barR = Math.min(7f, theme.tileRadius);
         float usedFrac = rep.totalBytes > 0 ? Math.max(0f, Math.min(1f, (float) rep.usedBytes / (float) rep.totalBytes)) : 0f;
         p.setColor(cSlab());
-        c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + barH), 7, 7, p);
+        c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + barH), barR, barR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f);
         p.setColor(cBorder());
-        c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + barH), 7, 7, p);
+        c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + barH), barR, barR, p);
         p.setStyle(Paint.Style.FILL);
         if (usedFrac > 0.005f) {
             p.setColor(usedFrac > 0.88f ? cWarn() : cInk());
-            c.drawRoundRect(new RectF(barX, barY, barX + Math.max(14, barW * usedFrac), barY + barH), 7, 7, p);
+            c.drawRoundRect(new RectF(barX, barY, barX + Math.max(14, barW * usedFrac), barY + barH), barR, barR, p);
         }
 
         p.setFontFeatureSettings("tnum");
         String capLeft = rep.totalBytes > 0
-            ? StorageAudit.formatBytes(rep.usedBytes) + " used  ·  " + StorageAudit.formatBytes(rep.freeBytes) + " free"
+            ? StorageAudit.formatBytes(rep.usedBytes) + " used · " + StorageAudit.formatBytes(rep.freeBytes) + " free"
             : "Internal capacity unavailable";
         String capRight = rep.totalBytes > 0 ? StorageAudit.formatBytes(rep.totalBytes) + " total" : "";
-        text(c, capLeft, 64, 158, 21, cInk(), true, 760);
+        metaText(c, capLeft, 64, 158, 21, cInk(), true, 760);
         if (!capRight.isEmpty()) {
-            p.setTextSize(19);
-            p.setTypeface(sans);
-            text(c, capRight, W - 64 - p.measureText(capRight), 158, 19, cQuiet(), false, 300);
+            p.setTextSize(theme.monoMeta ? 17.5f : 19f);
+            p.setTypeface(theme.monoMeta ? mono : sans);
+            metaText(c, capRight, W - 64 - p.measureText(capRight), 158, 19, cQuiet(), false, 300);
         }
         p.setFontFeatureSettings(null);
 
@@ -2994,6 +3254,7 @@ public final class NovaView extends View {
         // Two-column split: left buckets (D-pad navigable), right top space-eaters & safety guidance
         float lx = 64, lw = 460, rx = 556, rw = W - 64 - rx, topY = 212;
         float rowH = 98, rowGap = 14;
+        float cardR = Math.min(12f, theme.tileRadius);
         for (int i = 0; i < rep.buckets.size(); i++) {
             StorageAudit.Bucket b = rep.buckets.get(i);
             float y = topY + i * (rowH + rowGap);
@@ -3003,45 +3264,47 @@ public final class NovaView extends View {
             nodes.add(new Node(new Focus.Item("st:" + b.id, box.left, box.top, box.right, box.bottom),
                 new RectF(box), () -> { s.focus = idx; invalidate(); }, null, true));
 
-            p.setColor(on ? cRaised() : cSlab());
-            c.drawRoundRect(box, 12, 12, p);
             if (on) {
-                p.setColor(cFocus());
-                c.drawRoundRect(new RectF(box.left + 4, box.top + 14, box.left + 8, box.bottom - 14), 2, 2, p);
+                focusFill(c, box, cRaised());
+            } else {
+                p.setColor(cSlab());
+                c.drawRoundRect(box, cardR, cardR, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.1f);
+                p.setColor(cBorder());
+                c.drawRoundRect(box, cardR, cardR, p);
+                p.setStyle(Paint.Style.FILL);
             }
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(on ? 1.6f : 1.1f);
-            p.setColor(on ? cBorderStrong() : cBorder());
-            c.drawRoundRect(box, 12, 12, p);
-            p.setStyle(Paint.Style.FILL);
 
+            float tRes = tallyReserve(on);
             p.setLetterSpacing(-0.015f);
-            text(c, b.title, box.left + 22, box.top + 40, 24, on ? cInk() : cQuiet(), true, 260);
+            text(c, b.title, box.left + 22, box.top + 40, 24, on ? cInk() : cQuiet(), true, 260 - tRes);
             p.setLetterSpacing(0f);
-            text(c, b.summary, box.left + 22, box.top + 70, 17.5f, on ? cQuiet() : cFaint(), false, 260);
+            metaText(c, b.summary, box.left + 22, box.top + 70, 17.5f, on ? cQuiet() : cFaint(), false, 260 - tRes);
 
             p.setFontFeatureSettings("tnum");
             String sz = StorageAudit.formatBytes(b.bytes);
-            p.setTextSize(23);
-            p.setTypeface(bold);
-            text(c, sz, box.right - 20 - p.measureText(sz), box.top + 56, 23, on ? cInk() : cQuiet(), true, 160);
+            p.setTextSize(theme.monoMeta ? 21.2f : 23f);
+            p.setTypeface(theme.monoMeta ? monoBold : bold);
+            metaText(c, sz, box.right - 20 - tRes - p.measureText(sz), box.top + 56, 23, on ? cInk() : cQuiet(), true, 160);
             p.setFontFeatureSettings(null);
         }
 
         // Right detail slab for focused bucket
         int curIdx = Math.max(0, Math.min(s.focus, rep.buckets.size() - 1));
         StorageAudit.Bucket cur = rep.buckets.get(curIdx);
+        float panelR = Math.min(14f, theme.tileRadius);
         RectF detail = new RectF(rx, topY, rx + rw, H - 96);
         p.setColor(cSlab());
-        c.drawRoundRect(detail, 14, 14, p);
+        c.drawRoundRect(detail, panelR, panelR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f);
         p.setColor(cBorder());
-        c.drawRoundRect(detail, 14, 14, p);
+        c.drawRoundRect(detail, panelR, panelR, p);
         p.setStyle(Paint.Style.FILL);
 
-        p.setLetterSpacing(0.05f);
-        text(c, cur.title.toUpperCase(Locale.ROOT) + " BREAKDOWN", detail.left + 26, detail.top + 40, 16, cQuiet(), true, detail.width() - 52);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.05f);
+        metaText(c, cur.title.toUpperCase(Locale.ROOT) + " BREAKDOWN", detail.left + 26, detail.top + 40, 16, cQuiet(), true, detail.width() - 52);
         p.setLetterSpacing(0f);
         p.setColor(cBorder());
         c.drawRect(detail.left + 26, detail.top + 54, detail.right - 26, detail.top + 55.2f, p);
@@ -3055,12 +3318,12 @@ public final class NovaView extends View {
                 StorageAudit.Entry e = cur.topItems.get(i);
                 String sz = StorageAudit.formatBytes(e.bytes);
                 String fc = e.files + (e.files == 1 ? " file" : " files");
-                p.setTextSize(19);
-                p.setTypeface(bold);
+                p.setTextSize(theme.monoMeta ? 17.5f : 19f);
+                p.setTypeface(theme.monoMeta ? monoBold : bold);
                 float sw = p.measureText(sz);
                 text(c, e.label, detail.left + 26, iy, 20, cInk(), false, detail.width() - sw - 180);
-                text(c, fc, detail.right - 26 - sw - 110, iy, 16.5f, cFaint(), false, 100);
-                text(c, sz, detail.right - 26 - sw, iy, 19, cInk(), true, sw + 4);
+                metaText(c, fc, detail.right - 26 - sw - 110, iy, 16.5f, cFaint(), false, 100);
+                metaText(c, sz, detail.right - 26 - sw, iy, 19, cInk(), true, sw + 4);
                 iy += 50;
             }
             p.setFontFeatureSettings(null);
@@ -3126,13 +3389,13 @@ public final class NovaView extends View {
         long min = System.currentTimeMillis() / 60000L;
         float driftX = (float) Math.sin(min * 0.7) * 14f;
         float driftY = (float) Math.cos(min * 0.5) * 10f;
-        int aClock = (int) (135 * curtainAlpha);
-        int aSub = (int) (95 * curtainAlpha);
+        int aClock = (int) (172 * curtainAlpha);
+        int aSub = (int) (168 * curtainAlpha);
         String clk = refreshClock();
 
         p.setFontFeatureSettings("tnum");
-        p.setTextSize(88);
-        p.setTypeface(bold);
+        p.setTextSize(theme.monoMeta ? 82 : 88);
+        p.setTypeface(theme.monoMeta ? monoBold : (theme.serifTitles ? serifBold : bold));
         p.setColor(0xFFFFFFFF);
         p.setAlpha(aClock);
         float cw = p.measureText(clk);
@@ -3144,11 +3407,11 @@ public final class NovaView extends View {
             List<Catalogue.Game> row = activeHomeDeck().games;
             if (!row.isEmpty()) {
                 int idx = Math.max(0, Math.min(s.rowMemo, row.size() - 1));
-                sub = row.get(idx).setTitle() + "  ·  press any button";
+                sub = row.get(idx).setTitle() + " · press any button";
             }
         }
-        p.setTextSize(20);
-        p.setTypeface(sans);
+        p.setTextSize(theme.monoMeta ? 18.4f : 20f);
+        p.setTypeface(theme.monoMeta ? mono : sans);
         p.setColor(0xFFFFFFFF);
         p.setAlpha(aSub);
         String fitSub = fit(sub, W - 200);
@@ -3234,7 +3497,7 @@ public final class NovaView extends View {
             pr.clockLabel(),
             pr.autoNightSkin ? "On" : "Off",
             pr.audioLabel(),
-            pr.glowLabel(),
+            theme.light ? (pr.glowLabel() + " (dark only)") : pr.glowLabel(),
             pr.gyroEnabled ? "On" : "Off",
             pr.curtainLabel(),
             pr.brightnessLabel(),
@@ -3244,6 +3507,7 @@ public final class NovaView extends View {
 
         float lx = 64, lw = 568, rx = 668, rw = W - 64 - rx, topY = 112;
         float rowH = 66, rowGap = 9;
+        float sr = Math.min(11f, theme.tileRadius);
 
         for (int i = 0; i < labels.length; i++) {
             float y = topY + i * (rowH + rowGap);
@@ -3253,41 +3517,43 @@ public final class NovaView extends View {
             nodes.add(new Node(new Focus.Item("set:" + i, box.left, box.top, box.right, box.bottom),
                 new RectF(box), () -> stepSetting(idx, 1), null, true));
 
-            p.setColor(on ? cRaised() : cSlab());
-            c.drawRoundRect(box, 12, 12, p);
             if (on) {
-                p.setColor(cFocus());
-                c.drawRoundRect(new RectF(box.left + 4, box.top + 12, box.left + 8, box.bottom - 12), 2, 2, p);
+                focusFill(c, box, cRaised());
+            } else {
+                p.setColor(cSlab());
+                c.drawRoundRect(box, sr, sr, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.1f);
+                p.setColor(cBorder());
+                c.drawRoundRect(box, sr, sr, p);
+                p.setStyle(Paint.Style.FILL);
             }
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(on ? 1.6f : 1.1f);
-            p.setColor(on ? cBorderStrong() : cBorder());
-            c.drawRoundRect(box, 12, 12, p);
-            p.setStyle(Paint.Style.FILL);
 
-            text(c, labels[i], box.left + 22, box.top + 41, 21.5f, on ? cInk() : cQuiet(), on, 270);
+            float tRes = tallyReserve(on);
+            text(c, labels[i], box.left + 22, box.top + 41, 21.5f, on ? cInk() : cQuiet(), on, 270 - tRes);
 
             String val = (on && i < 9) ? ("◀ " + values[i] + " ▶") : values[i];
-            p.setTextSize(19);
-            p.setTypeface(on ? bold : medium);
-            float vw = Math.min(250, p.measureText(val));
-            int vc = i == 9 ? (on ? cInk() : cQuiet()) : (on ? cFocus() : cQuiet());
-            text(c, val, box.right - 20 - vw, box.top + 40, 19, vc, on, 250);
+            p.setTextSize(theme.monoMeta ? 19f * 0.92f : 19f);
+            p.setTypeface(theme.monoMeta ? (on ? monoBold : mono) : (on ? bold : sans));
+            float vw = Math.min(260, p.measureText(val));
+            int vc = on ? cInk() : cQuiet();
+            metaText(c, val, box.right - 20 - tRes - vw, box.top + 40, 19, vc, on, 260);
         }
 
         // Right column: live interactive preview slab tailored to the focused setting
         int curIdx = Math.max(0, Math.min(s.focus, labels.length - 1));
+        float panelR = Math.min(14f, theme.tileRadius);
         RectF panel = new RectF(rx, topY, rx + rw, topY + labels.length * (rowH + rowGap) - rowGap);
         p.setColor(cSlab());
-        c.drawRoundRect(panel, 14, 14, p);
+        c.drawRoundRect(panel, panelR, panelR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f);
         p.setColor(cBorder());
-        c.drawRoundRect(panel, 14, 14, p);
+        c.drawRoundRect(panel, panelR, panelR, p);
         p.setStyle(Paint.Style.FILL);
 
-        p.setLetterSpacing(0.05f);
-        text(c, labels[curIdx].toUpperCase(Locale.ROOT), panel.left + 28, panel.top + 42, 16, cQuiet(), true, panel.width() - 56);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.05f);
+        metaText(c, labels[curIdx].toUpperCase(Locale.ROOT), panel.left + 28, panel.top + 42, 16, cQuiet(), true, panel.width() - 56);
         p.setLetterSpacing(0f);
         p.setColor(cBorder());
         c.drawRect(panel.left + 28, panel.top + 56, panel.right - 28, panel.top + 57.2f, p);
@@ -3298,41 +3564,151 @@ public final class NovaView extends View {
 
     private void drawSettingsPreview(Canvas c, RectF panel, int idx, Prefs pr, Themes.Palette prefTheme) {
         float pad = 28;
+        float stageR = Math.min(12f, theme.cardRadius);
         RectF stage = new RectF(panel.left + pad, panel.top + 80, panel.right - pad, panel.top + 404);
         p.setColor(cGround());
-        c.drawRoundRect(stage, 12, 12, p);
+        c.drawRoundRect(stage, stageR, stageR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.1f);
         p.setColor(cBorder());
-        c.drawRoundRect(stage, 12, 12, p);
+        c.drawRoundRect(stage, stageR, stageR, p);
         p.setStyle(Paint.Style.FILL);
 
         String caption;
         String detail;
         switch (idx) {
-            case 0: { // Skin swatches
-                float sw = (stage.width() - 40 - 4 * 12) / 5f;
-                float sy = stage.centerY() - 58, sh = 116;
-                for (int i = 0; i < Themes.ALL.length; i++) {
+            case 0: { // Architectural 7-skin gallery showing real textures, corners, focus frames, and typography
+                int total = Themes.ALL.length;
+                float padX = 20f, gapX = 12f, gapY = 14f;
+                float sw = (stage.width() - padX * 2f - 3f * gapX) / 4f;
+                float sh = 122f;
+                float topY0 = stage.centerY() - sh - gapY / 2f;
+                for (int i = 0; i < total; i++) {
                     Themes.Palette pal = Themes.ALL[i];
-                    float sx = stage.left + 20 + i * (sw + 12);
+                    boolean row2 = i >= 4;
+                    int col = row2 ? (i - 4) : i;
+                    float rowOffset = row2 ? (sw + gapX) * 0.5f : 0f;
+                    float sx = stage.left + padX + rowOffset + col * (sw + gapX);
+                    float sy = topY0 + (row2 ? (sh + gapY) : 0f);
+                    float rad = Math.min(10f, pal.cardRadius * 0.85f);
                     RectF chip = new RectF(sx, sy, sx + sw, sy + sh);
                     p.setColor(pal.ground);
-                    c.drawRoundRect(chip, 10, 10, p);
+                    c.drawRoundRect(chip, rad, rad, p);
+                    // Miniature real surface texture patch inside each swatch
+                    if (pal.surfaceStyle != Themes.SURF_NONE) {
+                        clip.reset();
+                        clip.addRoundRect(chip, rad, rad, Path.Direction.CW);
+                        c.save();
+                        c.clipPath(clip);
+                        if (pal.surfaceStyle == Themes.SURF_GRID) texturePaint.setShader(dmgGrid);
+                        else if (pal.surfaceStyle == Themes.SURF_SCANLINE) texturePaint.setShader(scanlineGrid);
+                        else if (pal.surfaceStyle == Themes.SURF_PAPER) texturePaint.setShader(paperGrain);
+                        else texturePaint.setShader(new LinearGradient(sx, sy, sx + sw, sy + sh,
+                            new int[] {0x44529FFF, 0x00529FFF}, null, Shader.TileMode.CLAMP));
+                        c.drawRect(chip, texturePaint);
+                        texturePaint.setShader(null);
+                        c.restore();
+                    }
+                    // Mini cover slab + exact focus frame language preview
+                    RectF miniCover = new RectF(sx + 10, sy + 12, sx + sw - 10, sy + 64);
+                    float mcr = Math.max(1.5f, rad * 0.6f);
                     p.setColor(pal.slab);
-                    c.drawRoundRect(new RectF(sx + 8, sy + 12, sx + sw - 8, sy + 56), 6, 6, p);
-                    p.setColor(pal.focus);
-                    c.drawRoundRect(new RectF(sx + 10, sy + 70, sx + sw * 0.65f, sy + 78), 3, 3, p);
-                    p.setColor(pal.quiet);
-                    c.drawRoundRect(new RectF(sx + 10, sy + 86, sx + sw * 0.45f, sy + 92), 3, 3, p);
+                    c.drawRoundRect(miniCover, mcr, mcr, p);
+                    if ((pal.bevelColor >>> 24) > 12) {
+                        p.setColor(pal.bevelColor);
+                        c.drawRect(miniCover.left + mcr, miniCover.top + 1f, miniCover.right - mcr, miniCover.top + 2.6f, p);
+                    }
                     p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(pal == prefTheme ? 2.5f : 1.1f);
-                    p.setColor(pal == prefTheme ? cFocus() : cBorderStrong());
-                    c.drawRoundRect(chip, 10, 10, p);
+                    p.setColor(pal.focus);
+                    if (pal.ringStyle == Themes.RING_BRACKETS) {
+                        p.setStrokeWidth(2.2f);
+                        p.setStrokeCap(Paint.Cap.SQUARE);
+                        float bl = 7.5f;
+                        c.drawLine(miniCover.left, miniCover.top + bl, miniCover.left, miniCover.top, p);
+                        c.drawLine(miniCover.left, miniCover.top, miniCover.left + bl, miniCover.top, p);
+                        c.drawLine(miniCover.right - bl, miniCover.top, miniCover.right, miniCover.top, p);
+                        c.drawLine(miniCover.right, miniCover.top, miniCover.right, miniCover.top + bl, p);
+                        c.drawLine(miniCover.left, miniCover.bottom - bl, miniCover.left, miniCover.bottom, p);
+                        c.drawLine(miniCover.left, miniCover.bottom, miniCover.left + bl, miniCover.bottom, p);
+                        c.drawLine(miniCover.right - bl, miniCover.bottom, miniCover.right, miniCover.bottom, p);
+                        c.drawLine(miniCover.right, miniCover.bottom - bl, miniCover.right, miniCover.bottom, p);
+                        p.setStrokeCap(Paint.Cap.BUTT);
+                    } else if (pal.ringStyle == Themes.RING_TALLY) {
+                        p.setStrokeWidth(1.8f);
+                        c.drawRoundRect(miniCover, mcr, mcr, p);
+                        float mcy = miniCover.centerY();
+                        c.drawLine(miniCover.left - 3f, mcy, miniCover.left + 2.5f, mcy, p);
+                        c.drawLine(miniCover.right - 2.5f, mcy, miniCover.right + 3f, mcy, p);
+                        p.setStyle(Paint.Style.FILL);
+                        p.setColor(0xFFE8322A);
+                        c.drawCircle(miniCover.right - 1.5f, miniCover.top + 1.5f, 3.2f, p);
+                    } else if (pal.ringStyle == Themes.RING_MAT) {
+                        p.setStrokeWidth(1.8f);
+                        c.drawRoundRect(miniCover, mcr, mcr, p);
+                        p.setStrokeWidth(pal.surfaceStyle == Themes.SURF_NONE ? 1.45f : 1.05f);
+                        p.setColor((pal.matInner >>> 24) > 8 ? pal.matInner : pal.borderStrong);
+                        c.drawRoundRect(new RectF(miniCover.left + 3, miniCover.top + 3, miniCover.right - 3, miniCover.bottom - 3),
+                            Math.max(1f, mcr - 2f), Math.max(1f, mcr - 2f), p);
+                    } else {
+                        p.setStrokeWidth(pal.ringStyle == Themes.RING_SHARP ? 2.2f : 1.5f);
+                        c.drawRoundRect(miniCover, mcr, mcr, p);
+                    }
+                    p.setStyle(Paint.Style.FILL);
+                    // Accent bar & short label in that skin's real typeface
+                    p.setColor(pal.accent);
+                    c.drawRoundRect(new RectF(sx + 10, sy + 74, sx + sw * 0.48f, sy + 79), Math.min(2f, rad), Math.min(2f, rad), p);
+                    p.setTextSize(13.5f);
+                    p.setTypeface(pal.monoMeta ? monoBold : (pal.serifTitles ? serifBold : bold));
+                    p.setColor(pal.ink);
+                    c.drawText(fit(pal.shortName, sw - 18), sx + 10, sy + 104, p);
+                    // Frame around swatch: inactive hairline, active swatch mirrors that skin's own focus ring language
+                    p.setStyle(Paint.Style.STROKE);
+                    if (pal != prefTheme) {
+                        p.setStrokeWidth(1.1f);
+                        p.setColor(cBorderStrong());
+                        c.drawRoundRect(chip, rad, rad, p);
+                    } else if (pal.ringStyle == Themes.RING_BRACKETS) {
+                        p.setStrokeWidth(1f);
+                        p.setColor(cBorder());
+                        c.drawRoundRect(chip, rad, rad, p);
+                        float bl = 11f;
+                        p.setStrokeWidth(2.8f);
+                        p.setStrokeCap(Paint.Cap.SQUARE);
+                        p.setColor(pal.focus);
+                        c.drawLine(chip.left, chip.top + bl, chip.left, chip.top, p);
+                        c.drawLine(chip.left, chip.top, chip.left + bl, chip.top, p);
+                        c.drawLine(chip.right - bl, chip.top, chip.right, chip.top, p);
+                        c.drawLine(chip.right, chip.top, chip.right, chip.top + bl, p);
+                        c.drawLine(chip.left, chip.bottom - bl, chip.left, chip.bottom, p);
+                        c.drawLine(chip.left, chip.bottom, chip.left + bl, chip.bottom, p);
+                        c.drawLine(chip.right - bl, chip.bottom, chip.right, chip.bottom, p);
+                        c.drawLine(chip.right, chip.bottom - bl, chip.right, chip.bottom, p);
+                        p.setStrokeCap(Paint.Cap.BUTT);
+                    } else if (pal.ringStyle == Themes.RING_TALLY) {
+                        p.setStrokeWidth(2.2f);
+                        p.setColor(pal.focus);
+                        c.drawRoundRect(chip, rad, rad, p);
+                        float cy = chip.centerY();
+                        c.drawLine(chip.left - 3f, cy, chip.left + 3f, cy, p);
+                        c.drawLine(chip.right - 3f, cy, chip.right + 3f, cy, p);
+                    } else if (pal.ringStyle == Themes.RING_MAT) {
+                        p.setStrokeWidth(2.2f);
+                        p.setColor(pal.focus);
+                        c.drawRoundRect(chip, rad, rad, p);
+                        p.setStrokeWidth(pal.surfaceStyle == Themes.SURF_NONE ? 1.5f : 1.0f);
+                        p.setColor((pal.matInner >>> 24) > 8 ? pal.matInner : pal.borderStrong);
+                        c.drawRoundRect(new RectF(chip.left + 3.2f, chip.top + 3.2f, chip.right - 3.2f, chip.bottom - 3.2f),
+                            Math.max(1f, rad - 2.5f), Math.max(1f, rad - 2.5f), p);
+                    } else {
+                        p.setStrokeWidth(2.6f);
+                        int ringCol = (theme != prefTheme && theme.light != pal.light) ? cFocus() : pal.focus;
+                        p.setColor(ringCol);
+                        c.drawRoundRect(chip, rad, rad, p);
+                    }
                     p.setStyle(Paint.Style.FILL);
                 }
-                caption = prefTheme.name + "  ·  " + prefTheme.tagline;
-                detail = "Morphs every surface in 180ms with zero restarts. All five skins maintain >=4.5:1 contrast on the Nova OLED panel.";
+                caption = prefTheme.tagline;
+                detail = prefTheme.specLine + ".";
                 break;
             }
             case 1: { // Clock format
@@ -3340,13 +3716,13 @@ public final class NovaView extends View {
                 int h = clockCal.get(Calendar.HOUR_OF_DAY), m = clockCal.get(Calendar.MINUTE);
                 String alt = Prefs.formatClock(h, m, !pr.clock24h);
                 p.setFontFeatureSettings("tnum");
-                p.setTextSize(68);
-                p.setTypeface(heavy);
+                p.setTextSize(theme.monoMeta ? 62 : 68);
+                p.setTypeface(theme.monoMeta ? monoBold : heavy);
                 p.setColor(cInk());
                 c.drawText(live, stage.centerX() - p.measureText(live) / 2f, stage.centerY() + 12, p);
                 String sub = (pr.clock24h ? "12-hour would show " : "24-hour would show ") + alt;
-                p.setTextSize(18);
-                p.setTypeface(sans);
+                p.setTextSize(theme.monoMeta ? 16.5f : 18f);
+                p.setTypeface(theme.monoMeta ? mono : sans);
                 p.setColor(cQuiet());
                 c.drawText(sub, stage.centerX() - p.measureText(sub) / 2f, stage.centerY() + 58, p);
                 p.setFontFeatureSettings(null);
@@ -3356,25 +3732,26 @@ public final class NovaView extends View {
             }
             case 2: { // Auto night skin
                 float barL = stage.left + 36, barR = stage.right - 36, barY = stage.centerY() - 14;
+                float br = Math.min(13f, theme.tileRadius);
                 p.setColor(cRaised());
-                c.drawRoundRect(new RectF(barL, barY, barR, barY + 26), 13, 13, p);
+                c.drawRoundRect(new RectF(barL, barY, barR, barY + 26), br, br, p);
                 float wBar = barR - barL;
                 p.setColor(pr.autoNightSkin ? 0xFF000000 : cSlab());
-                c.drawRoundRect(new RectF(barL, barY, barL + wBar * (6f / 24f), barY + 26), 13, 13, p);
-                c.drawRoundRect(new RectF(barL + wBar * (22f / 24f), barY, barR, barY + 26), 13, 13, p);
+                c.drawRoundRect(new RectF(barL, barY, barL + wBar * (6f / 24f), barY + 26), br, br, p);
+                c.drawRoundRect(new RectF(barL + wBar * (22f / 24f), barY, barR, barY + 26), br, br, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.3f);
                 p.setColor(cBorderStrong());
-                c.drawRoundRect(new RectF(barL, barY, barR, barY + 26), 13, 13, p);
+                c.drawRoundRect(new RectF(barL, barY, barR, barY + 26), br, br, p);
                 p.setStyle(Paint.Style.FILL);
                 int nowH = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
                 float hx = barL + wBar * (nowH / 24f);
                 p.setColor(cFocus());
                 c.drawCircle(hx, barY + 13, 8, p);
-                text(c, "00:00", barL, barY + 56, 16, cQuiet(), false, 70);
-                text(c, "06:00", barL + wBar * 0.21f, barY + 56, 16, cQuiet(), false, 70);
-                text(c, "22:00", barR - 58, barY + 56, 16, cQuiet(), false, 70);
-                caption = pr.autoNightSkin ? "Shifts to #000 Stealth from 22:00 to 06:00" : "Stays on " + prefTheme.name + " all day";
+                metaText(c, "00:00", barL, barY + 56, 16, cQuiet(), false, 70);
+                metaText(c, "06:00", barL + wBar * 0.21f, barY + 56, 16, cQuiet(), false, 70);
+                metaText(c, "22:00", barR - 58, barY + 56, 16, cQuiet(), false, 70);
+                caption = pr.autoNightSkin ? "Shifts to OLED Noir from 22:00 to 06:00" : "Stays on " + prefTheme.name + " all day";
                 detail = "Saves battery and eliminates late-night glare in bed while keeping your daytime skin untouched.";
                 break;
             }
@@ -3382,12 +3759,13 @@ public final class NovaView extends View {
                 int bars = 9;
                 float bw = 12, gap = 14, totalW = bars * bw + (bars - 1) * gap;
                 float sx = stage.centerX() - totalW / 2f;
+                float br = Math.min(6f, theme.cardRadius);
                 float[] heights = {26, 48, 86, 114, 72, 98, 60, 40, 22};
                 for (int i = 0; i < bars; i++) {
                     float bh = pr.soundEnabled() ? heights[i] : (pr.hapticsEnabled() ? heights[i] * 0.32f : 12f);
                     p.setColor(pr.soundEnabled() ? cInk() : (pr.hapticsEnabled() ? cQuiet() : cFaint()));
                     c.drawRoundRect(new RectF(sx + i * (bw + gap), stage.centerY() - bh / 2f,
-                        sx + i * (bw + gap) + bw, stage.centerY() + bh / 2f), 6, 6, p);
+                        sx + i * (bw + gap) + bw, stage.centerY() + bh / 2f), br, br, p);
                 }
                 caption = pr.audioLabel();
                 detail = pr.audioMode == Prefs.AUDIO_HAPTICS
@@ -3399,7 +3777,7 @@ public final class NovaView extends View {
             }
             case 4: { // Ambient cover glow
                 RectF card = new RectF(stage.centerX() - 62, stage.centerY() - 94, stage.centerX() + 62, stage.centerY() + 62);
-                if (pr.glowFactor() > 0f) {
+                if (!theme.light && pr.glowFactor() > 0f) {
                     int a = Math.round(156f * pr.glowFactor());
                     c.save();
                     c.translate(card.centerX(), card.bottom + 8);
@@ -3412,14 +3790,21 @@ public final class NovaView extends View {
                     c.restore();
                 }
                 p.setColor(cRaised());
-                c.drawRoundRect(card, 10, 10, p);
+                c.drawRoundRect(card, stageR, stageR, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.5f);
-                p.setColor(cFocus());
-                c.drawRoundRect(card, 10, 10, p);
+                p.setColor(theme.light ? cBorderStrong() : cFocus());
+                c.drawRoundRect(card, stageR, stageR, p);
                 p.setStyle(Paint.Style.FILL);
-                caption = "Cover backdrop wash & shelf glow: " + pr.glowLabel();
-                detail = "Extracts the dominant colour from your focused cover art for a soft backdrop wash and OLED shelf reflection beneath the case.";
+                if (theme.light) {
+                    caption = "Off on light paper and LCD skins";
+                    detail = pr.ambientGlow == Prefs.GLOW_OFF
+                        ? "Light skins keep grounds clean so box art never tints. Glow is also turned off for dark skins."
+                        : "Light skins keep grounds clean so box art never tints. Saved dark-skin setting: " + pr.glowLabel() + ".";
+                } else {
+                    caption = "Cover backdrop wash & shelf glow: " + pr.glowLabel();
+                    detail = "Extracts the dominant colour from your focused cover art for a soft backdrop wash and OLED shelf reflection beneath the case.";
+                }
                 break;
             }
             case 5: { // Gyro foil & tilt
@@ -3427,11 +3812,11 @@ public final class NovaView extends View {
                 RectF card = new RectF(stage.centerX() - 66 + px, stage.centerY() - 92 + py,
                     stage.centerX() + 66 + px, stage.centerY() + 92 + py);
                 p.setColor(cRaised());
-                c.drawRoundRect(card, 10, 10, p);
+                c.drawRoundRect(card, stageR, stageR, p);
                 if (pr.gyroEnabled) {
                     float sx = card.centerX() + tiltX * 48f;
                     clip.reset();
-                    clip.addRoundRect(card, 10, 10, Path.Direction.CW);
+                    clip.addRoundRect(card, stageR, stageR, Path.Direction.CW);
                     c.save();
                     c.clipPath(clip);
                     p.setShader(new LinearGradient(sx - 44, card.top, sx + 44, card.bottom,
@@ -3443,7 +3828,7 @@ public final class NovaView extends View {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.5f);
                 p.setColor(cBorderStrong());
-                c.drawRoundRect(card, 10, 10, p);
+                c.drawRoundRect(card, stageR, stageR, p);
                 p.setStyle(Paint.Style.FILL);
                 caption = pr.gyroEnabled ? "Tilt Nova to catch the cover foil" : "Sensor unregistered · zero tilt draw";
                 detail = "Foreground-only accelerometer parallax and glossy jewel-case specular sheen. Turn off to disable motion entirely.";
@@ -3451,17 +3836,17 @@ public final class NovaView extends View {
             }
             case 6: { // OLED sleep curtain
                 p.setColor(0xFF000000);
-                c.drawRoundRect(stage, 12, 12, p);
+                c.drawRoundRect(stage, stageR, stageR, p);
                 String clk = refreshClock();
                 p.setFontFeatureSettings("tnum");
-                p.setTextSize(54);
-                p.setTypeface(bold);
+                p.setTextSize(theme.monoMeta ? 50 : 54);
+                p.setTypeface(theme.monoMeta ? monoBold : (theme.serifTitles ? serifBold : bold));
                 p.setColor(pr.curtainSec > 0 ? 0xB8FFFFFF : 0x44FFFFFF);
                 c.drawText(clk, stage.centerX() - p.measureText(clk) / 2f, stage.centerY() + 10, p);
                 p.setFontFeatureSettings(null);
                 String sub = pr.curtainSec > 0 ? ("Engages after " + pr.curtainLabel() + " idle on Home") : "Curtain disabled";
-                p.setTextSize(17);
-                p.setTypeface(sans);
+                p.setTextSize(theme.monoMeta ? 15.8f : 17f);
+                p.setTypeface(theme.monoMeta ? mono : sans);
                 p.setColor(0x88FFFFFF);
                 c.drawText(sub, stage.centerX() - p.measureText(sub) / 2f, stage.centerY() + 50, p);
                 caption = "OLED burn-in care: " + pr.curtainLabel();
@@ -3470,22 +3855,23 @@ public final class NovaView extends View {
             }
             case 7: { // Screen brightness
                 float barL = stage.left + 46, barR = stage.right - 46, barY = stage.centerY() + 18, barH = 22;
+                float br = Math.min(11f, theme.tileRadius);
                 float frac = pr.brightnessPct <= 0 ? 0.6f : (pr.brightnessPct / 100f);
                 p.setFontFeatureSettings("tnum");
                 String bLbl = pr.brightnessLabel();
-                p.setTextSize(54);
-                p.setTypeface(heavy);
+                p.setTextSize(theme.monoMeta ? 50 : 54);
+                p.setTypeface(theme.monoMeta ? monoBold : heavy);
                 p.setColor(cInk());
                 c.drawText(bLbl, stage.centerX() - p.measureText(bLbl) / 2f, stage.centerY() - 22, p);
                 p.setFontFeatureSettings(null);
                 p.setColor(cRaised());
-                c.drawRoundRect(new RectF(barL, barY, barR, barY + barH), 11, 11, p);
+                c.drawRoundRect(new RectF(barL, barY, barR, barY + barH), br, br, p);
                 p.setColor(pr.brightnessPct <= 0 ? cQuiet() : cFocus());
-                c.drawRoundRect(new RectF(barL, barY, barL + Math.max(22f, (barR - barL) * frac), barY + barH), 11, 11, p);
+                c.drawRoundRect(new RectF(barL, barY, barL + Math.max(22f, (barR - barL) * frac), barY + barH), br, br, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.2f);
                 p.setColor(cBorderStrong());
-                c.drawRoundRect(new RectF(barL, barY, barR, barY + barH), 11, 11, p);
+                c.drawRoundRect(new RectF(barL, barY, barR, barY + barH), br, br, p);
                 p.setStyle(Paint.Style.FILL);
                 caption = pr.brightnessPct <= 0 ? "Following Android system brightness" : ("Nova OLED brightness locked at " + pr.brightnessPct + "%");
                 detail = "Adjust display brightness directly inside Nova with D-pad Left/Right without pulling down the Android shade. Emulators still respect system brightness.";
@@ -3496,8 +3882,8 @@ public final class NovaView extends View {
                 float bw = 54, bh = 26, by = stage.centerY() - bh / 2f;
                 String pct = (charging ? "⚡ " : "") + lvl + "%";
                 p.setFontFeatureSettings("tnum");
-                p.setTextSize(28);
-                p.setTypeface(bold);
+                p.setTextSize(theme.monoMeta ? 25.5f : 28f);
+                p.setTypeface(theme.monoMeta ? monoBold : bold);
                 float tw = pr.showBatteryPct ? p.measureText(pct) + 16 : 0f;
                 float bx = stage.centerX() - (tw + bw) / 2f;
                 if (pr.showBatteryPct) {
@@ -3505,15 +3891,16 @@ public final class NovaView extends View {
                     c.drawText(pct, bx, stage.centerY() + 10, p);
                 }
                 float ix = bx + tw;
+                float batR = Math.min(6f, theme.cardRadius);
                 r.set(ix, by, ix + bw, by + bh);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(2.2f);
                 p.setColor(cInk());
-                c.drawRoundRect(r, 6, 6, p);
+                c.drawRoundRect(r, batR, batR, p);
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(new RectF(ix + bw + 3, by + 7, ix + bw + 6.5f, by + bh - 7), 1.5f, 1.5f, p);
                 float fw = Math.max(4, (bw - 10) * lvl / 100f);
-                c.drawRoundRect(new RectF(ix + 5, by + 5, ix + 5 + fw, by + bh - 5), 3, 3, p);
+                c.drawRoundRect(new RectF(ix + 5, by + 5, ix + 5 + fw, by + bh - 5), Math.min(3f, batR), Math.min(3f, batR), p);
                 p.setFontFeatureSettings(null);
                 caption = "Status bar battery: " + pr.batteryLabel();
                 detail = "Switch to Icon only for an even quieter top-right header while keeping the low-battery amber warning intact.";
@@ -3567,9 +3954,10 @@ public final class NovaView extends View {
         for (Long m : topMs) if (m > maxMs) maxMs = m;
 
         float lx = 64, lw = 640, rx = 740, rw = W - 64 - rx, topY = 114;
-        p.setLetterSpacing(0.06f);
-        text(c, "MOST PLAYED", lx, topY + 14, 16, cQuiet(), true, lw);
-        text(c, "RECENT SESSIONS", rx, topY + 14, 16, cQuiet(), true, rw);
+        float cardR = Math.min(12f, theme.tileRadius);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
+        metaText(c, "MOST PLAYED", lx, topY + 14, 16, cQuiet(), true, lw);
+        metaText(c, "RECENT SESSIONS", rx, topY + 14, 16, cQuiet(), true, rw);
         p.setLetterSpacing(0f);
         p.setColor(cBorder());
         c.drawRect(lx, topY + 28, lx + lw, topY + 29.2f, p);
@@ -3589,37 +3977,39 @@ public final class NovaView extends View {
                 nodes.add(new Node(new Focus.Item("pl:" + g.editionId(), box.left, box.top, box.right, box.bottom),
                     new RectF(box), () -> details(g), null, true).game(g));
 
-                p.setColor(on ? cRaised() : cSlab());
-                c.drawRoundRect(box, 12, 12, p);
                 if (on) {
-                    p.setColor(cFocus());
-                    c.drawRoundRect(new RectF(box.left + 4, box.top + 12, box.left + 8, box.bottom - 12), 2, 2, p);
+                    focusFill(c, box, cRaised());
+                } else {
+                    p.setColor(cSlab());
+                    c.drawRoundRect(box, cardR, cardR, p);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1.1f);
+                    p.setColor(cBorder());
+                    c.drawRoundRect(box, cardR, cardR, p);
+                    p.setStyle(Paint.Style.FILL);
                 }
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(on ? 1.5f : 1.1f);
-                p.setColor(on ? cBorderStrong() : cBorder());
-                c.drawRoundRect(box, 12, 12, p);
-                p.setStyle(Paint.Style.FILL);
 
+                float tRes = tallyReserve(on);
                 float tx = box.left + 20;
                 p.setColor(on ? cInk() : cQuiet());
                 if (PlatformMarks.draw(c, g.systemId(), tx, box.top + 16, 24, 18, 0f, p)) tx += 32;
                 String durStr = ms >= 60_000L ? History.formatPlayTime(ms) : (runs + (runs == 1 ? " start" : " starts"));
                 p.setFontFeatureSettings("tnum");
-                p.setTextSize(21);
-                p.setTypeface(bold);
+                p.setTextSize(theme.monoMeta ? 19.3f : 21f);
+                p.setTypeface(theme.monoMeta ? monoBold : bold);
                 float dw = p.measureText(durStr);
-                text(c, g.setTitle(), tx, box.top + 33, 21.5f, on ? cInk() : cQuiet(), on, box.right - tx - dw - 34);
-                text(c, durStr, box.right - 20 - dw, box.top + 33, 21, on ? cFocus() : cInk(), true, 160);
+                text(c, g.setTitle(), tx, box.top + 33, 21.5f, on ? cInk() : cQuiet(), on, box.right - tx - dw - 34 - tRes);
+                metaText(c, durStr, box.right - 20 - tRes - dw, box.top + 33, 21, on ? cInk() : cQuiet(), true, 160);
                 p.setFontFeatureSettings(null);
 
                 // Subtle proportional time bar along the lower third of the card
-                float barX = box.left + 20, barW = box.width() - 40, barY = box.bottom - 16;
+                float barX = box.left + 20, barW = box.width() - 40 - tRes, barY = box.bottom - 16;
+                float br = Math.min(3f, cardR);
                 p.setColor(cGround());
-                c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + 6), 3, 3, p);
+                c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + 6), br, br, p);
                 float fill = ms > 0L ? Math.max(0.04f, (float) ms / (float) maxMs) : 0.04f;
                 p.setColor(on ? cFocus() : cQuiet());
-                c.drawRoundRect(new RectF(barX, barY, barX + barW * fill, barY + 6), 3, 3, p);
+                c.drawRoundRect(new RectF(barX, barY, barX + barW * fill, barY + 6), br, br, p);
             }
         }
 
@@ -3635,20 +4025,20 @@ public final class NovaView extends View {
                 if (g == null || g.isApp()) continue;
                 RectF card = new RectF(rx, sy, rx + rw, sy + 64);
                 p.setColor(cSlab());
-                c.drawRoundRect(card, 11, 11, p);
+                c.drawRoundRect(card, cardR, cardR, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.1f);
                 p.setColor(cBorder());
-                c.drawRoundRect(card, 11, 11, p);
+                c.drawRoundRect(card, cardR, cardR, p);
                 p.setStyle(Paint.Style.FILL);
                 String dStr = History.formatPlayTime(ev.durationMs);
-                p.setTextSize(19.5f);
-                p.setTypeface(bold);
+                p.setTextSize(theme.monoMeta ? 18f : 19.5f);
+                p.setTypeface(theme.monoMeta ? monoBold : bold);
                 float dw = p.measureText(dStr);
                 text(c, g.setTitle(), card.left + 18, card.top + 29, 19.5f, cInk(), true, card.width() - dw - 48);
-                text(c, dStr, card.right - 18 - dw, card.top + 29, 19.5f, cOk(), true, 120);
+                metaText(c, dStr, card.right - 18 - dw, card.top + 29, 19.5f, cOk(), true, 120);
                 String when = library.shortName(g.systemId()) + " · " + noteFmt.format(new Date(ev.at));
-                text(c, when, card.left + 18, card.top + 52, 15.5f, cQuiet(), false, card.width() - 36);
+                metaText(c, when, card.left + 18, card.top + 52, 15.5f, cQuiet(), false, card.width() - 36);
                 sy += 74;
                 if (sy > H - 206) break;
             }
@@ -3657,17 +4047,17 @@ public final class NovaView extends View {
 
         RectF sum = new RectF(rx, H - 178, rx + rw, H - 96);
         p.setColor(cRaised());
-        c.drawRoundRect(sum, 12, 12, p);
+        c.drawRoundRect(sum, cardR, cardR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.1f);
         p.setColor(cBorderStrong());
-        c.drawRoundRect(sum, 12, 12, p);
+        c.drawRoundRect(sum, cardR, cardR, p);
         p.setStyle(Paint.Style.FILL);
         long totalMs = h.totalAllPlayMs();
         int beatenCnt = host.beaten() != null ? host.beaten().count() : 0;
         p.setFontFeatureSettings("tnum");
-        text(c, History.formatPlayTime(totalMs) + " total tracked", sum.left + 20, sum.top + 36, 22, cInk(), true, sum.width() - 40);
-        text(c, topGames.size() + " played · " + beatenCnt + " beaten · purely local on Nova", sum.left + 20, sum.top + 64, 16.5f, cQuiet(), false, sum.width() - 40);
+        metaText(c, History.formatPlayTime(totalMs) + " total tracked", sum.left + 20, sum.top + 36, 22, cInk(), true, sum.width() - 40);
+        metaText(c, topGames.size() + " played · " + beatenCnt + " beaten · purely local on Nova", sum.left + 20, sum.top + 64, 16.5f, cQuiet(), false, sum.width() - 40);
         p.setFontFeatureSettings(null);
 
         hints(c, "A", "Details", "B", "Back");
@@ -3682,8 +4072,9 @@ public final class NovaView extends View {
 
         // Left column: In-game unified Select chord (7 rows)
         float lx = 64, lw = 688, topY = 178;
-        p.setLetterSpacing(0.06f);
-        text(c, "IN-GAME  ·  HOLD SELECT + BUTTON", lx, topY, 16, cQuiet(), true, lw);
+        float rowR = Math.min(11f, theme.tileRadius);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
+        metaText(c, "IN-GAME · HOLD SELECT + BUTTON", lx, topY, 16, cQuiet(), true, lw);
         p.setLetterSpacing(0f);
 
         float ry = topY + 36;
@@ -3692,11 +4083,11 @@ public final class NovaView extends View {
             Hotkeys.Binding b = Hotkeys.IN_GAME.get(i);
             RectF row = new RectF(lx, ry, lx + lw, ry + rowH - 10);
             p.setColor(cSlab());
-            c.drawRoundRect(row, 11, 11, p);
+            c.drawRoundRect(row, rowR, rowR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.1f);
             p.setColor(cBorder());
-            c.drawRoundRect(row, 11, 11, p);
+            c.drawRoundRect(row, rowR, rowR, p);
             p.setStyle(Paint.Style.FILL);
 
             float kx = keyCap(c, b.mod, row.left + 18, row.top + 43);
@@ -3704,17 +4095,17 @@ public final class NovaView extends View {
             float kx2 = keyCap(c, b.key, kx + 26, row.top + 43);
             float ax = Math.max(kx2 + 22, row.left + 216);
             text(c, b.action, ax, row.top + 43, 21.5f, cInk(), true, 190);
-            p.setTextSize(17);
-            p.setTypeface(sans);
+            p.setTextSize(theme.monoMeta ? 15.6f : 17f);
+            p.setTypeface(theme.monoMeta ? mono : sans);
             float dw = Math.min(260, p.measureText(b.detail));
-            text(c, b.detail, row.right - 18 - dw, row.top + 42, 17, cQuiet(), false, 260);
+            metaText(c, b.detail, row.right - 18 - dw, row.top + 42, 17, cQuiet(), false, 260);
             ry += rowH;
         }
 
         // Right column: Nova Shell controls + sync note
         float rx = 788, rw = W - 64 - rx;
-        p.setLetterSpacing(0.06f);
-        text(c, "NOVA SHELL", rx, topY, 16, cQuiet(), true, rw);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
+        metaText(c, "NOVA SHELL", rx, topY, 16, cQuiet(), true, rw);
         p.setLetterSpacing(0f);
 
         float sy = topY + 36;
@@ -3722,30 +4113,30 @@ public final class NovaView extends View {
             Hotkeys.Binding b = Hotkeys.SHELL.get(i);
             RectF row = new RectF(rx, sy, rx + rw, sy + 76);
             p.setColor(cSlab());
-            c.drawRoundRect(row, 11, 11, p);
+            c.drawRoundRect(row, rowR, rowR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.1f);
             p.setColor(cBorder());
-            c.drawRoundRect(row, 11, 11, p);
+            c.drawRoundRect(row, rowR, rowR, p);
             p.setStyle(Paint.Style.FILL);
 
             keyCap(c, b.key, row.left + 18, row.top + 45);
             text(c, b.action, row.left + 132, row.top + 36, 20, cInk(), true, rw - 148);
-            text(c, b.detail, row.left + 132, row.top + 61, 15.5f, cQuiet(), false, rw - 148);
+            metaText(c, b.detail, row.left + 132, row.top + 61, 15.5f, cQuiet(), false, rw - 148);
             sy += 88;
         }
 
         // Subtle footer card on right column explaining how to sync configs cleanly
         RectF info = new RectF(rx, sy + 14, rx + rw, H - 102);
         p.setColor(cRaised());
-        c.drawRoundRect(info, 12, 12, p);
+        c.drawRoundRect(info, rowR, rowR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.1f);
         p.setColor(cBorder());
-        c.drawRoundRect(info, 12, 12, p);
+        c.drawRoundRect(info, rowR, rowR, p);
         p.setStyle(Paint.Style.FILL);
-        p.setLetterSpacing(0.05f);
-        text(c, "SYNC ACROSS EMULATORS", info.left + 20, info.top + 34, 14, cQuiet(), true, info.width() - 40);
+        p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.05f);
+        metaText(c, "SYNC ACROSS EMULATORS", info.left + 20, info.top + 34, 14, cQuiet(), true, info.width() - 40);
         p.setLetterSpacing(0f);
         para(c, "Run tools/nova_hotkeys.py over USB to preview and apply this exact Select chord with automatic backups and revert.",
             info.left + 20, info.top + 66, 17, cInk(), info.width() - 40, 5);
@@ -3799,18 +4190,19 @@ public final class NovaView extends View {
             }
             chip.append(" · ").append(ready.size());
             String cs = chip.toString();
-            p.setTextSize(17.5f);
-            p.setTypeface(bold);
+            p.setTextSize(theme.monoMeta ? 16.1f : 17.5f);
+            p.setTypeface(theme.monoMeta ? monoBold : bold);
             float cw = p.measureText(cs) + 28;
+            float chipR = capRadius();
             RectF cr = new RectF(764 - cw, 45, 764, 79);
             p.setColor(cRaised());
-            c.drawRoundRect(cr, 17, 17, p);
+            c.drawRoundRect(cr, chipR, chipR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.2f);
             p.setColor(cBorderStrong());
-            c.drawRoundRect(cr, 17, 17, p);
+            c.drawRoundRect(cr, chipR, chipR, p);
             p.setStyle(Paint.Style.FILL);
-            text(c, cs, cr.left + 14, cr.top + 23, 17.5f, cInk(), true, cw - 20);
+            metaText(c, cs, cr.left + 14, cr.top + 23, 17.5f, cInk(), true, cw - 20);
         }
         Catalogue.Game focused = drawRows(c, s, ready, 114, 12, 0);
         if (ready.isEmpty() && s.sysFilter != Prefs.FILTER_ALL) {
@@ -3879,11 +4271,12 @@ public final class NovaView extends View {
             boolean fav = row.game != null && library.isFavourite(row.game, sh);
             float nw = 0;
             if (row.note != null) {
-                p.setTextSize(17.5f);
-                p.setTypeface(sans);
+                p.setTextSize(theme.monoMeta ? 17.5f * 0.92f : 17.5f);
+                p.setTypeface(theme.monoMeta ? mono : sans);
                 nw = Math.min(220, p.measureText(row.note));
             }
-            float editReserve = on && s.editing ? 76 : 0;
+            float tRes = tallyReserve(on);
+            float editReserve = (on && s.editing ? 76 : 0) + tRes;
             float noteReserve = (row.note != null ? nw + 34 : 24) + editReserve;
             float tx = hitBox.left + 20;
             if (fav) {
@@ -3893,9 +4286,9 @@ public final class NovaView extends View {
             text(c, row.title, tx, hitBox.top + 35, 23, on ? cInk() : dim ? cFaint() : cQuiet(), on, Math.max(80, listW - (tx - hitBox.left) - noteReserve));
             if (row.note != null) {
                 int nc = row.warn ? cWarn() : (dim && !on ? cFaint() : cQuiet());
-                text(c, row.note, hitBox.right - 18 - editReserve - nw, hitBox.top + 34, 17.5f, nc, false, 220);
+                metaText(c, row.note, hitBox.right - 18 - editReserve - nw, hitBox.top + 34, 17.5f, nc, false, 220);
             }
-            if (on && s.editing) text(c, "◀ ▶", hitBox.right - 70, hitBox.top + 35, 21, cInk(), true, 0);
+            if (on && s.editing) text(c, "◀ ▶", hitBox.right - 70 - tRes, hitBox.top + 35, 21, cInk(), true, 0);
         }
         c.restore();
         long nowHud = SystemClock.uptimeMillis();
@@ -3904,18 +4297,19 @@ public final class NovaView extends View {
             float a = Math.max(0f, Math.min(1f, rem));
             if (rem < 1f) moving = true;
             else postInvalidateDelayed(Math.max(16L, hudUntil - nowHud - 240L));
+            float hudR = Math.min(14f, theme.tileRadius);
             RectF pill = new RectF(64 + listW - 76, top + 14, 64 + listW - 14, top + 76);
             p.setColor(cRaised());
             p.setAlpha(Math.round(232 * a));
-            c.drawRoundRect(pill, 14, 14, p);
+            c.drawRoundRect(pill, hudR, hudR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.5f);
             p.setColor(cFocus());
             p.setAlpha(Math.round(210 * a));
-            c.drawRoundRect(pill, 14, 14, p);
+            c.drawRoundRect(pill, hudR, hudR, p);
             p.setStyle(Paint.Style.FILL);
             p.setTextSize(30);
-            p.setTypeface(heavy);
+            p.setTypeface(theme.monoMeta ? monoBold : heavy);
             p.setColor(cInk());
             p.setAlpha(Math.round(255 * a));
             c.drawText(hudLetter, pill.centerX() - p.measureText(hudLetter) / 2f, pill.centerY() + 11, p);
@@ -3924,7 +4318,7 @@ public final class NovaView extends View {
         if (rows.isEmpty()) text(c, "Nothing here.", 64, top + 40, 24, cQuiet(), false, 600);
         if (rows.size() > visible) {
             p.setFontFeatureSettings("tnum");
-            text(c, (first + 1) + "–" + Math.min(rows.size(), first + visible) + " of " + rows.size(), 64, top + visible * rowH + 28, 19, cFaint(), false, 400);
+            metaText(c, (first + 1) + "–" + Math.min(rows.size(), first + visible) + " of " + rows.size(), 64, top + visible * rowH + 28, 19, cFaint(), false, 400);
             p.setFontFeatureSettings(null);
         }
         int fi = Math.max(0, Math.min(f, rows.size() - 1));
@@ -3935,23 +4329,30 @@ public final class NovaView extends View {
             RectF drawn = drawCover(c, preview, box, false);
             float py = drawn.bottom + 28;
             String sub = join(preview.get("developer"), preview.get("genre"));
-            if (!sub.isEmpty()) py = para(c, sub, 812, py, 19, cQuiet(), 404, 1) + 4;
+            if (!sub.isEmpty()) {
+                metaText(c, sub, 812, py, 19, cQuiet(), false, 404);
+                py += 30;
+            }
 
             Catalogue.Game playable = library.playableDisc(preview, host);
             Launcher.Readiness rd = host.readiness(playable != null ? playable : preview);
             boolean unknown = !host.readinessKnown();
             if (rd.ready) {
                 float lx = drawDot(c, 812, py, cOk());
-                py = para(c, "Ready · " + rd.reason, lx, py, 20, cInk(), 1216 - lx, 2);
+                metaText(c, "Ready · " + rd.reason, lx, py, 20, cInk(), false, 1216 - lx);
+                py += 30;
             } else if (unknown) {
-                py = para(c, "Checking…", 812, py, 20, cFaint(), 404, 1);
+                metaText(c, "Checking…", 812, py, 20, cFaint(), false, 404);
+                py += 30;
             } else {
                 float lx = drawDot(c, 812, py, cWarn());
-                py = para(c, rd.reason, lx, py, 19.5f, cWarn(), 1216 - lx, 2);
+                metaText(c, rd.reason, lx, py, 19.5f, cWarn(), false, 1216 - lx);
+                py += 30;
             }
             History.Event last = library.lastStart(preview);
             if (last != null) {
-                py = para(c, library.historyText(preview), 812, py + 4, 18.5f, cFaint(), 404, 1);
+                metaText(c, library.historyText(preview), 812, py + 2, 18.5f, cFaint(), false, 404);
+                py += 28;
             }
             Notebook.Note stop = host.notebook(preview.noteKey()).stopping();
             if (stop != null && py < H - 120) {
@@ -3963,6 +4364,7 @@ public final class NovaView extends View {
     }
 
     private float buttons(Canvas c, Screen s, float x, float y, String[] labels, Runnable[] acts, int base) {
+        float br = Math.min(12f, theme.tileRadius);
         for (int i = 0; i < labels.length; i++) {
             p.setTextSize(21);
             p.setTypeface(bold);
@@ -3971,14 +4373,14 @@ public final class NovaView extends View {
             boolean focused = s.focus == base + i;
             nodes.add(new Node(new Focus.Item("b" + i, b.left, b.top, b.right, b.bottom), b, acts[i], null, true));
             p.setColor(focused ? cRaised() : cSlab());
-            c.drawRoundRect(b, 12, 12, p);
+            c.drawRoundRect(b, br, br, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.25f);
             p.setColor(focused ? cBorderStrong() : cBorder());
-            c.drawRoundRect(b, 12, 12, p);
+            c.drawRoundRect(b, br, br, p);
             p.setStyle(Paint.Style.FILL);
             text(c, labels[i], b.left + 21, b.top + 32, 21, cInk(), true, 0);
-            focusRing(c, b, 12, focused);
+            focusRing(c, b, br, focused);
             x += w + 14;
         }
         return x;
@@ -3993,12 +4395,15 @@ public final class NovaView extends View {
         float x = 528, mw = W - x - 64;
 
         boolean isFav = library.isFavourite(g, host.shelves());
-        p.setTypeface(heavy);
+        p.setTypeface(theme.serifTitles ? serifBold : heavy);
         float y = drawWrapped(c, g.setTitle(), x, 168, 44, cInk(), mw - (isFav ? 40 : 0), 2);
         if (isFav) text(c, "★", W - 96, 164, 28, cStar(), true, 36);
 
         String sub = join(g.get("developer"), g.get("genre"));
-        if (!sub.isEmpty()) y = para(c, sub, x, y + 4, 21, cQuiet(), mw, 1);
+        if (!sub.isEmpty()) {
+            metaText(c, sub, x, y + 4, 21, cQuiet(), false, mw);
+            y += 32;
+        }
 
         List<Catalogue.Game> discs = library.discs(g);
         Catalogue.Game playable = library.playableDisc(g, host);
@@ -4006,12 +4411,15 @@ public final class NovaView extends View {
         y += 20;
         if (rd.ready) {
             float lx = drawDot(c, x, y, cOk());
-            y = para(c, "Ready  ·  " + rd.reason, lx, y, 21, cQuiet(), W - lx - 64, 2);
+            p.setTypeface(theme.monoMeta ? mono : sans);
+            y = drawWrapped(c, "Ready · " + rd.reason, lx, y, theme.monoMeta ? 19.3f : 21f, cQuiet(), W - lx - 64, 2);
         } else if (!host.readinessKnown()) {
-            y = para(c, "Checking…", x, y, 21, cFaint(), mw, 1);
+            metaText(c, "Checking…", x, y, 21, cFaint(), false, mw);
+            y += 28;
         } else {
             float lx = drawDot(c, x, y, cWarn());
-            y = para(c, "Can't start here yet", lx, y, 22, cWarn(), W - lx - 64, 1);
+            metaText(c, "Can't start here yet", lx, y, 22, cWarn(), false, W - lx - 64);
+            y += 30;
             y = para(c, rd.reason, x, y, 19.5f, cQuiet(), mw, 2);
         }
 
@@ -4127,35 +4535,38 @@ public final class NovaView extends View {
             boolean focused = s.focus == i;
             nodes.add(new Node(new Focus.Item(labels.get(i), b.left, b.top, b.right, b.bottom), b, acts.get(i), null, true));
             boolean main = primary.get(i);
-            int mainFill = main ? (focused ? cAccent() : Themes.mix(cAccent(), cSlab(), 0.18f)) : (focused ? cRaised() : cSlab());
+            // Keep primary button at full AA accent contrast whether focused or not (focusRing signals active focus).
+            int mainFill = main ? cAccent() : (focused ? cRaised() : cSlab());
+            float btnR = Math.min(12f, theme.tileRadius);
             p.setColor(mainFill);
-            c.drawRoundRect(b, 12, 12, p);
+            c.drawRoundRect(b, btnR, btnR, p);
             if (!main) {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.25f);
                 p.setColor(focused ? cBorderStrong() : cBorder());
-                c.drawRoundRect(b, 12, 12, p);
+                c.drawRoundRect(b, btnR, btnR, p);
                 p.setStyle(Paint.Style.FILL);
             }
             text(c, labels.get(i), b.left + 24, b.top + 37, 23, main ? cGround() : cInk(), true, 0);
-            focusRing(c, b, 12, focused);
+            focusRing(c, b, btnR, focused);
             bx += w + 14;
         }
         y = by + 58 + 34;
 
         Notebook.Note stop = host.notebook(g.noteKey()).stopping();
         if (stop != null) {
+            float noteR = Math.min(12f, theme.tileRadius);
             RectF card = new RectF(x, y, x + mw, y + 66);
             p.setColor(cSlab());
-            c.drawRoundRect(card, 12, 12, p);
+            c.drawRoundRect(card, noteR, noteR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.25f);
             p.setColor(cBorder());
-            c.drawRoundRect(card, 12, 12, p);
+            c.drawRoundRect(card, noteR, noteR, p);
             p.setStyle(Paint.Style.FILL);
             p.setColor(cAccent());
-            c.drawRoundRect(new RectF(card.left + 4, card.top + 12, card.left + 7.5f, card.bottom - 12), 2, 2, p);
-            text(c, "STOPPING NOTE", card.left + 22, card.top + 24, 13.5f, cQuiet(), true, mw - 36);
+            c.drawRoundRect(new RectF(card.left + 4, card.top + 12, card.left + 7.5f, card.bottom - 12), Math.min(2f, noteR), Math.min(2f, noteR), p);
+            metaText(c, "STOPPING NOTE", card.left + 22, card.top + 24, 13.5f, cQuiet(), true, mw - 36);
             text(c, stop.text.replace('\n', ' '), card.left + 22, card.top + 50, 22, cInk(), false, mw - 36);
             y = card.bottom + 26;
         }
@@ -4168,7 +4579,8 @@ public final class NovaView extends View {
         String histLine = playMs >= 60_000L
             ? History.formatPlayTime(playMs) + " tracked · " + library.historyText(g)
             : library.historyText(g);
-        y = para(c, histLine, x, y + 6, 20, cQuiet(), mw, 2);
+        p.setTypeface(theme.monoMeta ? mono : sans);
+        y = drawWrapped(c, histLine, x, y + 6, theme.monoMeta ? 18.4f : 20f, cQuiet(), mw, 2);
         String note = g.get("description");
         if (!note.isEmpty() && y < H - 120) {
             para(c, note, x, y + 14, 19.5f, cFaint(), mw, Math.max(1, (int) ((H - 96 - y) / 27)));
@@ -4208,17 +4620,18 @@ public final class NovaView extends View {
                 visible ? box : null, () -> host.play(g), () -> details(g), false));
             if (!visible) continue;
             boolean focused = s.focus == i;
+            float tr = theme.tileRadius;
             p.setColor(focused ? cRaised() : cSlab());
-            c.drawRoundRect(box, 14, 14, p);
+            c.drawRoundRect(box, tr, tr, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.25f);
             p.setColor(focused ? cBorderStrong() : cBorder());
-            c.drawRoundRect(box, 14, 14, p);
+            c.drawRoundRect(box, tr, tr, p);
             p.setStyle(Paint.Style.FILL);
             Launcher.Readiness rd = host.readiness(g);
             text(c, g.displayTitle(), box.left + 20, box.top + 52, 24, rd.ready ? cInk() : cFaint(), true, tw - 40);
-            text(c, rd.ready ? g.routeLabel() : rd.reason, box.left + 20, box.top + 86, 17.5f, rd.ready ? cQuiet() : cWarn(), false, tw - 40);
-            focusRing(c, box, 14, focused);
+            metaText(c, rd.ready ? g.routeLabel() : rd.reason, box.left + 20, box.top + 86, 17.5f, rd.ready ? cQuiet() : cWarn(), false, tw - 40);
+            focusRing(c, box, tr, focused);
         }
         hints(c, "A", "Open", "X", "Details", "B", "Back");
     }
@@ -4266,7 +4679,7 @@ public final class NovaView extends View {
         buttons(c, s, 64, 102, labels, acts, 0);
         List<Catalogue.Game> found = results(q);
         p.setFontFeatureSettings("tnum");
-        text(c, found.size() + (found.size() == 1 ? " game" : " games"), 64, 188, 19, cFaint(), false, 400);
+        metaText(c, found.size() + (found.size() == 1 ? " game" : " games"), 64, 188, 19, cFaint(), false, 400);
         p.setFontFeatureSettings(null);
         List<Row> rows = new ArrayList<>(found.size());
         for (Catalogue.Game g : found) {
@@ -4511,13 +4924,15 @@ public final class NovaView extends View {
 
     private void drawKeyboard(Canvas c, Screen s) {
         header(c, s.prompt);
+        float fieldR = Math.min(14f, theme.tileRadius);
+        float keyR = Math.min(11f, theme.tileRadius);
         RectF field = new RectF(64, 104, W - 64, 178);
         p.setColor(cSlab());
-        c.drawRoundRect(field, 14, 14, p);
+        c.drawRoundRect(field, fieldR, fieldR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.5f);
         p.setColor(cBorderStrong());
-        c.drawRoundRect(field, 14, 14, p);
+        c.drawRoundRect(field, fieldR, fieldR, p);
         p.setStyle(Paint.Style.FILL);
 
         boolean empty = s.input.length() == 0;
@@ -4586,11 +5001,11 @@ public final class NovaView extends View {
                         }
                     }, null, true));
                 p.setColor(focused ? cRaised() : cSlab());
-                c.drawRoundRect(b, 10, 10, p);
+                c.drawRoundRect(b, keyR, keyR, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.25f);
                 p.setColor(focused ? cBorderStrong() : cBorder());
-                c.drawRoundRect(b, 10, 10, p);
+                c.drawRoundRect(b, keyR, keyR, p);
                 p.setStyle(Paint.Style.FILL);
                 float fontSize = chips.length > 4 ? 15.5f : 19f;
                 p.setTextSize(fontSize);
@@ -4598,7 +5013,7 @@ public final class NovaView extends View {
                 p.setColor(focused ? cInk() : cQuiet());
                 String dispChip = fit(chip, chipW - 14);
                 c.drawText(dispChip, b.centerX() - p.measureText(dispChip) / 2, b.top + 28, p);
-                focusRing(c, b, 10, focused);
+                focusRing(c, b, keyR, focused);
                 idx++;
             }
         }
@@ -4615,18 +5030,18 @@ public final class NovaView extends View {
                 boolean focused = s.focus == idx;
                 nodes.add(new Node(new Focus.Item("k" + idx, b.left, b.top, b.right, b.bottom), b, () -> type(ch), null, true));
                 p.setColor(focused ? cRaised() : cSlab());
-                c.drawRoundRect(b, 11, 11, p);
+                c.drawRoundRect(b, keyR, keyR, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.25f);
                 p.setColor(focused ? cBorderStrong() : cBorder());
-                c.drawRoundRect(b, 11, 11, p);
+                c.drawRoundRect(b, keyR, keyR, p);
                 p.setStyle(Paint.Style.FILL);
                 String ds = String.valueOf(disp);
                 p.setTextSize(32);
                 p.setTypeface(focused ? bold : sans);
                 p.setColor(cInk());
                 c.drawText(ds, b.centerX() - p.measureText(ds) / 2, b.top + 52, p);
-                focusRing(c, b, 11, focused);
+                focusRing(c, b, keyR, focused);
                 idx++;
             }
         }
@@ -4640,19 +5055,19 @@ public final class NovaView extends View {
             boolean focused = s.focus == idx + i;
             boolean isDone = i == 3;
             nodes.add(new Node(new Focus.Item(wide[i], b.left, b.top, b.right, b.bottom), b, acts[i], null, true));
-            int fill = isDone ? (focused ? cAccent() : Themes.mix(cAccent(), cSlab(), 0.78f)) : (focused ? cRaised() : cSlab());
+            int fill = isDone ? (focused ? cAccent() : cSlab()) : (focused ? cRaised() : cSlab());
             p.setColor(fill);
-            c.drawRoundRect(b, 11, 11, p);
+            c.drawRoundRect(b, keyR, keyR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.25f);
             p.setColor(focused || isDone ? cBorderStrong() : cBorder());
-            c.drawRoundRect(b, 11, 11, p);
+            c.drawRoundRect(b, keyR, keyR, p);
             p.setStyle(Paint.Style.FILL);
             p.setTextSize(25);
             p.setTypeface(bold);
             p.setColor(isDone && focused ? cGround() : (i == 0 && upper ? cStar() : cInk()));
             c.drawText(wide[i], b.centerX() - p.measureText(wide[i]) / 2, b.top + 50, p);
-            focusRing(c, b, 11, focused);
+            focusRing(c, b, keyR, focused);
             x0 += widthsW[i] + gap;
         }
         hints(c, "A", "Type", "X", "Delete", "Y", "Space", "L1", "Shift", "Start", "Done", "B", "Cancel");
@@ -4701,7 +5116,7 @@ public final class NovaView extends View {
         List<Row> rows = new ArrayList<>();
         for (final SaveCopies.Copy cp : sc.forEdition(g.editionId())) {
             Row r = new Row();
-            r.title = (cp.pinned ? "★ " : "") + (cp.name.isEmpty() ? "Unnamed copy" : cp.name) + "  ·  " + cp.capturedAt.replace('T', ' ').replace("Z", " UTC");
+            r.title = (cp.pinned ? "★ " : "") + (cp.name.isEmpty() ? "Unnamed copy" : cp.name) + " · " + cp.capturedAt.replace('T', ' ').replace("Z", " UTC");
             String result = s.checks.get(cp.checkpointId);
             r.note = result != null ? result : cp.kind + " · " + cp.runtime;
             r.warn = result != null && !result.startsWith("Intact");
@@ -4737,20 +5152,23 @@ public final class NovaView extends View {
         if (fadeIn < 1f || fadeOut < 1f) moving = true;
         float dy = (1f - fadeIn) * 10f;
 
-        p.setTextSize(20);
-        p.setTypeface(medium);
+        p.setTextSize(theme.monoMeta ? 18.4f : 20f);
+        p.setTypeface(theme.monoMeta ? mono : medium);
         float w = Math.min(W - 128, p.measureText(toast) + 48);
+        float toastR = theme.ringStyle == Themes.RING_SHARP ? 2f : Math.min(25f, theme.tileRadius * 1.8f);
         RectF b = new RectF((W - w) / 2, H - 126 + dy, (W + w) / 2, H - 76 + dy);
         p.setColor(cRaised());
         p.setAlpha((int) (244 * alpha));
-        p.setShadowLayer(20, 0, 8, (int) ((theme.light ? 0x3A : 0xA0) * alpha) << 24);
-        c.drawRoundRect(b, 25, 25, p);
+        if (theme.ringStyle != Themes.RING_SHARP) {
+            p.setShadowLayer(20, 0, 8, (int) ((theme.light ? 0x3A : 0xA0) * alpha) << 24);
+        }
+        c.drawRoundRect(b, toastR, toastR, p);
         p.clearShadowLayer();
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.25f);
-        p.setColor(cBorderStrong());
-        p.setAlpha((int) (96 * alpha));
-        c.drawRoundRect(b, 25, 25, p);
+        p.setStrokeWidth(theme.ringStyle == Themes.RING_SHARP ? 2f : 1.25f);
+        p.setColor(theme.ringStyle == Themes.RING_SHARP ? cFocus() : cBorderStrong());
+        p.setAlpha((int) ((theme.ringStyle == Themes.RING_SHARP ? 240 : 96) * alpha));
+        c.drawRoundRect(b, toastR, toastR, p);
         p.setStyle(Paint.Style.FILL);
         p.setColor(cInk());
         p.setAlpha((int) (255 * alpha));
@@ -4761,6 +5179,6 @@ public final class NovaView extends View {
     private static String join(String a, String b) {
         if (a == null || a.isEmpty()) return b == null ? "" : b;
         if (b == null || b.isEmpty()) return a;
-        return a + "  ·  " + b;
+        return a + " · " + b;
     }
 }

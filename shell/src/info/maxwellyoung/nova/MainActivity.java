@@ -74,6 +74,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     };
     private static final Launcher.Readiness CHECKING = Launcher.checking();
     private Themes.Palette preferredTheme = Themes.OBSIDIAN;
+    private long themeOverrideUntil = 0L;
+    private boolean lastAutoNightPref = false;
     private final Prefs prefs = new Prefs();
     private Parked parked;
     private Beaten beaten;
@@ -142,6 +144,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             prefs.audioMode = sp.getBoolean("synth", true) ? Prefs.AUDIO_ALL : Prefs.AUDIO_MUTED;
         }
         prefs.autoNightSkin = sp.getBoolean("auto_night_skin", false);
+        lastAutoNightPref = prefs.autoNightSkin;
+        themeOverrideUntil = sp.getLong("theme_override_until", 0L);
         prefs.gyroEnabled = sp.getBoolean("gyro_enabled", true);
         prefs.ambientGlow = Prefs.clampAmbientGlow(sp.getInt("ambient_glow", Prefs.GLOW_VIVID));
         prefs.curtainSec = Prefs.normalizeCurtainSec(sp.getInt("curtain_sec", 45));
@@ -159,8 +163,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     private void syncEffectiveTheme(boolean animate) {
         if (view == null) return;
+        long now = System.currentTimeMillis();
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        Themes.Palette target = Themes.effective(preferredTheme, prefs.autoNightSkin, hour);
+        boolean overrideActive = themeOverrideUntil > now;
+        if (!overrideActive && themeOverrideUntil != 0L) {
+            themeOverrideUntil = 0L;
+            getPreferences(MODE_PRIVATE).edit().remove("theme_override_until").apply();
+        }
+        Themes.Palette target = Themes.effective(preferredTheme, prefs.autoNightSkin, hour, overrideActive);
         view.setTheme(target, animate);
     }
 
@@ -465,7 +475,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     @Override public void saveThemeId(String id) {
         preferredTheme = Themes.byId(id);
-        getPreferences(MODE_PRIVATE).edit().putString("theme", preferredTheme.id).apply();
+        long now = System.currentTimeMillis();
+        // An explicit late-night pick holds until the next 06:00 boundary instead of snapping back on the next minute tick.
+        themeOverrideUntil = (prefs.autoNightSkin && preferredTheme != Themes.NOIR)
+            ? Themes.nightOverrideUntil(now) : 0L;
+        getPreferences(MODE_PRIVATE).edit()
+            .putString("theme", preferredTheme.id)
+            .putLong("theme_override_until", themeOverrideUntil)
+            .apply();
         syncEffectiveTheme(true);
     }
 
@@ -474,11 +491,16 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public Prefs prefs() { return prefs; }
 
     @Override public void savePrefs() {
+        if (prefs.autoNightSkin != lastAutoNightPref) {
+            lastAutoNightPref = prefs.autoNightSkin;
+            themeOverrideUntil = 0L;
+        }
         getPreferences(MODE_PRIVATE).edit()
             .putBoolean("clock_24h", prefs.clock24h)
             .putInt("audio_mode", prefs.audioMode)
             .putBoolean("synth", prefs.soundEnabled())
             .putBoolean("auto_night_skin", prefs.autoNightSkin)
+            .putLong("theme_override_until", themeOverrideUntil)
             .putBoolean("gyro_enabled", prefs.gyroEnabled)
             .putInt("ambient_glow", prefs.ambientGlow)
             .putInt("curtain_sec", prefs.curtainSec)

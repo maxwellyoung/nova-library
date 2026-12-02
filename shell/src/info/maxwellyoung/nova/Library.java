@@ -199,7 +199,7 @@ public final class Library {
     /** Short suffix for the Home caption: when the game was last started, if known. */
     public String lastLine(Catalogue.Game g) {
         History.Event e = lastStart(g);
-        return e == null ? "" : "  ·  last started " + day(e.at);
+        return e == null ? "" : " · last started " + day(e.at);
     }
 
     /** History as Details shows it: concise and honest (no play time is fabricated). */
@@ -210,7 +210,7 @@ public final class Library {
         if (!e.source.startsWith("nova-")) s.append(" (Pegasus)");
         int starts = 0;
         for (Catalogue.Game d : discs(g)) starts += history.starts(d.editionId());
-        if (starts > 1) s.append("  ·  ").append(starts).append(" starts");
+        if (starts > 1) s.append(" · ").append(starts).append(" starts");
         return s.toString();
     }
 

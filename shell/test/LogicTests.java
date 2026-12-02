@@ -283,7 +283,7 @@ public final class LogicTests {
     }
 
     static void themes() {
-        check(Themes.ALL.length == 5, "five skins");
+        check(Themes.ALL.length == 7, "seven architectural skins");
         for (Themes.Palette t : Themes.ALL) {
             check(Themes.byId(t.id) == t, "byId " + t.id);
             double inkC = Themes.contrast(t.ink, t.ground);
@@ -292,19 +292,49 @@ public final class LogicTests {
             double faintSlabC = Themes.contrast(t.faint, t.slab);
             double okC = Themes.contrast(t.ok, t.ground);
             double okSlabC = Themes.contrast(t.ok, t.slab);
+            double okRaisedC = Themes.contrast(t.ok, t.raised);
             double warnC = Themes.contrast(t.warn, t.ground);
             double warnSlabC = Themes.contrast(t.warn, t.slab);
+            double warnRaisedC = Themes.contrast(t.warn, t.raised);
             double starC = Themes.contrast(t.star, t.ground);
             double starSlabC = Themes.contrast(t.star, t.slab);
+            double starRaisedC = Themes.contrast(t.star, t.raised);
             check(inkC >= 10.0, t.id + " ink contrast: " + inkC);
+            check(Themes.contrast(t.ink, t.raised) >= 7.0, t.id + " ink on raised contrast");
+            check(Themes.contrast(t.ground, t.accent) >= 4.5, t.id + " ground on accent primary button contrast: " + Themes.contrast(t.ground, t.accent));
             check(quietC >= 5.0, t.id + " quiet contrast: " + quietC);
             check(faintC >= 4.5, t.id + " faint on ground contrast: " + faintC);
             check(faintSlabC >= 4.5, t.id + " faint on slab contrast: " + faintSlabC);
-            check(okC >= 4.5 && okSlabC >= 4.5, t.id + " ok contrast: " + okC + "/" + okSlabC);
-            check(warnC >= 4.5 && warnSlabC >= 4.5, t.id + " warn contrast: " + warnC + "/" + warnSlabC);
-            check(starC >= 4.5 && starSlabC >= 4.5, t.id + " star contrast: " + starC + "/" + starSlabC);
+            check(okC >= 4.5 && okSlabC >= 4.5 && okRaisedC >= 4.5, t.id + " ok contrast: " + okC + "/" + okSlabC + "/" + okRaisedC);
+            check(warnC >= 4.5 && warnSlabC >= 4.5 && warnRaisedC >= 4.5, t.id + " warn contrast: " + warnC + "/" + warnSlabC + "/" + warnRaisedC);
+            check(starC >= 4.5 && starSlabC >= 4.5 && starRaisedC >= 4.5, t.id + " star contrast: " + starC + "/" + starSlabC + "/" + starRaisedC);
+            check(t.specLine != null && !t.specLine.isEmpty(), t.id + " spec line present");
         }
-        check(Themes.next(Themes.STEALTH) == Themes.OBSIDIAN, "theme cycle wraps");
+        check(Themes.effective(Themes.RAMS, true, 2, false) == Themes.NOIR, "auto night switches to Noir at 2 AM");
+        check(Themes.effective(Themes.RAMS, true, 2, true) == Themes.RAMS, "explicit late-night override preserves chosen skin");
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(2026, java.util.Calendar.DECEMBER, 3, 2, 15, 0);
+        cal.set(java.util.Calendar.MILLISECOND, 0);
+        long at2am = cal.getTimeInMillis();
+        long until2am = Themes.nightOverrideUntil(at2am);
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 6);
+        cal.set(java.util.Calendar.MINUTE, 0);
+        check(until2am == cal.getTimeInMillis(), "2 AM override ends at 06:00 same morning");
+        cal.set(2026, java.util.Calendar.DECEMBER, 3, 23, 30, 0);
+        long at1130pm = cal.getTimeInMillis();
+        long until1130pm = Themes.nightOverrideUntil(at1130pm);
+        cal.set(2026, java.util.Calendar.DECEMBER, 4, 6, 0, 0);
+        check(until1130pm == cal.getTimeInMillis(), "23:30 override ends at 06:00 next morning");
+        cal.set(2026, java.util.Calendar.DECEMBER, 3, 14, 0, 0);
+        check(Themes.nightOverrideUntil(cal.getTimeInMillis()) == 0L, "daytime pick sets no night override");
+        check(Themes.byId("obsidian") == Themes.NOIR && Themes.byId("stealth") == Themes.NOIR, "legacy theme IDs map cleanly");
+        check(Themes.next(Themes.FAMICOM) == Themes.NOIR, "theme cycle wraps");
+        check(Themes.RAMS.ringStyle == Themes.RING_BRACKETS && Themes.RAMS.monoMeta, "Field 01 brackets and monospace");
+        check(Themes.PAPER.ringStyle == Themes.RING_MAT && Themes.PAPER.serifTitles, "Archival Paper mat and serif titles");
+        check(Themes.PVM.surfaceStyle == Themes.SURF_SCANLINE && Themes.PVM.ringStyle == Themes.RING_TALLY && Themes.PVM.monoMeta, "PVM aperture grille, tally lamp, and monospace");
+        check(Themes.MIDNIGHT.cardRadius == 6f && Themes.MIDNIGHT.surfaceStyle == Themes.SURF_GLASS && Themes.MIDNIGHT.bevelColor != 0, "PS2 Midnight bevel geometry and glass sheen");
+        check(Themes.FAMICOM.surfaceStyle == Themes.SURF_NONE && Themes.FAMICOM.ringStyle == Themes.RING_MAT && Themes.FAMICOM.matInner != 0, "Famicom satin lacquer and brass mat");
+        check(Themes.DMG.light && Themes.DMG.cardRadius == 2f && Themes.DMG.ringStyle == Themes.RING_SHARP, "Pocket DMG transflective LCD");
         check(Themes.mix(0xFF000000, 0xFFFFFFFF, 0f) == 0xFF000000 && Themes.mix(0xFF000000, 0xFFFFFFFF, 1f) == 0xFFFFFFFF, "mix endpoints");
     }
 
