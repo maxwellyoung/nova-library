@@ -25,6 +25,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -76,6 +77,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final Prefs prefs = new Prefs();
     private Parked parked;
     private Beaten beaten;
+    private SessionTags sessionTags;
     private String awayEdition;
     private long awaySince;
     private int repeatDx, repeatDy;
@@ -144,9 +146,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.ambientGlow = Prefs.clampAmbientGlow(sp.getInt("ambient_glow", Prefs.GLOW_VIVID));
         prefs.curtainSec = Prefs.normalizeCurtainSec(sp.getInt("curtain_sec", 45));
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
+        prefs.brightnessPct = Prefs.normalizeBrightnessPct(sp.getInt("brightness_pct", 0));
         synth.setMode(prefs.audioMode);
         view = new NovaView(this, this);
         syncEffectiveTheme(false);
+        applyWindowBrightness();
         setContentView(view);
         view.requestFocus();
         sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
@@ -158,6 +162,15 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         Themes.Palette target = Themes.effective(preferredTheme, prefs.autoNightSkin, hour);
         view.setTheme(target, animate);
+    }
+
+    private void applyWindowBrightness() {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        float target = prefs.brightnessFloat();
+        if (lp.screenBrightness != target) {
+            lp.screenBrightness = target;
+            getWindow().setAttributes(lp);
+        }
     }
 
     private void syncSensorRegistration() {
@@ -180,7 +193,9 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
         if (parked != null) parked.reload();
         if (beaten != null) beaten.reload();
+        if (sessionTags != null) sessionTags.reload();
         syncEffectiveTheme(true);
+        applyWindowBrightness();
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
         battery(registerReceiver(power, f));
@@ -468,10 +483,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             .putInt("ambient_glow", prefs.ambientGlow)
             .putInt("curtain_sec", prefs.curtainSec)
             .putBoolean("show_battery_pct", prefs.showBatteryPct)
+            .putInt("brightness_pct", prefs.brightnessPct)
             .apply();
         if (synth != null) synth.setMode(prefs.audioMode);
         syncSensorRegistration();
         syncEffectiveTheme(true);
+        applyWindowBrightness();
     }
 
     @Override public void openHomeSettings() {
@@ -494,6 +511,15 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public Beaten beaten() {
         if (beaten == null) beaten = new Beaten(new File(getExternalFilesDir(null), "beaten.tsv"));
         return beaten;
+    }
+
+    @Override public SessionTags sessionTags() {
+        if (sessionTags == null) sessionTags = new SessionTags(new File(getExternalFilesDir(null), "session-tags.tsv"));
+        return sessionTags;
+    }
+
+    @Override public boolean isAppInstalled(String pkg) {
+        return pkg == null || pkg.isEmpty() || (launcher != null && launcher.installed(pkg));
     }
 
     @Override public File manualsDir() {
@@ -634,6 +660,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
         float l2 = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
         float r2 = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
+        float rx = e.getAxisValue(MotionEvent.AXIS_Z), ry = e.getAxisValue(MotionEvent.AXIS_RZ);
+        if (view != null) view.setOrbitStick(rx, ry);
         gamepad.onMotion(hx, hy, x, y, l2, r2, SystemClock.uptimeMillis());
         return true;
     }

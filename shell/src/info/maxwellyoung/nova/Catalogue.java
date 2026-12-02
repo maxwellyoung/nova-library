@@ -151,12 +151,27 @@ public final class Catalogue {
         return new Catalogue(games, warnings);
     }
 
+    private static final java.util.regex.Pattern TRAILING_ROM_EXT = java.util.regex.Pattern.compile("(?i)\\.(nkit|iso|ciso|rvz|chd|pbp|sfc|smc|z64|v64|n64|nds|gba|gbc|gb|nes)$");
+    private static final java.util.regex.Pattern NOISE_PAREN = java.util.regex.Pattern.compile(
+        "(?i)\\s*\\((usa|eu|europe|japan|jp|world|canada|usa,\\s*canada|en|fr|de|es|it|rev\\s*[0-9a-z]+|v[0-9.]+|19[89]\\d|20[0-2]\\d|racing|adventure|action|rpg|puzzle|sports|gamecube|ps2|ps1|psx|snes|n64|nds|gba|gbc|dreamcast)\\)$");
+
     public static String pretty(String title) {
-        String head = title, tail = null;
-        int dash = title.indexOf(" - ");
+        String cleaned = title == null ? "" : title.trim();
+        // Strip accidental trailing ROM extensions (e.g. ".nkit") and trailing region/year/genre filename tags
+        // while keeping meaningful tags such as "(Disc 1)".
+        String prev;
+        do {
+            prev = cleaned;
+            cleaned = TRAILING_ROM_EXT.matcher(cleaned).replaceAll("").trim();
+            cleaned = NOISE_PAREN.matcher(cleaned).replaceAll("").trim();
+        } while (!cleaned.equals(prev));
+        if (cleaned.isEmpty()) cleaned = title == null ? "" : title;
+
+        String head = cleaned, tail = null;
+        int dash = cleaned.indexOf(" - ");
         if (dash >= 0) {
-            head = title.substring(0, dash);
-            tail = title.substring(dash + 3);
+            head = cleaned.substring(0, dash);
+            tail = cleaned.substring(dash + 3);
         }
         for (String art : new String[] {"The", "A", "An"}) {
             if (head.endsWith(", " + art)) {

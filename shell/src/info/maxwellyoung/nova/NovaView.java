@@ -67,6 +67,8 @@ public final class NovaView extends View {
         void openHomeSettings();
         Parked parked();
         Beaten beaten();
+        SessionTags sessionTags();
+        boolean isAppInstalled(String pkg);
         File manualsDir();
         List<File> stateDirs();
         List<File> screenshotDirs();
@@ -75,7 +77,7 @@ public final class NovaView extends View {
 
     static final float W = 1280, H = 960;
 
-    enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE, STORAGE, HOTKEYS, SETTINGS }
+    enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE, STORAGE, HOTKEYS, SETTINGS, PLAYLOG }
 
     /** What the on-screen keyboard edits. done() returns true to close the keyboard, false to keep the draft open. */
     interface KeyTarget {
@@ -109,6 +111,8 @@ public final class NovaView extends View {
         boolean shift;        // KEYBOARD
         boolean capsLock;     // KEYBOARD
         boolean quickChips;   // KEYBOARD: 1-tap Goodnight Bookmark chips for notes
+        String[] customChips; // KEYBOARD: optional 1-tap preset chips (e.g. Mood shelves)
+        boolean chipInstant;  // KEYBOARD: true when tapping a chip immediately submits done()
         final Map<String, String> checks = new HashMap<>(); // SAVES
 
         Screen(Kind kind, String system, Catalogue.Game game, String title, String body) {
@@ -259,6 +263,44 @@ public final class NovaView extends View {
     }
     private float tiltX, tiltY, lastTiltDrawX, lastTiltDrawY;
     private float prevHomeScroll = Float.NaN, shelfLean;
+    private float homeScrollVel, tileScrollVel;
+    private float edgeBounce, edgeBounceVel;
+    private float orbitX, orbitY, orbitTargetX, orbitTargetY;
+    private final float[] springOut = new float[2];
+
+    /** Right analog stick smoothly orbits the flipped 3D case in your hands. */
+    public void setOrbitStick(float rx, float ry) {
+        float dead = 0.14f;
+        float nx = Math.abs(rx) > dead ? Math.max(-1f, Math.min(1f, rx)) : 0f;
+        float ny = Math.abs(ry) > dead ? Math.max(-1f, Math.min(1f, ry)) : 0f;
+        if (Math.abs(nx - orbitTargetX) > 0.02f || Math.abs(ny - orbitTargetY) > 0.02f) {
+            orbitTargetX = nx;
+            orbitTargetY = ny;
+            if (flipAnim > 0.45f) invalidate();
+        }
+    }
+
+    /** Critically-damped harmonic spring step (zero per-frame heap allocations). */
+    private float stepSpring(float cur, float target, float vel, float stiffness, float damping, float eps) {
+        if (Float.isNaN(cur)) {
+            springOut[0] = target;
+            springOut[1] = 0f;
+            return target;
+        }
+        float disp = cur - target;
+        if (Math.abs(disp) < eps && Math.abs(vel) < eps * 4f) {
+            springOut[0] = target;
+            springOut[1] = 0f;
+            return target;
+        }
+        float acc = -stiffness * disp - damping * vel;
+        vel += acc * dt;
+        cur += vel * dt;
+        moving = true;
+        springOut[0] = cur;
+        springOut[1] = vel;
+        return cur;
+    }
 
     // Mechanical Roulette state.
     private final Random rng = new Random();
@@ -553,6 +595,10 @@ public final class NovaView extends View {
         } else if (edgeDx != dx || edgeDy != dy) {
             edgeDx = dx;
             edgeDy = dy;
+            if (s.kind == Kind.HOME && dx != 0 && dy == 0) {
+                edgeBounceVel = dx < 0 ? 340f : -340f;
+                invalidate();
+            }
             edgeSound();
         }
     }
@@ -802,7 +848,9 @@ public final class NovaView extends View {
             for (Catalogue.Game d : library.discs(g)) {
                 if (rotIds.contains(d.editionId())) { rot.add(g); break; }
             }
-            int pace = Catalogue.sessionPace(g);
+            int explicit = host.sessionTags() != null ? host.sessionTags().get(g.noteKey()) : SessionTags.NONE;
+            int pace = explicit == SessionTags.QUICK_5 || explicit == SessionTags.MID_20 ? 1
+                : explicit == SessionTags.EVENING ? 2 : Catalogue.sessionPace(g);
             if (pace == 1) quick.add(g);
             else if (pace == 2) deep.add(g);
         }
@@ -990,6 +1038,21 @@ public final class NovaView extends View {
         push(k);
     }
 
+    private void keyboardWithPresets(String prompt, String placeholder, String[] presets, KeyTarget target) {
+        Screen k = new Screen(Kind.KEYBOARD, null, null, null, null);
+        k.limit = 40;
+        k.prompt = prompt;
+        k.placeholder = placeholder;
+        k.input = new StringBuilder();
+        k.target = target;
+        k.quickChips = true;
+        k.customChips = presets;
+        k.chipInstant = true;
+        k.shift = true;
+        k.focus = 0; // start right on the first 1-tap mood preset chip
+        push(k);
+    }
+
     private void finishTyping(Screen k) {
         if (k.target.done(k.input.toString())) {
             stack.remove(k);
@@ -1149,6 +1212,10 @@ public final class NovaView extends View {
 
         float desiredFlip = flipTarget > 0.5f ? 1f : flipPeek * 0.34f;
         flipAnim = ease(flipAnim, desiredFlip, 0.004f);
+        float targetOX = flipAnim > 0.5f ? orbitTargetX : 0f;
+        float targetOY = flipAnim > 0.5f ? orbitTargetY : 0f;
+        orbitX = ease(orbitX, targetOX, 0.006f);
+        orbitY = ease(orbitY, targetOY, 0.006f);
 
         scale = Math.min(getWidth() / W, getHeight() / H);
         ox = (getWidth() - W * scale) / 2;
@@ -1192,6 +1259,7 @@ public final class NovaView extends View {
             case STORAGE: drawStorage(c, s); break;
             case HOTKEYS: drawHotkeys(c, s); break;
             case SETTINGS: drawSettings(c, s); break;
+            case PLAYLOG: drawPlayLog(c, s); break;
         }
         stale = false;
         if (fixFocus(s)) {
@@ -1784,7 +1852,8 @@ public final class NovaView extends View {
         c.save();
         cam.save();
         cam.setLocation(0, 0, -16);
-        cam.rotateY(rotY);
+        cam.rotateY(rotY + (backSide ? orbitX * 26f : 0f));
+        if (backSide && Math.abs(orbitY) > 0.01f) cam.rotateX(-orbitY * 18f);
         cam.getMatrix(mat);
         cam.restore();
         mat.preTranslate(-rect.centerX(), -rect.centerY());
@@ -1793,6 +1862,20 @@ public final class NovaView extends View {
 
         if (backSide) {
             drawBoxBack(c, g, rect, radius);
+            if (Math.hypot(orbitX, orbitY) > 0.06f) {
+                float sx = rect.centerX() + orbitX * rect.width() * 0.55f;
+                float sy = rect.centerY() + orbitY * rect.height() * 0.45f;
+                float span = rect.width() * 0.5f;
+                clip.reset();
+                clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+                c.save();
+                c.clipPath(clip);
+                p.setShader(new LinearGradient(sx - span, sy - span * 0.6f, sx + span, sy + span * 0.6f,
+                    new int[] {0x00FFFFFF, 0x22FFFFFF, 0x00FFFFFF}, new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                c.drawRect(rect, p);
+                p.setShader(null);
+                c.restore();
+            }
         } else {
             drawArt(c, g, rect, radius, decodeW, opacity, true);
             if (foil) drawFoilSheen(c, g, rect, radius);
@@ -1900,15 +1983,26 @@ public final class NovaView extends View {
             para(c, empty, x, y + 14, 13.5f, cFaint(), mw, 3);
         }
 
-        // Bottom completion stamp or integrity footer.
+        // Bottom completion stamp or real play-time & session footer.
         Beaten.Stamp beatenStamp = host.beaten() != null ? host.beaten().get(g.editionId()) : null;
+        long playMs = library != null ? library.totalPlayMs(g) : 0L;
+        int runs = library != null ? library.starts(g) : 0;
+        String tagShort = host.sessionTags() != null ? SessionTags.shortLabel(host.sessionTags().get(g.noteKey())) : "";
         if (beatenStamp != null) {
             float bx = drawDot(c, x, rect.bottom - 14, cOk());
-            text(c, "Beaten · " + Beaten.formatDate(beatenStamp.beatenAtMs), bx, rect.bottom - 14, 12.5f, cOk(), true, mw - 16);
+            String bLine = "Beaten · " + Beaten.formatDate(beatenStamp.beatenAtMs)
+                + (playMs >= 60_000L ? " · " + History.formatPlayTime(playMs) : "");
+            text(c, bLine, bx, rect.bottom - 14, 12.5f, cOk(), true, mw - 16);
         } else {
-            int copies = host.saveCopies().forEdition(g.editionId()).size();
-            String footer = copies > 0 ? copies + (copies == 1 ? " save copy" : " save copies") + " · " + library.historyText(g) : library.historyText(g);
-            text(c, footer, x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
+            StringBuilder fb = new StringBuilder();
+            if (playMs >= 60_000L) {
+                fb.append(History.formatPlayTime(playMs));
+                if (runs > 0) fb.append(" · ").append(runs).append(runs == 1 ? " run" : " runs");
+            } else {
+                fb.append(library.historyText(g));
+            }
+            if (!tagShort.isEmpty()) fb.append(" · ").append(tagShort);
+            text(c, fb.toString(), x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
         }
         c.restore();
     }
@@ -2122,7 +2216,10 @@ public final class NovaView extends View {
             if (targetXs[s.focus] + targetWs[s.focus] - s.scroll > W - 128 - peekR) s.scroll = targetXs[s.focus] + targetWs[s.focus] - (W - 128 - peekR);
             s.scroll = Math.max(0, Math.min(homeMaxScroll, s.scroll));
         }
-        s.scrollAnim = ease(s.scrollAnim, s.scroll, 0.4f);
+        s.scrollAnim = stepSpring(s.scrollAnim, s.scroll, homeScrollVel, 280f, 32f, 0.35f);
+        homeScrollVel = springOut[1];
+        edgeBounce = stepSpring(edgeBounce, 0f, edgeBounceVel, 420f, 28f, 0.25f);
+        edgeBounceVel = springOut[1];
         float vel = Float.isNaN(prevHomeScroll) ? 0f : (s.scrollAnim - prevHomeScroll) / Math.max(dt, 0.006f);
         prevHomeScroll = s.scrollAnim;
         float targetLean = Math.max(-4.5f, Math.min(4.5f, vel * 0.0028f));
@@ -2138,7 +2235,7 @@ public final class NovaView extends View {
             boolean on = onRow && s.focus == i;
             float l = ls[i];
             float tx = 64 + targetXs[i] - s.scroll;
-            float x = 64 + xs[i] - s.scrollAnim;
+            float x = 64 + xs[i] - s.scrollAnim + (onRow ? edgeBounce : 0f);
             float pxOff = (on && gyroOn) ? tiltX * 3.5f : 0f, pyOff = (on && gyroOn) ? tiltY * 2.5f : 0f;
             float thTarget = targetWs[i] / aspect(g);
             float bloom = 0f;
@@ -2342,7 +2439,8 @@ public final class NovaView extends View {
                 s.tileScroll = Math.max(0, Math.min(tileMaxScroll, s.tileScroll));
             }
         }
-        s.tileAnim = ease(s.tileAnim, s.tileScroll, 0.4f);
+        s.tileAnim = stepSpring(s.tileAnim, s.tileScroll, tileScrollVel, 280f, 32f, 0.35f);
+        tileScrollVel = springOut[1];
         lastTileDrawn = s.tileAnim;
         boolean known = host.readinessKnown();
 
@@ -2351,7 +2449,7 @@ public final class NovaView extends View {
         int tileLayer = (fadeTileL || fadeTileR) ? c.saveLayer(0, ty - 16, W, ty + th + 12, null) : -1;
         for (int i = 0; i < ids.size(); i++) {
             final String id = ids.get(i);
-            float txT = 64 + i * (tw + tg) - s.tileScroll, x = 64 + i * (tw + tg) - s.tileAnim;
+            float txT = 64 + i * (tw + tg) - s.tileScroll, x = 64 + i * (tw + tg) - s.tileAnim + (onRow ? 0f : edgeBounce);
             boolean focused = s.focus == base + i;
             String tk = "tile:" + id;
             float tl = ease(lift.containsKey(tk) ? lift.get(tk) : 0, focused ? 1 : 0, 0.01f);
@@ -2378,7 +2476,7 @@ public final class NovaView extends View {
             } else if (id.equals("@apps")) {
                 open = () -> push(new Screen(Kind.APPS, null, null, null, null));
                 name = "Apps";
-                int ac = library.apps().size();
+                int ac = installedApps().size();
                 sub = ac + (ac == 1 ? " app" : " apps");
             } else {
                 open = () -> push(new Screen(Kind.SYSTEM, id, null, null, null));
@@ -2498,6 +2596,16 @@ public final class NovaView extends View {
             stack.remove(stack.size() - 1);
             push(new Screen(Kind.SETTINGS, null, null, null, null));
         });
+        long allPlayMs = library.history().totalAllPlayMs();
+        titles.add("Play Log");
+        subs.add(allPlayMs >= 60_000L
+            ? History.formatPlayTime(allPlayMs) + " tracked · Most played & recent"
+            : "Most played games & recent sessions");
+        icons.add("@playlog");
+        acts.add(() -> {
+            stack.remove(stack.size() - 1);
+            push(new Screen(Kind.PLAYLOG, null, null, null, null));
+        });
 
         // 2. Mechanical Roulette
         titles.add("Pick a game for me");
@@ -2558,7 +2666,7 @@ public final class NovaView extends View {
             push(new Screen(Kind.COLLECTIONS, null, null, null, null));
         });
         titles.add("Apps");
-        subs.add(library.apps().size() + " installed entries");
+        subs.add(installedApps().size() + " installed entries");
         icons.add("@apps");
         acts.add(() -> {
             stack.remove(stack.size() - 1);
@@ -2972,10 +3080,14 @@ public final class NovaView extends View {
                 wake();
                 break;
             case 7:
-                pr.showBatteryPct = !pr.showBatteryPct;
+                pr.brightnessPct = Prefs.cycleBrightnessPct(pr.brightnessPct, dir);
                 host.savePrefs();
                 break;
             case 8:
+                pr.showBatteryPct = !pr.showBatteryPct;
+                host.savePrefs();
+                break;
+            case 9:
                 host.openHomeSettings();
                 return;
             default:
@@ -2999,6 +3111,7 @@ public final class NovaView extends View {
             "Ambient cover glow",
             "Gyro foil & tilt",
             "OLED sleep curtain",
+            "Screen brightness",
             "Battery readout",
             "Default Home app"
         };
@@ -3010,12 +3123,13 @@ public final class NovaView extends View {
             pr.glowLabel(),
             pr.gyroEnabled ? "On" : "Off",
             pr.curtainLabel(),
+            pr.brightnessLabel(),
             pr.batteryLabel(),
             "Open picker"
         };
 
-        float lx = 64, lw = 568, rx = 668, rw = W - 64 - rx, topY = 114;
-        float rowH = 74, rowGap = 10;
+        float lx = 64, lw = 568, rx = 668, rw = W - 64 - rx, topY = 112;
+        float rowH = 66, rowGap = 9;
 
         for (int i = 0; i < labels.length; i++) {
             float y = topY + i * (rowH + rowGap);
@@ -3029,7 +3143,7 @@ public final class NovaView extends View {
             c.drawRoundRect(box, 12, 12, p);
             if (on) {
                 p.setColor(cFocus());
-                c.drawRoundRect(new RectF(box.left + 4, box.top + 14, box.left + 8, box.bottom - 14), 2, 2, p);
+                c.drawRoundRect(new RectF(box.left + 4, box.top + 12, box.left + 8, box.bottom - 12), 2, 2, p);
             }
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(on ? 1.6f : 1.1f);
@@ -3037,14 +3151,14 @@ public final class NovaView extends View {
             c.drawRoundRect(box, 12, 12, p);
             p.setStyle(Paint.Style.FILL);
 
-            text(c, labels[i], box.left + 22, box.top + 45, 22, on ? cInk() : cQuiet(), on, 270);
+            text(c, labels[i], box.left + 22, box.top + 41, 21.5f, on ? cInk() : cQuiet(), on, 270);
 
-            String val = (on && i < 8) ? ("◀ " + values[i] + " ▶") : values[i];
-            p.setTextSize(19.5f);
+            String val = (on && i < 9) ? ("◀ " + values[i] + " ▶") : values[i];
+            p.setTextSize(19);
             p.setTypeface(on ? bold : medium);
             float vw = Math.min(250, p.measureText(val));
-            int vc = i == 8 ? (on ? cInk() : cQuiet()) : (on ? cFocus() : cQuiet());
-            text(c, val, box.right - 20 - vw, box.top + 44, 19.5f, vc, on, 250);
+            int vc = i == 9 ? (on ? cInk() : cQuiet()) : (on ? cFocus() : cQuiet());
+            text(c, val, box.right - 20 - vw, box.top + 40, 19, vc, on, 250);
         }
 
         // Right column: live interactive preview slab tailored to the focused setting
@@ -3240,7 +3354,30 @@ public final class NovaView extends View {
                 detail = "Fades Home to pure #000 with a gently drifting clock so static shelf art never lingers on the OLED panel. Any button wakes in 1 frame.";
                 break;
             }
-            case 7: { // Battery readout
+            case 7: { // Screen brightness
+                float barL = stage.left + 46, barR = stage.right - 46, barY = stage.centerY() + 18, barH = 22;
+                float frac = pr.brightnessPct <= 0 ? 0.6f : (pr.brightnessPct / 100f);
+                p.setFontFeatureSettings("tnum");
+                String bLbl = pr.brightnessLabel();
+                p.setTextSize(54);
+                p.setTypeface(heavy);
+                p.setColor(cInk());
+                c.drawText(bLbl, stage.centerX() - p.measureText(bLbl) / 2f, stage.centerY() - 22, p);
+                p.setFontFeatureSettings(null);
+                p.setColor(cRaised());
+                c.drawRoundRect(new RectF(barL, barY, barR, barY + barH), 11, 11, p);
+                p.setColor(pr.brightnessPct <= 0 ? cQuiet() : cFocus());
+                c.drawRoundRect(new RectF(barL, barY, barL + Math.max(22f, (barR - barL) * frac), barY + barH), 11, 11, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.2f);
+                p.setColor(cBorderStrong());
+                c.drawRoundRect(new RectF(barL, barY, barR, barY + barH), 11, 11, p);
+                p.setStyle(Paint.Style.FILL);
+                caption = pr.brightnessPct <= 0 ? "Following Android system brightness" : ("Nova OLED brightness locked at " + pr.brightnessPct + "%");
+                detail = "Adjust display brightness directly inside Nova with D-pad Left/Right without pulling down the Android shade. Emulators still respect system brightness.";
+                break;
+            }
+            case 8: { // Battery readout
                 int lvl = battery >= 0 ? battery : 88;
                 float bw = 54, bh = 26, by = stage.centerY() - bh / 2f;
                 String pct = (charging ? "⚡ " : "") + lvl + "%";
@@ -3287,6 +3424,139 @@ public final class NovaView extends View {
 
         text(c, caption, panel.left + pad, stage.bottom + 46, 22, cInk(), true, panel.width() - pad * 2);
         para(c, detail, panel.left + pad, stage.bottom + 84, 18.5f, cQuiet(), panel.width() - pad * 2, 5);
+    }
+
+    // ------------------------------------------------------------------ Play Log (local journal)
+
+    private void drawPlayLog(Canvas c, Screen s) {
+        header(c, "Play Log");
+        if (library == null) return;
+        History h = library.history();
+        List<History.PlaySummary> rawTop = h.topPlayed(24);
+        List<Catalogue.Game> topGames = new ArrayList<>();
+        List<Long> topMs = new ArrayList<>();
+        List<Integer> topRuns = new ArrayList<>();
+        Set<String> seenKeys = new HashSet<>();
+        for (History.PlaySummary ps : rawTop) {
+            Catalogue.Game g = library.byEdition(ps.edition);
+            if (g == null || g.isApp()) continue;
+            if (!seenKeys.add(g.noteKey())) continue;
+            long ms = library.totalPlayMs(g);
+            int runs = library.starts(g);
+            if (ms <= 0L && runs <= 0) continue;
+            topGames.add(g);
+            topMs.add(ms);
+            topRuns.add(runs);
+            if (topGames.size() >= 8) break;
+        }
+        long maxMs = 1L;
+        for (Long m : topMs) if (m > maxMs) maxMs = m;
+
+        float lx = 64, lw = 640, rx = 740, rw = W - 64 - rx, topY = 114;
+        p.setLetterSpacing(0.06f);
+        text(c, "MOST PLAYED", lx, topY + 14, 16, cQuiet(), true, lw);
+        text(c, "RECENT SESSIONS", rx, topY + 14, 16, cQuiet(), true, rw);
+        p.setLetterSpacing(0f);
+        p.setColor(cBorder());
+        c.drawRect(lx, topY + 28, lx + lw, topY + 29.2f, p);
+        c.drawRect(rx, topY + 28, rx + rw, topY + 29.2f, p);
+
+        float rowTop = topY + 46, rowH = 82;
+        if (topGames.isEmpty()) {
+            text(c, "No play history yet. Start a game from Home or the Library.", lx, rowTop + 34, 21, cQuiet(), false, lw);
+        } else {
+            for (int i = 0; i < topGames.size(); i++) {
+                final Catalogue.Game g = topGames.get(i);
+                long ms = topMs.get(i);
+                int runs = topRuns.get(i);
+                float y = rowTop + i * rowH;
+                RectF box = new RectF(lx, y, lx + lw, y + rowH - 10);
+                boolean on = s.focus == i;
+                nodes.add(new Node(new Focus.Item("pl:" + g.editionId(), box.left, box.top, box.right, box.bottom),
+                    new RectF(box), () -> details(g), null, true).game(g));
+
+                p.setColor(on ? cRaised() : cSlab());
+                c.drawRoundRect(box, 12, 12, p);
+                if (on) {
+                    p.setColor(cFocus());
+                    c.drawRoundRect(new RectF(box.left + 4, box.top + 12, box.left + 8, box.bottom - 12), 2, 2, p);
+                }
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(on ? 1.5f : 1.1f);
+                p.setColor(on ? cBorderStrong() : cBorder());
+                c.drawRoundRect(box, 12, 12, p);
+                p.setStyle(Paint.Style.FILL);
+
+                float tx = box.left + 20;
+                p.setColor(on ? cInk() : cQuiet());
+                if (PlatformMarks.draw(c, g.systemId(), tx, box.top + 16, 24, 18, 0f, p)) tx += 32;
+                String durStr = ms >= 60_000L ? History.formatPlayTime(ms) : (runs + (runs == 1 ? " start" : " starts"));
+                p.setFontFeatureSettings("tnum");
+                p.setTextSize(21);
+                p.setTypeface(bold);
+                float dw = p.measureText(durStr);
+                text(c, g.setTitle(), tx, box.top + 33, 21.5f, on ? cInk() : cQuiet(), on, box.right - tx - dw - 34);
+                text(c, durStr, box.right - 20 - dw, box.top + 33, 21, on ? cFocus() : cInk(), true, 160);
+                p.setFontFeatureSettings(null);
+
+                // Subtle proportional time bar along the lower third of the card
+                float barX = box.left + 20, barW = box.width() - 40, barY = box.bottom - 16;
+                p.setColor(cGround());
+                c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + 6), 3, 3, p);
+                float fill = ms > 0L ? Math.max(0.04f, (float) ms / (float) maxMs) : 0.04f;
+                p.setColor(on ? cFocus() : cQuiet());
+                c.drawRoundRect(new RectF(barX, barY, barX + barW * fill, barY + 6), 3, 3, p);
+            }
+        }
+
+        // Right column: Recent completed sessions (>= 1m) + totals slab
+        List<History.Event> recents = h.recentSessions(7);
+        float sy = rowTop;
+        if (recents.isEmpty()) {
+            text(c, "Completed sessions over 1 minute appear here as you play.", rx, sy + 34, 19.5f, cQuiet(), false, rw);
+        } else {
+            p.setFontFeatureSettings("tnum");
+            for (History.Event ev : recents) {
+                Catalogue.Game g = library.byEdition(ev.edition);
+                if (g == null || g.isApp()) continue;
+                RectF card = new RectF(rx, sy, rx + rw, sy + 64);
+                p.setColor(cSlab());
+                c.drawRoundRect(card, 11, 11, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.1f);
+                p.setColor(cBorder());
+                c.drawRoundRect(card, 11, 11, p);
+                p.setStyle(Paint.Style.FILL);
+                String dStr = History.formatPlayTime(ev.durationMs);
+                p.setTextSize(19.5f);
+                p.setTypeface(bold);
+                float dw = p.measureText(dStr);
+                text(c, g.setTitle(), card.left + 18, card.top + 29, 19.5f, cInk(), true, card.width() - dw - 48);
+                text(c, dStr, card.right - 18 - dw, card.top + 29, 19.5f, cOk(), true, 120);
+                String when = library.shortName(g.systemId()) + " · " + noteFmt.format(new Date(ev.at));
+                text(c, when, card.left + 18, card.top + 52, 15.5f, cQuiet(), false, card.width() - 36);
+                sy += 74;
+                if (sy > H - 206) break;
+            }
+            p.setFontFeatureSettings(null);
+        }
+
+        RectF sum = new RectF(rx, H - 178, rx + rw, H - 96);
+        p.setColor(cRaised());
+        c.drawRoundRect(sum, 12, 12, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.1f);
+        p.setColor(cBorderStrong());
+        c.drawRoundRect(sum, 12, 12, p);
+        p.setStyle(Paint.Style.FILL);
+        long totalMs = h.totalAllPlayMs();
+        int beatenCnt = host.beaten() != null ? host.beaten().count() : 0;
+        p.setFontFeatureSettings("tnum");
+        text(c, History.formatPlayTime(totalMs) + " total tracked", sum.left + 20, sum.top + 36, 22, cInk(), true, sum.width() - 40);
+        text(c, topGames.size() + " played · " + beatenCnt + " beaten · purely local on Nova", sum.left + 20, sum.top + 64, 16.5f, cQuiet(), false, sum.width() - 40);
+        p.setFontFeatureSettings(null);
+
+        hints(c, "A", "Details", "B", "Back");
     }
 
     private void drawHotkeys(Canvas c, Screen s) {
@@ -3668,6 +3938,21 @@ public final class NovaView extends View {
             acts.add(() -> push(new Screen(Kind.SAVES, null, g, null, null)));
             primary.add(false);
         }
+        if (!g.isApp() && host.sessionTags() != null) {
+            final int curTag = host.sessionTags().get(g.noteKey());
+            labels.add(curTag == SessionTags.NONE ? "Session length" : ("Session: " + SessionTags.label(curTag)));
+            acts.add(() -> {
+                try {
+                    int next = host.sessionTags().cycle(g.noteKey());
+                    confirmSound();
+                    say("Session length: " + SessionTags.label(next));
+                    invalidate();
+                } catch (java.io.IOException e) {
+                    say("Could not save session tag: " + e.getMessage());
+                }
+            });
+            primary.add(false);
+        }
         if (!g.isApp() && host.beaten() != null) {
             final Beaten.Stamp bs = host.beaten().get(g.editionId());
             labels.add(bs != null ? "Beaten · " + Beaten.formatDate(bs.beatenAtMs) : "Mark beaten");
@@ -3765,7 +4050,11 @@ public final class NovaView extends View {
             text(c, "Write where you stopped", kx + 10, y + 12, 21, cInk(), false, mw);
             y += 46;
         }
-        y = para(c, library.historyText(g), x, y + 6, 20, cQuiet(), mw, 2);
+        long playMs = library.totalPlayMs(g);
+        String histLine = playMs >= 60_000L
+            ? History.formatPlayTime(playMs) + " tracked · " + library.historyText(g)
+            : library.historyText(g);
+        y = para(c, histLine, x, y + 6, 20, cQuiet(), mw, 2);
         String note = g.get("description");
         if (!note.isEmpty() && y < H - 120) {
             para(c, note, x, y + 14, 19.5f, cFaint(), mw, Math.max(1, (int) ((H - 96 - y) / 27)));
@@ -3776,9 +4065,18 @@ public final class NovaView extends View {
 
     // ------------------------------------------------------------------ Apps
 
+    private List<Catalogue.Game> installedApps() {
+        List<Catalogue.Game> out = new ArrayList<>();
+        if (library == null) return out;
+        for (Catalogue.Game g : library.apps()) {
+            if (host.isAppInstalled(g.appPackage())) out.add(g);
+        }
+        return out;
+    }
+
     private void drawApps(Canvas c, Screen s) {
         header(c, "Apps");
-        List<Catalogue.Game> apps = library.apps();
+        List<Catalogue.Game> apps = installedApps();
         float tw = 272, th = 118, gap = 21, top = 114;
         int cols = 4, rowsVisible = 6;
         int focusRow = s.focus / cols;
@@ -4065,7 +4363,7 @@ public final class NovaView extends View {
         for (final Shelves.Shelf shelf : sh.shelves)
             rows.add(toggleRow(shelf.name, sh.onShelf(shelf, id) ? "On this shelf" : "Add here", () -> keep(() -> sh.toggleOnShelf(shelf, id, title))));
         if (sh.unreadable == null && sh.shelves.size() < Shelves.SHELF_LIMIT)
-            rows.add(toggleRow("New shelf…", "Yours", () -> keyboard("Name the new shelf", "Type a shelf name…", "", true, new KeyTarget() {
+            rows.add(toggleRow("New shelf…", "Mood presets or custom", () -> keyboardWithPresets("Name the new shelf", "Pick a mood above or type…", Prefs.MOOD_PRESETS, new KeyTarget() {
                 @Override public void changed(String t) {}
                 @Override public boolean done(String t) {
                     if (keep(() -> host.shelves().newShelf(t, id, title))) {
@@ -4155,15 +4453,24 @@ public final class NovaView extends View {
         int idx = 0;
         float gridW = 1070f, gridX0 = (W - gridW) / 2f, kh = 84, gap = 10, top = 256;
         if (s.quickChips) {
-            float chipW = (gridW - (QUICK_CHIPS.length - 1) * gap) / QUICK_CHIPS.length;
+            String[] chips = s.customChips != null ? s.customChips : QUICK_CHIPS;
+            float chipW = (gridW - (chips.length - 1) * gap) / chips.length;
             float cy = 194, chH = 44;
-            for (int i = 0; i < QUICK_CHIPS.length; i++) {
-                final String chip = QUICK_CHIPS[i];
+            for (int i = 0; i < chips.length; i++) {
+                final String chip = chips[i];
                 float bx = gridX0 + i * (chipW + gap);
                 RectF b = new RectF(bx, cy, bx + chipW, cy + chH);
                 boolean focused = s.focus == idx;
                 nodes.add(new Node(new Focus.Item("chip:" + i, b.left, b.top, b.right, b.bottom), b,
-                    () -> appendQuickChip(s, chip), null, true));
+                    () -> {
+                        if (s.chipInstant) {
+                            s.input.setLength(0);
+                            s.input.append(chip);
+                            finishTyping(s);
+                        } else {
+                            appendQuickChip(s, chip);
+                        }
+                    }, null, true));
                 p.setColor(focused ? cRaised() : cSlab());
                 c.drawRoundRect(b, 10, 10, p);
                 p.setStyle(Paint.Style.STROKE);
@@ -4171,10 +4478,12 @@ public final class NovaView extends View {
                 p.setColor(focused ? cBorderStrong() : cBorder());
                 c.drawRoundRect(b, 10, 10, p);
                 p.setStyle(Paint.Style.FILL);
-                p.setTextSize(19);
+                float fontSize = chips.length > 4 ? 15.5f : 19f;
+                p.setTextSize(fontSize);
                 p.setTypeface(focused ? bold : medium);
                 p.setColor(focused ? cInk() : cQuiet());
-                c.drawText(chip, b.centerX() - p.measureText(chip) / 2, b.top + 29, p);
+                String dispChip = fit(chip, chipW - 14);
+                c.drawText(dispChip, b.centerX() - p.measureText(dispChip) / 2, b.top + 28, p);
                 focusRing(c, b, 10, focused);
                 idx++;
             }

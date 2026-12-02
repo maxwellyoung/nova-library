@@ -112,6 +112,24 @@ public final class Library {
         return e == null ? 0 : e.at;
     }
 
+    /** Total tracked away duration across this game (or all discs in its set). */
+    public long totalPlayMs(Catalogue.Game g) {
+        if (g == null) return 0L;
+        long sum = 0L;
+        for (Catalogue.Game d : discs(g)) sum += history.totalPlayMs(d.editionId());
+        return sum;
+    }
+
+    /** Total recorded starts across this game (or all discs in its set). */
+    public int starts(Catalogue.Game g) {
+        if (g == null) return 0;
+        int n = 0;
+        for (Catalogue.Game d : discs(g)) n += history.starts(d.editionId());
+        return n;
+    }
+
+    public History history() { return history; }
+
     /** True when the game, or some disc in its set, can start. */
     public boolean anyReady(Catalogue.Game g, NovaView.Host host) {
         return playableDisc(g, host) != null;

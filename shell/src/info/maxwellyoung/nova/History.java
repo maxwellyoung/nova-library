@@ -42,6 +42,22 @@ public final class History {
         }
     }
 
+    public static final class PlaySummary {
+        public final String edition;
+        public final long totalMs;
+        public final int launches;
+        public final long lastAt;
+
+        public PlaySummary(String edition, long totalMs, int launches, long lastAt) {
+            this.edition = edition;
+            this.totalMs = totalMs;
+            this.launches = launches;
+            this.lastAt = lastAt;
+        }
+    }
+
+    private static final long MAX_SINGLE_SESSION_MS = 12L * 3600_000L;
+
     private final File file;
     private final List<Event> events = new ArrayList<>();
 
@@ -108,6 +124,76 @@ public final class History {
             if (e.edition.equals(edition) && !"nova-away".equals(e.source)) return e;
         }
         return null;
+    }
+
+    /** Total tracked away time for an edition, ignoring negative or >12h outlier rows. */
+    public long totalPlayMs(String edition) {
+        long sum = 0L;
+        for (Event e : events) {
+            if (e.edition.equals(edition) && "nova-away".equals(e.source)
+                    && e.durationMs > 0L && e.durationMs <= MAX_SINGLE_SESSION_MS) {
+                sum += e.durationMs;
+            }
+        }
+        return sum;
+    }
+
+    public long totalAllPlayMs() {
+        long sum = 0L;
+        for (Event e : events) {
+            if ("nova-away".equals(e.source) && e.durationMs > 0L && e.durationMs <= MAX_SINGLE_SESSION_MS) {
+                sum += e.durationMs;
+            }
+        }
+        return sum;
+    }
+
+    /** Most-played editions sorted by total tracked duration descending (then launch count). */
+    public List<PlaySummary> topPlayed(int limit) {
+        Map<String, long[]> acc = new HashMap<>(); // [totalMs, launches, lastAt]
+        for (Event e : events) {
+            long[] s = acc.computeIfAbsent(e.edition, k -> new long[3]);
+            if ("nova-away".equals(e.source)) {
+                if (e.durationMs > 0L && e.durationMs <= MAX_SINGLE_SESSION_MS) s[0] += e.durationMs;
+            } else {
+                s[1] += 1L;
+            }
+            if (e.at > s[2]) s[2] = e.at;
+        }
+        List<PlaySummary> out = new ArrayList<>();
+        for (Map.Entry<String, long[]> en : acc.entrySet()) {
+            long[] v = en.getValue();
+            if (v[0] > 0L || v[1] > 0L) out.add(new PlaySummary(en.getKey(), v[0], (int) v[1], v[2]));
+        }
+        out.sort((a, b) -> {
+            int c = Long.compare(b.totalMs, a.totalMs);
+            if (c != 0) return c;
+            c = Integer.compare(b.launches, a.launches);
+            return c != 0 ? c : Long.compare(b.lastAt, a.lastAt);
+        });
+        return out.size() > limit ? out.subList(0, limit) : out;
+    }
+
+    /** Recent completed away sessions (>= 1 minute), newest first. */
+    public List<Event> recentSessions(int limit) {
+        List<Event> out = new ArrayList<>();
+        for (int i = events.size() - 1; i >= 0 && out.size() < limit; i--) {
+            Event e = events.get(i);
+            if ("nova-away".equals(e.source) && e.durationMs >= 60_000L && e.durationMs <= MAX_SINGLE_SESSION_MS) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    public static String formatPlayTime(long ms) {
+        if (ms <= 0L) return "0m";
+        if (ms < 60_000L) return "< 1m";
+        long mins = Math.round(ms / 60_000.0);
+        if (mins < 60L) return mins + "m";
+        long h = mins / 60L;
+        long m = mins % 60L;
+        return m == 0L ? (h + "h") : (h + "h " + m + "m");
     }
 
     /**

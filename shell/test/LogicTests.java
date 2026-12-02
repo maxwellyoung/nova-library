@@ -11,6 +11,7 @@ import info.maxwellyoung.nova.Notebook;
 import info.maxwellyoung.nova.Parked;
 import info.maxwellyoung.nova.Prefs;
 import info.maxwellyoung.nova.SaveCopies;
+import info.maxwellyoung.nova.SessionTags;
 import info.maxwellyoung.nova.LaunchSpec;
 import info.maxwellyoung.nova.Query;
 import info.maxwellyoung.nova.Shelves;
@@ -515,7 +516,7 @@ public final class LogicTests {
         check(StorageAudit.formatBytes(135724).equals("133 KB") && StorageAudit.formatBytes(2L * 1024 * 1024 * 1024).equals("2.00 GB"), "byte formatter clean");
     }
 
-    static void prefs() {
+    static void prefs() throws Exception {
         check(Prefs.formatClock(0, 5, false).equals("12:05 AM"), "12h midnight");
         check(Prefs.formatClock(12, 0, false).equals("12:00 PM"), "12h noon");
         check(Prefs.formatClock(20, 52, false).equals("8:52 PM"), "12h evening");
@@ -551,6 +552,47 @@ public final class LogicTests {
         check(Prefs.formatSessionWrap(24L * 60_000L).equals("+24m just now"), "session wrap minutes");
         check(Prefs.formatSessionWrap(72L * 60_000L).equals("+1h 12m just now"), "session wrap hours+minutes");
         check(Prefs.formatSessionWrap(120L * 60_000L).equals("+2h just now"), "session wrap exact hours");
+
+        check(Prefs.cycleBrightnessPct(0, 1) == 20, "brightness system -> 20%");
+        check(Prefs.cycleBrightnessPct(100, 1) == 0, "brightness 100% -> system");
+        check(Prefs.cycleBrightnessPct(0, -1) == 100, "brightness reverse wrap");
+        check(Prefs.MOOD_PRESETS.length == 5, "five signature mood shelf presets");
+
+        check(Catalogue.pretty("F-Zero GX (EU) (2003) (Racing) (GameCube)").equals("F-Zero GX"), "strips noisy ROM tags");
+        check(Catalogue.pretty("Hotel Dusk - Room 215 (USA)").equals("Hotel Dusk: Room 215"), "keeps subtitle and strips USA");
+        check(Catalogue.pretty("Luigi's Mansion (USA).nkit").equals("Luigi's Mansion"), "strips trailing .nkit and USA");
+        check(Catalogue.pretty("Metal Gear Solid (USA) (Disc 1)").equals("Metal Gear Solid (USA) (Disc 1)"), "preserves Disc tag");
+
+        // History play-time totals & Play Log summaries
+        File hTmp = Files.createTempFile("nova-hist-", ".tsv").toFile();
+        hTmp.deleteOnExit();
+        History hh = new History(hTmp);
+        hh.append(1000L, "nova:ps2:ssx3", "nova-launch", -1);
+        hh.append(2000L, "nova:ps2:ssx3", "nova-away", 4980_000L); // 83m
+        hh.append(3000L, "nova:ps2:ssx3", "nova-launch", -1);
+        hh.append(4000L, "nova:ps2:ssx3", "nova-away", 780_000L);  // 13m -> total 96m = 1h 36m
+        hh.append(5000L, "nova:snes:ct", "nova-launch", -1);
+        hh.append(6000L, "nova:snes:ct", "nova-away", 900_000L);   // 15m
+        hh.append(7000L, "nova:snes:ct", "nova-away", 20L * 3600_000L); // >12h outlier ignored
+        check(hh.totalPlayMs("nova:ps2:ssx3") == 5760_000L, "sums away time cleanly");
+        check(hh.totalPlayMs("nova:snes:ct") == 900_000L, "ignores >12h outlier row");
+        check(History.formatPlayTime(5760_000L).equals("1h 36m"), "formats hours and minutes");
+        check(History.formatPlayTime(900_000L).equals("15m"), "formats minutes");
+        List<History.PlaySummary> top = hh.topPlayed(5);
+        check(top.size() == 2 && top.get(0).edition.equals("nova:ps2:ssx3") && top.get(0).launches == 2, "topPlayed ranks SSX 3 first");
+        check(hh.recentSessions(5).size() == 3 && hh.recentSessions(5).get(0).edition.equals("nova:snes:ct"), "recentSessions newest first");
+
+        // SessionTags atomic round-trip
+        File stTmp = Files.createTempFile("nova-st-", ".tsv").toFile();
+        stTmp.deleteOnExit();
+        SessionTags st = new SessionTags(stTmp);
+        check(st.get("nova:ps2:ssx3") == SessionTags.NONE, "default unlabelled");
+        check(st.cycle("nova:ps2:ssx3") == SessionTags.QUICK_5, "cycle -> 5 min");
+        check(st.cycle("nova:ps2:ssx3") == SessionTags.MID_20, "cycle -> 20 min");
+        SessionTags st2 = new SessionTags(stTmp);
+        check(st2.get("nova:ps2:ssx3") == SessionTags.MID_20 && SessionTags.label(st2.get("nova:ps2:ssx3")).equals("20 min"), "SessionTags persisted atomically");
+        st2.set("nova:ps2:ssx3", SessionTags.NONE);
+        check(new SessionTags(stTmp).get("nova:ps2:ssx3") == SessionTags.NONE, "SessionTags clears cleanly");
     }
 
     static String hex(byte[] b) {

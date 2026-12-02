@@ -2300,13 +2300,13 @@
   </nav>
 
   <header class="hero">
-    <h1>A 157 KB launcher for 4:3 Android handhelds.</h1>
+    <h1>A 165 KB launcher for 4:3 Android handhelds.</h1>
     <p class="hero-sub">
-      Plain Java on one Android Canvas. Zero network permissions, 1,363&times; smaller than Cocoon, and 526&times; smaller than ES-DE.
+      Plain Java on one Android Canvas. Zero network permissions, 1,297&times; smaller than Cocoon, and 500&times; smaller than ES-DE.
     </p>
     <div class="hero-actions">
       <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-        Download nova.apk <span class="sub-kb">157 KB</span>
+        Download nova.apk <span class="sub-kb">165 KB</span>
       </a>
       <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
         Java source
@@ -2561,14 +2561,14 @@
     <div class="sec-kicker">Benchmarks</div>
     <h2>Measured on the Retroid Pocket Nova.</h2>
     <p class="sec-lead">
-      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 157 KB with zero network permissions.
+      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 165 KB with zero network permissions.
     </p>
 
     <div class="metrics">
       <div class="metric">
-        <div class="metric-val">157 KB</div>
+        <div class="metric-val">165 KB</div>
         <div class="metric-label">Signed release APK</div>
-        <div class="metric-sub">160,300 bytes installed on Nova: 1,363&times; smaller than Cocoon (208.39 MB), 526&times; smaller than ES-DE (80.40 MB), and 113&times; smaller than Pegasus (17.32 MB).</div>
+        <div class="metric-sub">168,492 bytes installed on Nova: 1,297&times; smaller than Cocoon (208.39 MB), 500&times; smaller than ES-DE (80.40 MB), and 108&times; smaller than Pegasus (17.32 MB).</div>
       </div>
       <div class="metric">
         <div class="metric-val">110 ms</div>
@@ -2583,7 +2583,7 @@
       <div class="metric">
         <div class="metric-val">0</div>
         <div class="metric-label">Deps &amp; network perms</div>
-        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 232 logic, WCAG AA, input, prefs &amp; storage checks pass under <code>-Xlint:all -Werror</code>.</div>
+        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 251 logic, WCAG AA, input, prefs, play-log &amp; storage checks pass under <code>-Xlint:all -Werror</code>.</div>
       </div>
     </div>
 
@@ -2605,13 +2605,13 @@
             <tr>
               <td>APK footprint</td>
               <td class="col-nova">
-                0.15 MB (160,300 B)
+                0.16 MB (168,492 B)
                 <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>208.39 MB (218,509,596 B release APK; 1,363&times;)</td>
-              <td>80.40 MB (84,304,106 B on same Nova; 526&times;)</td>
+              <td>208.39 MB (218,509,596 B release APK; 1,297&times;)</td>
+              <td>80.40 MB (84,304,106 B on same Nova; 500&times;)</td>
               <td>17.1 MB GitHub v1.5.0 / ~38 MB Play</td>
-              <td>17.32 MB (18,165,810 B on same Nova; 113&times;)</td>
+              <td>17.32 MB (18,165,810 B on same Nova; 108&times;)</td>
             </tr>
             <tr>
               <td>Source &amp; build chain</td>
@@ -2694,7 +2694,7 @@
         </table>
       </div>
       <div class="proof-footnote">
-        <p>Installed APK bytes (Nova 160,300 B, ES-DE 84,304,106 B, Pegasus 18,165,810 B), <code>dumpsys meminfo</code> PSS RAM, 114 ms median cold start, 110 ms cold return, 60Hz/120Hz <code>dumpsys gfxinfo</code>, all 5 skins, Settings (12h/24h clock, 3-mode audio/haptics, ambient cover glow, OLED sleep curtain, Default Home picker), 3D flip + Polaroid timeline, Roulette Quick-hit filter, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync (4 covers &amp; 7 snaps pushed across 33 ROMs) were measured directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz).</p>
+        <p>Installed APK bytes (Nova 168,492 B, ES-DE 84,304,106 B, Pegasus 18,165,810 B), <code>dumpsys meminfo</code> PSS RAM, 114 ms median cold start, 110 ms cold return, 60Hz/120Hz <code>dumpsys gfxinfo</code>, all 5 skins, Settings (12h/24h clock, 3-mode audio/haptics, ambient cover glow, OLED sleep curtain, in-app OLED brightness, Default Home picker), Play Log journal, spring physics + edge rubber-band, pentatonic scale-climbing synth, 3D flip + right-stick orbit + Polaroid timeline, Roulette Quick-hit filter, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync (4 covers &amp; 7 snaps pushed across 33 ROMs) were measured directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz).</p>
         <p class="proof-footnote-peers">Cocoon and Daijisho are not installed on the test Nova and cite primary-source published release assets: Cocoon <code>KansoMirai/CocoonFE</code> <code>beta-3.12</code> (<code>cocoon-312.apk</code>, 218,509,596 B, published 2026-11-26) and Daijisho GitHub v1.5.0 / Play Store. <code>AutoScan</code> empty-catalogue fallback is unit-tested on host.</p>
       </div>
     </div>
@@ -2769,15 +2769,15 @@
       <div class="ledger-card">
         <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
         <ul>
-          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>160,300 B</strong> vs ES-DE <strong>84,304,106 B</strong> (526&times;) and Pegasus <strong>18,165,810 B</strong> (113&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,363&times;). Resident RAM: Nova <strong>88.6 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same 74-game library.</li>
+          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>168,492 B</strong> vs ES-DE <strong>84,304,106 B</strong> (500&times;) and Pegasus <strong>18,165,810 B</strong> (108&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,297&times;). Resident RAM: Nova <strong>88.6 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same 74-game library.</li>
           <li><strong>Boot, return &amp; frame pacing:</strong> 114 ms median cold start (3 runs), 110 ms cold return after <code>am kill</code>, 36 ms warm resume; 0 / 462 jank (p99 9 ms) at 60Hz and p50 8 ms / p90 10 ms (2 / 86 jank) at 120Hz via <code>dumpsys gfxinfo</code>.</li>
-          <li><strong>Live OS layer, Settings, Storage, Hotkeys &amp; ADB sync on hardware:</strong> All 5 WCAG AA skins, on-device <code>Settings</code> screen (12h/24h clock, 3-mode audio/haptics, ambient cover glow + OLED shelf underglow, gyro toggle, OLED curtain timeout, Default Home picker), Home <code>L1</code>/<code>R1</code> shelf-to-console jump, play-session wrap receipt, console-list quick-filter (<code>Start</code>) &amp; sort (<code>Select</code>) + quick-jump alphabet HUD, L2 3D flip + analog half-flip peek + multi-frame Polaroid timeline, R2 Command Palette, on-device <code>Storage</code> &amp; <code>Hotkeys</code> screens, <code>Mark beaten</code> &amp; <code>Park on Mac</code> Details actions, Mechanical Roulette with <code>Quick hit (10m)</code> &amp; <code>Deep session</code> filters + lock-in sparks, <code>Synth.java</code>, real NetherSX2 PS2 &amp; RetroArch SNES launches, and <code>nova_sync.py</code> verified with zero crashes.</li>
+          <li><strong>Live OS layer, Settings, Play Log, Storage, Hotkeys &amp; ADB sync on hardware:</strong> All 5 WCAG AA skins, on-device <code>Settings</code> screen (12h/24h clock, 3-mode audio/haptics, ambient cover glow + OLED shelf underglow, gyro toggle, OLED curtain timeout, direct OLED brightness slider, Default Home picker), local <code>Play Log</code> journal, spring shelf physics + edge rubber-band bounce, pentatonic scale-climbing <code>Synth.java</code>, Home <code>L1</code>/<code>R1</code> shelf-to-console jump, live play-session wrap receipt, console-list quick-filter (<code>Start</code>) &amp; sort (<code>Select</code>) + quick-jump alphabet HUD, explicit <code>5 min / 20 min / Evening</code> session tags &amp; 1-tap mood shelf presets, L2 3D flip + analog half-flip peek + right-stick 3D orbit + Polaroid timeline + play-time footer, R2 Command Palette, on-device <code>Storage</code> &amp; <code>Hotkeys</code> screens, <code>Mark beaten</code> &amp; <code>Park on Mac</code> Details actions, Mechanical Roulette + lock-in sparks, real NetherSX2 PS2 &amp; RetroArch SNES launches, and <code>nova_sync.py</code> verified with zero crashes.</li>
         </ul>
       </div>
       <div class="ledger-card">
         <h3><span class="dot-warn"></span> Host-Tested &amp; Open Human Gate</h3>
         <ul>
-          <li><strong>Build &amp; host suite:</strong> 232 pure-Java logic, WCAG AA (60 color pairs &gt;= 4.5:1), Prefs (12h/24h clock, audio modes, glow, curtain, alphabet HUD, system quick-filter/sort, session wrap receipt), Xbox-HAT/analog L2 peek, auto-night skin, Polaroid timeline, Beaten/Parked, session pace, and Storage tests pass under <code>-Xlint:all -Werror</code>, plus 10 unit tests for <code>nova_sync.py</code>, <code>nova_bench.py</code>, <code>nova_hotkeys.py</code>, and <code>nova_tidy.py</code>. <code>AutoScan</code> empty-catalogue fallback is host-tested.</li>
+          <li><strong>Build &amp; host suite:</strong> 251 pure-Java logic, WCAG AA (60 color pairs &gt;= 4.5:1), Prefs (12h/24h clock, audio modes, glow, curtain, OLED brightness, mood presets, alphabet HUD, system quick-filter/sort, session wrap receipt), History play-time &amp; Play Log aggregation, atomic <code>SessionTags</code>, ROM title cleanup, Xbox-HAT/analog L2 peek, auto-night skin, Polaroid timeline, Beaten/Parked, session pace, and Storage tests pass under <code>-Xlint:all -Werror</code>, plus 10 unit tests for <code>nova_sync.py</code>, <code>nova_bench.py</code>, <code>nova_hotkeys.py</code>, and <code>nova_tidy.py</code>. <code>AutoScan</code> empty-catalogue fallback is host-tested.</li>
           <li><strong>Hands-on subjective gate:</strong> Real-thumb D-pad/stick feel, analog L2 detent tension, per-console haptic waveform intensity in the palm, gyro foil tilt sensitivity, and pocket sleep/wake endurance remain for your hands-on play session.</li>
         </ul>
       </div>
@@ -2823,7 +2823,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
           <a class="btn-primary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk (157 KB)
+            Download nova.apk (165 KB)
           </a>
           <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
             Browse shell/ on GitHub

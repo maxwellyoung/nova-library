@@ -6,6 +6,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Build;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -30,9 +31,13 @@ final class Synth {
     private final Vibrator vibrator;
     private final Map<String, short[]> voices = new HashMap<>();
     private final Map<String, AudioTrack> tracks = new HashMap<>();
+    private static final float[] PENTATONIC = {1.000f, 1.122f, 1.260f, 1.498f, 1.682f};
+
     private boolean soundEnabled = true;
     private boolean hapticsEnabled = true;
     private boolean released;
+    private long lastTickAt;
+    private int scaleStep;
 
     Synth(Context context) {
         this.context = context.getApplicationContext();
@@ -83,45 +88,61 @@ final class Synth {
         voices.put("roulette_win", winChord());
     }
 
-    /** Plays a console-signature navigation tick and matching per-console haptic texture. */
+    /** Plays a console-signature navigation tick with gentle pentatonic climb on rapid glides. */
     void tick(String systemId) {
         hapticForSystem(systemId);
-        playVoice(voiceForSystem(systemId));
+        long now = SystemClock.uptimeMillis();
+        if (now - lastTickAt < 460L) {
+            scaleStep = Math.min(4, scaleStep + 1);
+        } else {
+            scaleStep = 0;
+        }
+        lastTickAt = now;
+        String voice = voiceForSystem(systemId);
+        boolean bright = "tick_psx".equals(voice) || "tick_gbc".equals(voice) || "tick_dc".equals(voice);
+        int step = bright ? Math.min(3, scaleStep) : scaleStep;
+        playVoice(voice, PENTATONIC[step]);
     }
 
     void confirm() {
+        scaleStep = 0;
         hapticConfirm();
-        playVoice("confirm");
+        playVoice("confirm", 1f);
     }
 
     void back() {
+        scaleStep = 0;
         hapticTick();
-        playVoice("back");
+        playVoice("back", 1f);
     }
 
     void edge() {
+        scaleStep = 0;
         hapticEdge();
-        playVoice("edge");
+        playVoice("edge", 1f);
     }
 
     void launch() {
+        scaleStep = 0;
         hapticLaunch();
-        playVoice("launch");
+        playVoice("launch", 1f);
     }
 
     void flip() {
+        scaleStep = 0;
         hapticFlip();
-        playVoice("flip");
+        playVoice("flip", 1f);
     }
 
     void rouletteTick() {
         hapticTick();
-        playVoice("roulette");
+        playVoice("roulette", 1f);
     }
 
     void rouletteWin() {
+        scaleStep = 0;
         hapticLaunch();
-        playVoice("roulette_win");
+        playVoice("roulette_win", 1f);
     }
 
     private static String voiceForSystem(String systemId) {
@@ -158,7 +179,7 @@ final class Synth {
         return h >= 22 || h < 6;
     }
 
-    private void playVoice(String key) {
+    private void playVoice(String key, float pitchRatio) {
         if (!canMakeSound()) return;
         short[] pcm = voices.get(key);
         if (pcm == null) return;
@@ -186,6 +207,7 @@ final class Synth {
             track.setVolume(gain);
             if (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.stop();
             track.reloadStaticData();
+            track.setPlaybackRate(Math.round(RATE * Math.max(0.7f, Math.min(1.8f, pitchRatio))));
             track.play();
         } catch (RuntimeException ignored) {
             // Audio hardware unavailable or busy; never disrupt navigation.

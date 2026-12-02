@@ -26,6 +26,15 @@ public final class Prefs {
     public static final int SORT_RECENT = 1;
 
     private static final int[] CURTAIN_STEPS = {45, 120, 0};
+    private static final int[] BRIGHTNESS_STEPS = {0, 20, 40, 60, 80, 100};
+
+    public static final String[] MOOD_PRESETS = {
+        "Ten-minute adrenaline",
+        "Dreamlike",
+        "Tight mechanics",
+        "Late-night chill",
+        "Beautiful old menus"
+    };
 
     public boolean clock24h = false;
     public int audioMode = AUDIO_ALL;
@@ -34,6 +43,7 @@ public final class Prefs {
     public int ambientGlow = GLOW_VIVID;
     public int curtainSec = 45;
     public boolean showBatteryPct = true;
+    public int brightnessPct = 0; // 0 = System, else 20..100%
 
     public boolean soundEnabled() { return audioMode == AUDIO_ALL; }
 
@@ -82,6 +92,32 @@ public final class Prefs {
     }
 
     public String batteryLabel() { return showBatteryPct ? "Icon + %" : "Icon only"; }
+
+    public String brightnessLabel() { return brightnessPct <= 0 ? "System" : (brightnessPct + "%"); }
+
+    public float brightnessFloat() {
+        return brightnessPct <= 0 ? -1f : Math.max(0.08f, Math.min(1f, brightnessPct / 100f));
+    }
+
+    public static int normalizeBrightnessPct(int pct) {
+        for (int s : BRIGHTNESS_STEPS) if (s == pct) return s;
+        if (pct <= 0) return 0;
+        if (pct < 30) return 20;
+        if (pct < 50) return 40;
+        if (pct < 70) return 60;
+        if (pct < 90) return 80;
+        return 100;
+    }
+
+    public static int cycleBrightnessPct(int cur, int dir) {
+        int norm = normalizeBrightnessPct(cur);
+        int idx = 0;
+        for (int i = 0; i < BRIGHTNESS_STEPS.length; i++) {
+            if (BRIGHTNESS_STEPS[i] == norm) { idx = i; break; }
+        }
+        int step = dir < 0 ? -1 : 1;
+        return BRIGHTNESS_STEPS[(idx + step + BRIGHTNESS_STEPS.length) % BRIGHTNESS_STEPS.length];
+    }
 
     /** Compact live status string shown next to Settings in the Command Palette. */
     public String summary() {
