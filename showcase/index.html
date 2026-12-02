@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Shell - 133 KB Native Android Handheld Launcher</title>
-<meta name="description" content="A 133 KB zero-dependency plain-Java Android 11+ handheld launcher verified on the physical Retroid Pocket Nova (QCS8550, 1280x960 4:3 120Hz AMOLED).">
+<title>Nova Shell - 185 KB Native Android Handheld Launcher</title>
+<meta name="description" content="A 185 KB zero-dependency plain-Java Android 11+ handheld launcher with 7 architectural hardware skins and 6 pure-#000 OLED Desk Clocks, verified on the physical Retroid Pocket Nova (QCS8550, 1280x960 4:3 120Hz AMOLED).">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0B0D'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%236BCB8B'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -15,20 +15,20 @@
     --page-muted: #989CA6;
     --page-faint: #848A95;
 
-    /* Active Nova hardware skin tokens (default: Obsidian, >=5.0:1 WCAG AA across all tokens) */
-    --ground: #0A0B0D;
-    --ink: #F0F1F2;
-    --quiet: #A8ACB2;
-    --faint: #8E939C;
-    --slab: #17191C;
-    --raised: #23262B;
+    /* Active Nova hardware skin tokens (default: OLED Noir, >=4.5:1 WCAG AA across all tokens) */
+    --ground: #000000;
+    --ink: #F2F3F5;
+    --quiet: #9EA4AD;
+    --faint: #888F99;
+    --slab: #0E1013;
+    --raised: #1A1E24;
     --border: rgba(255, 255, 255, 0.12);
-    --border-strong: rgba(255, 255, 255, 0.24);
-    --focus: #F4F5F6;
-    --ok: #5EC281;
-    --warn: #D9A154;
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --focus: #FFFFFF;
+    --ok: #63CB88;
+    --warn: #E6AC5A;
     --star: #F0C66B;
-    --scrim: rgba(6, 7, 9, 0.78);
+    --scrim: rgba(0, 0, 0, 0.84);
     --aura-rgb: 214, 152, 68;
 
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -311,59 +311,131 @@
     opacity: 0;
     transition: opacity 180ms ease;
   }
-  /* DMG Olive: crisp 4x4 Game Boy dot-matrix LCD grid + warm vignette (keeps real box art untinted) */
+  /* 7 Architectural Hardware Skins (exact 1:1 geometry, focus, surface & type cues from Themes.java) */
+  /* 1. OLED Noir: pure #000 razor glass */
+  .nova-screen[data-skin="noir"] .box-front { border-color: rgba(255, 255, 255, 0.14); }
+  .nova-screen[data-skin="noir"] .cover-slot.focused .box-front {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.94), 0 16px 40px rgba(0, 0, 0, 0.92);
+  }
+  /* 2. Field 01 (Braun / Teenage Engineering): alabaster, sharp 4px corners, International Orange brackets, mono */
+  .nova-screen[data-skin="rams"]::before {
+    opacity: 0.32;
+    background-image: radial-gradient(rgba(23, 23, 21, 0.08) 0.7px, transparent 0.7px);
+    background-size: 5px 5px;
+  }
+  .nova-screen[data-skin="rams"] .s-title,
+  .nova-screen[data-skin="rams"] .s-sub,
+  .nova-screen[data-skin="rams"] .s-status,
+  .nova-screen[data-skin="rams"] .s-game-meta,
+  .nova-screen[data-skin="rams"] .s-lib-kicker,
+  .nova-screen[data-skin="rams"] .s-hints { font-family: var(--font-mono); }
+  .nova-screen[data-skin="rams"] .box-front,
+  .nova-screen[data-skin="rams"] .lib-tile { border-radius: 3px; }
+  .nova-screen[data-skin="rams"] .cover-slot.focused .box-front {
+    border-color: #D63C14;
+    box-shadow: 0 0 0 1.5px #D63C14, 0 10px 20px rgba(23, 23, 21, 0.18);
+  }
+  /* 3. PS2 Midnight: cobalt studio glass + ice-cyan top bevel lip */
+  .nova-screen[data-skin="midnight"]::before {
+    opacity: 0.40;
+    background-image: linear-gradient(142deg, rgba(124, 200, 255, 0.14) 0%, transparent 44%, rgba(28, 72, 160, 0.12) 100%);
+  }
+  .nova-screen[data-skin="midnight"] .box-front,
+  .nova-screen[data-skin="midnight"] .lib-tile { border-radius: 5px; }
+  .nova-screen[data-skin="midnight"] .cover-slot.focused .box-front {
+    border-color: #7CC8FF;
+    box-shadow: inset 0 2px 0 rgba(124, 200, 255, 0.85), 0 0 0 1.5px #7CC8FF, 0 16px 34px rgba(4, 12, 34, 0.88);
+  }
+  /* 4. Archival Paper: cotton rag grain, double graphite print mat, editorial serif display */
+  .nova-screen[data-skin="paper"]::before {
+    opacity: 0.36;
+    background-image: radial-gradient(rgba(24, 23, 21, 0.08) 0.7px, transparent 0.7px);
+    background-size: 5px 5px;
+  }
+  .nova-screen[data-skin="paper"] .s-game-title {
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    letter-spacing: -0.012em;
+  }
+  .nova-screen[data-skin="paper"] .box-front,
+  .nova-screen[data-skin="paper"] .lib-tile { border-radius: 3px; }
+  .nova-screen[data-skin="paper"] .cover-slot.focused .box-front {
+    border-color: #181715;
+    box-shadow: 0 0 0 1px #181715, 0 0 0 3px #F4F0E8, 0 0 0 4px rgba(24, 23, 21, 0.42), 0 14px 28px rgba(28, 22, 16, 0.24);
+  }
+  /* 5. PVM Broadcast: Sony Trinitron aperture grille, tight 3px corners, amber safe-area + red tally */
+  .nova-screen[data-skin="pvm"]::before {
+    opacity: 0.30;
+    background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.52) 0 1px, transparent 1px 3px);
+  }
+  .nova-screen[data-skin="pvm"] .s-title,
+  .nova-screen[data-skin="pvm"] .s-sub,
+  .nova-screen[data-skin="pvm"] .s-status,
+  .nova-screen[data-skin="pvm"] .s-game-meta,
+  .nova-screen[data-skin="pvm"] .s-hints { font-family: var(--font-mono); }
+  .nova-screen[data-skin="pvm"] .box-front,
+  .nova-screen[data-skin="pvm"] .lib-tile { border-radius: 2.5px; }
+  .nova-screen[data-skin="pvm"] .cover-slot.focused .box-front {
+    border-color: #E89B2D;
+    box-shadow: 0 0 0 1.5px #E89B2D, 0 12px 28px rgba(0, 0, 0, 0.85);
+  }
+  .nova-screen[data-skin="pvm"] .s-title::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #E8322A;
+    margin-right: 5px;
+    vertical-align: 1px;
+  }
+  /* 6. Pocket DMG: authentic daylight transflective dot-matrix LCD, 2px sharp corners, ZERO shadows, mono */
   .nova-screen[data-skin="dmg"]::before {
     opacity: 0.22;
     background-image:
-      radial-gradient(circle at 50% 48%, transparent 56%, rgba(6, 10, 5, 0.45) 100%),
-      linear-gradient(to right, rgba(0, 0, 0, 0.42) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 1px, transparent 1px);
-    background-size: 100% 100%, 4px 4px, 4px 4px;
+      linear-gradient(to right, rgba(19, 28, 16, 0.28) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(19, 28, 16, 0.28) 1px, transparent 1px);
+    background-size: 4px 4px;
   }
-  /* Analogue Paper: warm archival paper tooth */
-  .nova-screen[data-skin="paper"]::before {
-    opacity: 0.38;
-    background-image:
-      radial-gradient(rgba(30, 26, 20, 0.08) 0.7px, transparent 0.7px),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 26%);
-    background-size: 5px 5px, 100% 100%;
+  .nova-screen[data-skin="dmg"] .s-title,
+  .nova-screen[data-skin="dmg"] .s-sub,
+  .nova-screen[data-skin="dmg"] .s-status,
+  .nova-screen[data-skin="dmg"] .s-game-meta,
+  .nova-screen[data-skin="dmg"] .s-lib-kicker,
+  .nova-screen[data-skin="dmg"] .s-hints { font-family: var(--font-mono); }
+  .nova-screen[data-skin="dmg"] .box-front,
+  .nova-screen[data-skin="dmg"] .lib-tile {
+    border-radius: 1.5px;
+    box-shadow: none !important;
   }
-  /* Famicom Cream: ivory cartridge texture + full-strength Famicom burgundy & brushed-gold top rule */
+  .nova-screen[data-skin="dmg"] .cover-slot.focused .box-front {
+    border-color: #131C10;
+    box-shadow: 0 0 0 2px #131C10 !important;
+  }
+  /* 7. Famicom Lacquer: satin ivory + burgundy enamel & antique brass double mat + top rule */
   .nova-screen[data-skin="famicom"] {
-    box-shadow: inset 0 3px 0 #7D1E2E, inset 0 4.5px 0 #C8A252;
+    box-shadow: inset 0 3px 0 #7F1A2B, inset 0 4.5px 0 #A8781E;
   }
-  .nova-screen[data-skin="famicom"]::before {
-    opacity: 0.42;
-    background-image: radial-gradient(rgba(125, 30, 46, 0.08) 0.7px, transparent 0.7px);
-    background-size: 5px 5px;
+  .nova-screen[data-skin="famicom"] .box-front,
+  .nova-screen[data-skin="famicom"] .lib-tile { border-radius: 3px; }
+  .nova-screen[data-skin="famicom"] .s-title { color: #7F1A2B; }
+  .nova-screen[data-skin="famicom"] .cap {
+    border-color: rgba(127, 26, 43, 0.45);
+    color: #7F1A2B;
   }
-  /* OLED Stealth: pure #000 ground (ambient wash disabled for maximum contrast) */
-  .nova-screen[data-skin="stealth"] .ambient-wash {
-    opacity: 0 !important;
+  .nova-screen[data-skin="famicom"] .cover-slot.focused .box-front {
+    border-color: #7F1A2B;
+    box-shadow: 0 0 0 1.5px #7F1A2B, 0 0 0 3px #A8781E, 0 14px 28px rgba(35, 22, 24, 0.24);
   }
-  .nova-screen[data-skin="stealth"]::after {
-    opacity: 0;
-  }
-
+  /* Stain-free light skins */
+  .nova-screen[data-skin="rams"] .ambient-wash,
+  .nova-screen[data-skin="paper"] .ambient-wash,
+  .nova-screen[data-skin="dmg"] .ambient-wash,
+  .nova-screen[data-skin="famicom"] .ambient-wash { opacity: 0 !important; }
+  .nova-screen[data-skin="rams"] .box-front,
   .nova-screen[data-skin="paper"] .box-front,
   .nova-screen[data-skin="famicom"] .box-front {
-    box-shadow: 0 10px 22px rgba(28, 22, 16, 0.22);
+    box-shadow: 0 8px 18px rgba(28, 22, 16, 0.16);
     border-color: rgba(28, 22, 16, 0.20);
-  }
-  .nova-screen[data-skin="paper"] .cover-slot.focused .box-front,
-  .nova-screen[data-skin="famicom"] .cover-slot.focused .box-front {
-    box-shadow: 0 16px 32px rgba(28, 22, 16, 0.32);
-  }
-  .nova-screen[data-skin="famicom"] .s-title { color: #7D1E2E; }
-  .nova-screen[data-skin="famicom"] .cap {
-    border-color: rgba(125, 30, 46, 0.42);
-    color: #7D1E2E;
-  }
-  .nova-screen[data-skin="stealth"] .box-front {
-    border-color: rgba(255, 255, 255, 0.14);
-  }
-  .nova-screen[data-skin="stealth"] .cover-slot.focused .box-front {
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.90), 0 16px 40px rgba(0, 0, 0, 0.92);
   }
 
   .ambient-wash {
@@ -661,7 +733,9 @@
     z-index: -1;
     transition: opacity 220ms var(--ease-out);
   }
+  .nova-screen[data-skin="rams"] .cover-slot.focused::after,
   .nova-screen[data-skin="paper"] .cover-slot.focused::after,
+  .nova-screen[data-skin="dmg"] .cover-slot.focused::after,
   .nova-screen[data-skin="famicom"] .cover-slot.focused::after,
   .nova-screen[data-zone="library"] .cover-slot.focused::after {
     opacity: 0;
@@ -1776,11 +1850,145 @@
   .proof-footnote p { margin: 0; }
   .proof-footnote p.proof-footnote-peers { color: var(--page-muted); }
 
-  /* 5 Hardware Skins Interactive Gallery (Real Miniature Screen Previews) */
+  /* 7 Architectural Hardware Skins + 6 Pure-#000 OLED Desk Clocks Interactive Gallery */
   .skins-showcase {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    gap: 11px;
+  }
+  .clocks-showcase {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 11px;
+    margin-top: 16px;
+  }
+  .clock-card {
+    border-radius: 12px;
+    padding: 12px;
+    text-align: left;
+    cursor: pointer;
+    background: var(--page-panel);
+    border: 1px solid var(--page-border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: transform 150ms var(--ease-out), border-color 140ms ease, box-shadow 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .clock-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.24); }
+  }
+  .clock-card:active { transform: scale(0.97); }
+  .clock-card.active {
+    border-color: var(--ok);
+    box-shadow: 0 0 0 1px var(--ok);
+  }
+  .clock-card-stage {
+    aspect-ratio: 4 / 3;
+    border-radius: 7px;
+    background: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 8px;
+  }
+  /* Live Pure-#000 OLED Desk Clock Overlay inside the Retroid Pocket Nova 4:3 Screen */
+  .desk-clock-view {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-out), visibility 0s linear 180ms;
+    font-variant-numeric: tabular-nums;
+  }
+  .desk-clock-view.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 180ms var(--ease-out), visibility 0s linear 0s;
+  }
+  .dc-stage {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 26px 8px;
+    position: relative;
+  }
+  .dc-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px 12px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: #B4BAC4;
+  }
+  .dc-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #E8ECF2;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 9px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+  }
+  .dc-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .dc-flap-row { display: flex; align-items: center; gap: 4px; }
+  .dc-flap-card {
+    width: 44px; height: 64px; border-radius: 5px;
+    background: linear-gradient(180deg, #17191E 0 49%, #000 49% 51%, #101216 51% 100%);
+    border: 1px solid #343842; color: #F2F3F5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 800; line-height: 1;
+  }
+  .dc-flap-colon { color: #DFE3EA; font-size: 26px; font-weight: 800; padding: 0 3px; }
+  .dc-braun-ring {
+    width: 158px; height: 158px; border-radius: 50%;
+    border: 1.5px dashed rgba(230, 226, 218, 0.45);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .dc-braun-baton {
+    position: absolute; top: -2px; left: 50%; width: 3px; height: 13px;
+    background: #E8471E; border-radius: 2px; transform-origin: 50% 81px;
+  }
+  .dc-pvm-frame {
+    width: 84%; height: 76%; border: 1.5px solid rgba(232, 155, 45, 0.6); border-radius: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-family: var(--font-mono);
+  }
+  .dc-pvm-top { width: 100%; display: flex; justify-content: space-between; font-size: 9px; color: #F3B24D; }
+  .dc-pvm-stby { color: #FF6B5E; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+  .dc-pvm-stby::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #FF6B5E; }
+  .dc-pvm-time {
+    font-size: 38px; font-weight: 800; color: #F3B24D; letter-spacing: 0.04em; position: relative;
+    background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, 0.72) 2px 3.3px);
+    -webkit-background-clip: padding-box;
+  }
+  .dc-dmg-frame {
+    width: 84%; height: 76%; border: 1.5px solid rgba(125, 147, 82, 0.65);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-family: var(--font-mono); color: #AEC57A;
+  }
+  .dc-mono-towers { display: flex; align-items: flex-end; gap: 7px; height: 68px; margin-top: 12px; }
+  .dc-mono-col {
+    width: 12px; border-radius: 2px 2px 0 0;
+    background: linear-gradient(180deg, rgba(124, 200, 255, 0.78) 0%, rgba(58, 130, 216, 0.38) 38%, rgba(26, 66, 138, 0.14) 100%);
+    border-top: 1.5px solid #7CC8FF;
   }
   .skin-card {
     border-radius: 12px;
@@ -2207,18 +2415,11 @@
     .proof-table td.col-nova { min-width: 158px; }
     .proof-table td:nth-child(n+3) { min-width: 142px; }
     .skins-showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .skin-card:last-child { grid-column: span 2; }
-    .skin-card:last-child .skin-card-preview { aspect-ratio: auto; height: 96px; }
+    .clocks-showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .skin-mini-cover { height: 28px; }
     .skin-mini-cover[data-r="wide"] { width: 39px !important; }
     .skin-mini-cover[data-r="sq"] { width: 28px !important; }
     .skin-mini-cover[data-r="tall"] { width: 20px !important; }
-    .skin-card:last-child .skin-mini-shelf { justify-content: flex-start; gap: 6px; }
-    .skin-card:last-child .skin-mini-cover { height: 38px; }
-    .skin-card:last-child .skin-mini-cover[data-r="wide"] { width: 54px !important; }
-    .skin-card:last-child .skin-mini-cover[data-r="sq"] { width: 38px !important; }
-    .skin-card:last-child .skin-mini-cover[data-r="tall"] { width: 27px !important; }
-    .skin-card:last-child .skin-mini-extra { display: block; }
     .feat-grid { grid-template-columns: minmax(0, 1fr); }
     .feat.feat-lead { grid-column: span 1; }
     .ledger, .install-grid { grid-template-columns: minmax(0, 1fr); }
@@ -2300,13 +2501,13 @@
   </nav>
 
   <header class="hero">
-    <h1>A 169 KB launcher for 4:3 Android handhelds.</h1>
+    <h1>A 185 KB launcher for 4:3 Android handhelds.</h1>
     <p class="hero-sub">
-      Plain Java on one Android Canvas. Zero network permissions, 1,266&times; smaller than Cocoon, and 488&times; smaller than ES-DE.
+      Plain Java on one Android Canvas. Seven architectural hardware skins, six pure-#000 OLED Desk Clocks, zero network permissions, 1,156&times; smaller than Cocoon.
     </p>
     <div class="hero-actions">
       <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-        Download nova.apk <span class="sub-kb">169 KB</span>
+        Download nova.apk <span class="sub-kb">185 KB</span>
       </a>
       <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
         Java source
@@ -2315,7 +2516,7 @@
 
     <!-- Real Retroid Pocket Nova (Crystal) Hardware Stage -->
     <div class="stage-wrap">
-      <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Retroid Pocket Nova showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, M for Sound, Enter to Play.">
+      <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Retroid Pocket Nova showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, C for OLED Desk Clock, M for Sound, Enter to Play.">
         <div class="nova-device-stage" id="deviceStage">
           <img
             class="nova-photo"
@@ -2329,14 +2530,14 @@
           <!-- Exact 4:3 Laminated AMOLED Screen Inset -->
           <div class="nova-screen-slot">
             <div class="nova-amoled" id="amoledSlot">
-              <div class="nova-screen" id="novaScreen" data-skin="obsidian" data-zone="shelf" role="application" aria-label="Interactive Nova Shell screen">
+              <div class="nova-screen" id="novaScreen" data-skin="noir" data-zone="shelf" role="application" aria-label="Interactive Nova Shell screen">
                 <div class="ambient-wash" id="ambientWash"></div>
 
                 <div class="s-top">
                   <div class="s-title-row">
                     <span class="s-title">CONTINUE</span>
                     <span class="s-sub" id="metaIndex">1 / 8</span>
-                    <span id="skinSub" hidden>Obsidian</span>
+                    <span id="skinSub" hidden>OLED Noir</span>
                   </div>
                   <button class="s-status" id="statusCluster" type="button" title="Open Settings &amp; Command Palette">
                     <span id="clockText">12:00</span>
@@ -2409,6 +2610,17 @@
                       <button class="hint-btn" data-act="play" type="button"><span class="cap">A</span> Play</button>
                       <button class="hint-btn" data-act="closeModals" type="button"><span class="cap">B</span> Back</button>
                     </div>
+                  </div>
+                </div>
+
+                <!-- Live Pure-#000 OLED Desk Clock Overlay (6 collectible hardware faces) -->
+                <div class="desk-clock-view" id="deskClockView" aria-hidden="true">
+                  <div class="dc-stage" id="deskClockStage"></div>
+                  <div class="dc-controls">
+                    <button class="dc-btn" id="dcPrevBtn" type="button" aria-label="Previous Desk Clock face">&#9664;</button>
+                    <span id="dcFaceLabel">Split-Flap</span>
+                    <button class="dc-btn" id="dcNextBtn" type="button" aria-label="Next Desk Clock face">&#9654;</button>
+                    <button class="dc-btn" id="dcExitBtn" type="button">B Exit</button>
                   </div>
                 </div>
               </div>
@@ -2550,6 +2762,7 @@
         <span><kbd data-kbd="roulette">R</kbd> Roulette</span>
         <span><kbd data-kbd="palette">P</kbd> Palette</span>
         <span><kbd data-kbd="skin">T</kbd> Skin</span>
+        <span><kbd data-kbd="clock">C</kbd> Clock</span>
         <span><kbd data-kbd="mute">M</kbd> Mute</span>
         <span><kbd data-kbd="play">Enter</kbd> Play</span>
       </div>
@@ -2561,19 +2774,19 @@
     <div class="sec-kicker">Benchmarks</div>
     <h2>Measured on the Retroid Pocket Nova.</h2>
     <p class="sec-lead">
-      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 169 KB with zero network permissions.
+      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 185 KB with zero network permissions.
     </p>
 
     <div class="metrics">
       <div class="metric">
-        <div class="metric-val">169 KB</div>
+        <div class="metric-val">185 KB</div>
         <div class="metric-label">Signed release APK</div>
-        <div class="metric-sub">172,588 bytes installed on Nova: 1,266&times; smaller than Cocoon (208.39 MB), 488&times; smaller than ES-DE (80.40 MB), and 105&times; smaller than Pegasus (17.32 MB).</div>
+        <div class="metric-sub">188,972 bytes installed on Nova: 1,156&times; smaller than Cocoon (208.39 MB), 446&times; smaller than ES-DE (80.40 MB), and 96&times; smaller than Pegasus (17.32 MB).</div>
       </div>
       <div class="metric">
         <div class="metric-val">110 ms</div>
         <div class="metric-label">Cold return after OS kill</div>
-        <div class="metric-sub">122 ms median cold start on latest 169 KB spring build (3 runs), 24 ms warm return, and 93.1 MB PSS RAM on Nova.</div>
+        <div class="metric-sub">122 ms median cold start (3 runs), 24 ms warm return, and 93.1 MB PSS RAM measured on Nova.</div>
       </div>
       <div class="metric">
         <div class="metric-val">0 / 462</div>
@@ -2583,7 +2796,7 @@
       <div class="metric">
         <div class="metric-val">0</div>
         <div class="metric-label">Deps &amp; network perms</div>
-        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 251 logic, WCAG AA, input, prefs, play-log &amp; storage checks pass under <code>-Xlint:all -Werror</code>.</div>
+        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 320 logic, WCAG AA, skin, Desk Clock, prefs, play-log &amp; storage checks pass under <code>-Xlint:all -Werror</code>.</div>
       </div>
     </div>
 
@@ -2605,13 +2818,13 @@
             <tr>
               <td>APK footprint</td>
               <td class="col-nova">
-                0.16 MB (172,588 B)
+                0.18 MB (188,972 B)
                 <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>208.39 MB (218,509,596 B release APK; 1,266&times;)</td>
-              <td>80.40 MB (84,304,106 B on same Nova; 488&times;)</td>
+              <td>208.39 MB (218,509,596 B release APK; 1,156&times;)</td>
+              <td>80.40 MB (84,304,106 B on same Nova; 446&times;)</td>
               <td>17.1 MB GitHub v1.5.0 / ~38 MB Play</td>
-              <td>17.32 MB (18,165,810 B on same Nova; 105&times;)</td>
+              <td>17.32 MB (18,165,810 B on same Nova; 96&times;)</td>
             </tr>
             <tr>
               <td>Source &amp; build chain</td>
@@ -2669,9 +2882,9 @@
               <td>Theme-level only</td>
             </tr>
             <tr>
-              <td>Live hardware skins</td>
+              <td>Live hardware skins &amp; clocks</td>
               <td class="col-nova">
-                5 built-in WCAG AA skins (180 ms morph, #000 Stealth)
+                7 architectural WCAG AA skins + 6 pure-#000 OLED Desk Clocks
                 <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
               <td>Downloadable Silk Pod packs &amp; Glass blur</td>
@@ -2694,20 +2907,27 @@
         </table>
       </div>
       <div class="proof-footnote">
-        <p>Installed APK bytes (Nova 172,588 B, ES-DE 84,304,106 B, Pegasus 18,165,810 B), <code>dumpsys meminfo</code> PSS RAM (93.1 MB on current 169 KB build), 122 ms median cold start, 24 ms warm return, 60Hz/120Hz <code>dumpsys gfxinfo</code>, all 5 skins, Settings (12h/24h clock, 3-mode audio/haptics, ambient cover glow, OLED sleep curtain, in-app OLED brightness, Default Home picker), Home shelf switcher (<code>Up</code> / tap header), Play Log journal, spring physics + edge rubber-band, pentatonic scale-climbing synth, 3D flip + right-stick &amp; touch orbit + Polaroid timeline, Roulette Quick-hit filter, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync were measured directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz).</p>
+        <p>Installed APK bytes (Nova 188,972 B on current build, ES-DE 84,304,106 B, Pegasus 18,165,810 B), all 7 architectural hardware skins, all 6 pure-#000 OLED Desk Clock faces + Settings live miniature preview, Mechanical Roulette vernier drum rail, Play Log perforated J-card ledger, 3D Box Back native-aspect Polaroid &amp; machined spec plaque, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync were verified directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Cold-start (122 ms median), warm return (24 ms), PSS RAM (93.1 MB), and 60Hz/120Hz <code>dumpsys gfxinfo</code> receipts are from the preceding 169 KB benchmark run on the same device.</p>
         <p class="proof-footnote-peers">Cocoon and Daijisho are not installed on the test Nova and cite primary-source published release assets: Cocoon <code>KansoMirai/CocoonFE</code> <code>beta-3.12</code> (<code>cocoon-312.apk</code>, 218,509,596 B, published 2026-11-26) and Daijisho GitHub v1.5.0 / Play Store. <code>AutoScan</code> empty-catalogue fallback is unit-tested on host.</p>
       </div>
     </div>
   </section>
 
-  <!-- 5 Hardware Skins Interactive Gallery -->
+  <!-- 7 Architectural Hardware Skins + 6 Pure-#000 OLED Desk Clocks Gallery -->
   <section id="skins">
-    <div class="sec-kicker">Hardware skins</div>
-    <h2>Five surfaces, switched in 180 ms.</h2>
+    <div class="sec-kicker">Hardware skins &amp; OLED desk clocks</div>
+    <h2>Seven material skins. Six pure-#000 Desk Clocks.</h2>
     <p class="sec-lead">
-      Press Y on the handheld or pick a miniature below. Every text token passes WCAG AA (&gt; 5:1) on both ground and slab surfaces.
+      Every skin changes real geometry, focus language, surface craft, and typography across the whole launcher. Pick any skin or pure-#000 OLED Desk Clock below to preview live on the handheld above.
     </p>
     <div class="skins-showcase" id="skinsShowcase" role="group" aria-label="Live hardware skin gallery"></div>
+    <div style="margin-top:34px;">
+      <div class="sec-kicker">Pure-#000 OLED stand mode</div>
+      <p class="sec-lead" style="margin-bottom:0;">
+        Automatic burn-in safe pixel orbit, live Settings miniature preview, and instant browsing with <code>&lsaquo; &rsaquo;</code>. Click any face to try it on the Nova screen above (or press <code>C</code>).
+      </p>
+      <div class="clocks-showcase" id="clocksShowcase" role="group" aria-label="Interactive OLED Desk Clock gallery"></div>
+    </div>
   </section>
 
   <!-- Architectural Pillars (with Honest Verification Badges) -->
@@ -2769,16 +2989,16 @@
       <div class="ledger-card">
         <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
         <ul>
-          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>172,588 B</strong> vs ES-DE <strong>84,304,106 B</strong> (488&times;) and Pegasus <strong>18,165,810 B</strong> (105&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,266&times;). Resident RAM: Nova <strong>93.1 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same library.</li>
-          <li><strong>Boot, return &amp; frame pacing:</strong> 122 ms median cold start (3 runs on latest 169 KB spring build), 24 ms warm return; 0 / 462 jank (p99 9 ms) at 60Hz and 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code>.</li>
-          <li><strong>Live OS layer, Settings, Play Log, Storage, Hotkeys &amp; ADB sync on hardware:</strong> All 5 WCAG AA skins, on-device <code>Settings</code> screen (12h/24h clock, 3-mode audio/haptics, ambient cover glow + OLED shelf underglow, gyro toggle, OLED curtain timeout, direct OLED brightness slider, Default Home picker), Home shelf switcher (<code>Up</code> / tap header between Continue, Favourites, Rotation, and Mood Shelves), local <code>Play Log</code> journal, spring shelf physics + edge rubber-band bounce, pentatonic scale-climbing <code>Synth.java</code>, Home <code>L1</code>/<code>R1</code> shelf-to-console jump, live play-session wrap receipt, console-list quick-filter (<code>Start</code>) &amp; sort (<code>Select</code>) + quick-jump alphabet HUD, explicit <code>5 min / 20 min / Evening</code> session tags &amp; 1-tap mood shelf presets, L2 3D flip + analog half-flip peek + right-stick &amp; touch 3D orbit + Polaroid timeline + play-time footer, R2 Command Palette, on-device <code>Storage</code> &amp; <code>Hotkeys</code> screens, <code>Mark beaten</code> &amp; <code>Park on Mac</code> Details actions, Mechanical Roulette + lock-in sparks, real NetherSX2 PS2 &amp; RetroArch SNES launches, and <code>nova_sync.py</code> verified with zero crashes.</li>
+          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>188,972 B</strong> (185 KB) vs ES-DE <strong>84,304,106 B</strong> (446&times;) and Pegasus <strong>18,165,810 B</strong> (96&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,156&times;). Resident RAM: Nova <strong>93.1 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same library (measured on the 169 KB build).</li>
+          <li><strong>Boot, return &amp; frame pacing:</strong> 122 ms median cold start (3 runs), 24 ms warm return; 0 / 462 jank (p99 9 ms) at 60Hz and 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code>.</li>
+          <li><strong>7 architectural skins, 6 OLED Desk Clocks &amp; tactile surfaces on hardware:</strong> All 7 WCAG AA skins (OLED Noir, Field 01, PS2 Midnight, Archival Paper, PVM Broadcast, Pocket DMG, Famicom Lacquer) with consistent focus language across Home, Lists, Details, Settings, Palette, and Play Log; all 6 pure-#000 OLED Desk Clocks (Split-Flap, Field 01 Dial, PVM Timecode with CRT digit scanlines, DMG Matrix, Archival Serif, Midnight Monolith) with per-minute pixel orbit and live Settings miniature preview; Mechanical Roulette 29-tick vernier drum rail; Play Log ranked <code>01..08</code> list + perforated <code>NOVA SESSION LEDGER</code>; 3D Box Back native-aspect Polaroid &amp; machined spec plaque; and real emulator launches verified with clean logcat.</li>
         </ul>
       </div>
       <div class="ledger-card">
         <h3><span class="dot-warn"></span> Host-Tested &amp; Open Human Gate</h3>
         <ul>
-          <li><strong>Build &amp; host suite:</strong> 251 pure-Java logic, WCAG AA (60 color pairs &gt;= 4.5:1), Prefs (12h/24h clock, audio modes, glow, curtain, OLED brightness, mood presets, alphabet HUD, system quick-filter/sort, session wrap receipt), History play-time &amp; Play Log aggregation, atomic <code>SessionTags</code>, ROM title cleanup, Xbox-HAT/analog L2 peek, auto-night skin, Polaroid timeline, Beaten/Parked, session pace, and Storage tests pass under <code>-Xlint:all -Werror</code>, plus 10 unit tests for <code>nova_sync.py</code>, <code>nova_bench.py</code>, <code>nova_hotkeys.py</code>, and <code>nova_tidy.py</code>. <code>AutoScan</code> empty-catalogue fallback is host-tested.</li>
-          <li><strong>Hands-on subjective gate:</strong> Real-thumb D-pad/stick feel, analog L2 detent tension, per-console haptic waveform intensity in the palm, gyro foil tilt sensitivity, and pocket sleep/wake endurance remain for your hands-on play session.</li>
+          <li><strong>Build &amp; host suite:</strong> 320 pure-Java logic, WCAG AA (all 7 skins across ground/slab/raised + all 12 pure-#000 OLED Desk Clock text tokens &gt;= 4.5:1), Prefs, late-night override, History play-time &amp; Play Log aggregation, atomic <code>SessionTags</code>, ROM title cleanup, Xbox-HAT/analog L2 peek, Polaroid timeline, Beaten/Parked, session pace, and Storage tests pass under <code>-Xlint:all -Werror</code>, plus 10 unit tests for <code>nova_sync.py</code>, <code>nova_bench.py</code>, <code>nova_hotkeys.py</code>, and <code>nova_tidy.py</code>.</li>
+          <li><strong>Hands-on subjective gate:</strong> Real-thumb D-pad/stick feel, analog L2 detent tension, per-console haptic waveform intensity in the palm, gyro foil tilt sensitivity, and choosing your favorite daily skin and Desk Clock face remain for your hands-on play session.</li>
         </ul>
       </div>
     </div>
@@ -2823,7 +3043,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
           <a class="btn-primary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk (169 KB)
+            Download nova.apk (185 KB)
           </a>
           <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
             Browse shell/ on GitHub
@@ -2850,43 +3070,66 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   const MEDIA = window.NOVA_MEDIA || {};
   const REDUCED_MOTION = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // All 5 skins verified >= 5.06:1 WCAG AA across ink, quiet, faint, ok, warn, star on both ground & slab
+  // All 7 architectural hardware skins verified >= 4.5:1 WCAG AA across ground, slab, and raised surfaces
   const THEMES = [
     {
-      id: "obsidian", name: "Obsidian", tagline: "Dark gallery glass",
-      swatch: "linear-gradient(135deg,#0A0B0D 50%,#6BCB8B 50%)",
-      ground: "#0A0B0D", ink: "#F0F1F2", quiet: "#A8ACB2", faint: "#8E939C",
-      slab: "#17191C", raised: "#23262B", border: "rgba(255,255,255,0.12)", borderStrong: "rgba(255,255,255,0.24)",
-      focus: "#F4F5F6", ok: "#6BCB8B", warn: "#E5AC5D", star: "#F0C66B", scrim: "rgba(6,7,9,0.78)", light: false
-    },
-    {
-      id: "paper", name: "Analogue Paper", tagline: "Warm archival daylight",
-      swatch: "linear-gradient(135deg,#F2EFE9 50%,#161719 50%)",
-      ground: "#F2EFE9", ink: "#161719", quiet: "#4A4D53", faint: "#575B62",
-      slab: "#E6E2D9", raised: "#DAD5CA", border: "rgba(0,0,0,0.15)", borderStrong: "rgba(0,0,0,0.30)",
-      focus: "#161719", ok: "#196B3B", warn: "#8F4C08", star: "#7A4C05", scrim: "rgba(242,239,233,0.88)", light: true
-    },
-    {
-      id: "dmg", name: "DMG Olive", tagline: "Dot-matrix LCD night",
-      swatch: "linear-gradient(135deg,#141A12 50%,#9EB084 50%)",
-      ground: "#141A12", ink: "#D9E3BE", quiet: "#9EB084", faint: "#8DA175",
-      slab: "#1E271B", raised: "#2A3626", border: "rgba(217,227,190,0.18)", borderStrong: "rgba(217,227,190,0.34)",
-      focus: "#E3EDC8", ok: "#8CD47E", warn: "#D9B266", star: "#E6CA6E", scrim: "rgba(12,17,10,0.84)", light: false
-    },
-    {
-      id: "famicom", name: "Famicom Cream", tagline: "Warm ivory & burgundy",
-      swatch: "linear-gradient(135deg,#F4EDE0 50%,#7D1E2E 50%)",
-      ground: "#F4EDE0", ink: "#23191B", quiet: "#554246", faint: "#5F4C50",
-      slab: "#E8DEC9", raised: "#DCD0B8", border: "rgba(35,25,27,0.16)", borderStrong: "rgba(125,30,46,0.36)",
-      focus: "#7D1E2E", ok: "#1B663A", warn: "#8A430D", star: "#7A4E09", scrim: "rgba(244,237,224,0.88)", light: true
-    },
-    {
-      id: "stealth", name: "OLED Stealth", tagline: "Pure #000 ground",
+      id: "noir", name: "OLED Noir", tagline: "True black razor glass",
       swatch: "linear-gradient(135deg,#000000 50%,#FFFFFF 50%)",
-      ground: "#000000", ink: "#EAECEF", quiet: "#9DA2AA", faint: "#888D96",
-      slab: "#0E1012", raised: "#1A1D21", border: "rgba(255,255,255,0.12)", borderStrong: "rgba(255,255,255,0.24)",
-      focus: "#FFFFFF", ok: "#5EC281", warn: "#E0A454", star: "#EAC066", scrim: "rgba(0,0,0,0.86)", light: false
+      ground: "#000000", ink: "#F2F3F5", quiet: "#9EA4AD", faint: "#888F99",
+      slab: "#0E1013", raised: "#1A1E24", border: "rgba(255,255,255,0.12)", borderStrong: "rgba(255,255,255,0.22)",
+      focus: "#FFFFFF", ok: "#63CB88", warn: "#E6AC5A", star: "#F0C66B", scrim: "rgba(0,0,0,0.84)", light: false
+    },
+    {
+      id: "rams", name: "Field 01", tagline: "Alabaster, orange brackets, mono",
+      swatch: "linear-gradient(135deg,#ECE8E0 50%,#D63C14 50%)",
+      ground: "#ECE8E0", ink: "#171715", quiet: "#474641", faint: "#53524C",
+      slab: "#E1DCD2", raised: "#D5CFC3", border: "rgba(23,23,21,0.15)", borderStrong: "rgba(23,23,21,0.30)",
+      focus: "#D63C14", ok: "#176638", warn: "#833F03", star: "#7B4D05", scrim: "rgba(236,232,224,0.90)", light: true
+    },
+    {
+      id: "midnight", name: "PS2 Midnight", tagline: "Cobalt studio bevel and ice glass",
+      swatch: "linear-gradient(135deg,#060B17 50%,#7CC8FF 50%)",
+      ground: "#060B17", ink: "#EBF2FF", quiet: "#96ACD1", faint: "#869DC4",
+      slab: "#0E172B", raised: "#192846", border: "rgba(154,200,255,0.17)", borderStrong: "rgba(138,208,255,0.35)",
+      focus: "#7CC8FF", ok: "#66D49B", warn: "#F0B25E", star: "#F4CE6A", scrim: "rgba(6,11,23,0.86)", light: false
+    },
+    {
+      id: "paper", name: "Archival Paper", tagline: "Cotton rag, double print mat, serif",
+      swatch: "linear-gradient(135deg,#F4F0E8 50%,#181715 50%)",
+      ground: "#F4F0E8", ink: "#181715", quiet: "#4B4944", faint: "#57544E",
+      slab: "#E9E4D9", raised: "#DDD7C9", border: "rgba(24,23,21,0.14)", borderStrong: "rgba(24,23,21,0.28)",
+      focus: "#181715", ok: "#186A3B", warn: "#8E4A08", star: "#7A4D05", scrim: "rgba(244,240,232,0.90)", light: true
+    },
+    {
+      id: "pvm", name: "PVM Broadcast", tagline: "Trinitron grille, red tally",
+      swatch: "linear-gradient(135deg,#0A0C0F 50%,#E89B2D 50%)",
+      ground: "#0A0C0F", ink: "#EEEBE2", quiet: "#A0A6AE", faint: "#8C929B",
+      slab: "#14171D", raised: "#1F242C", border: "rgba(238,235,226,0.14)", borderStrong: "rgba(232,155,45,0.32)",
+      focus: "#E89B2D", ok: "#65CE8C", warn: "#EBAC4E", star: "#F2C964", scrim: "rgba(10,12,15,0.86)", light: false
+    },
+    {
+      id: "dmg", name: "Pocket DMG", tagline: "Transflective dot-matrix LCD",
+      swatch: "linear-gradient(135deg,#C8D1A3 50%,#131C10 50%)",
+      ground: "#C8D1A3", ink: "#131C10", quiet: "#283621", faint: "#2E3D26",
+      slab: "#B9C491", raised: "#AAB681", border: "rgba(19,28,16,0.20)", borderStrong: "rgba(19,28,16,0.40)",
+      focus: "#131C10", ok: "#14421C", warn: "#5B2F04", star: "#4D3304", scrim: "rgba(200,209,163,0.92)", light: true
+    },
+    {
+      id: "famicom", name: "Famicom Lacquer", tagline: "Satin ivory, burgundy enamel, brass",
+      swatch: "linear-gradient(135deg,#F4EDE0 50%,#7F1A2B 50%)",
+      ground: "#F4EDE0", ink: "#231618", quiet: "#533D41", faint: "#5D464A",
+      slab: "#EAE0CD", raised: "#DFD2BA", border: "rgba(127,26,43,0.16)", borderStrong: "rgba(127,26,43,0.36)",
+      focus: "#7F1A2B", ok: "#196439", warn: "#8A420C", star: "#784D08", scrim: "rgba(244,237,224,0.90)", light: true
     }
+  ];
+
+  const CLOCK_FACES = [
+    { id: "flap", name: "Split-Flap", tagline: "Mechanical hinged split-flap cards on #000" },
+    { id: "braun", name: "Field 01 Dial", tagline: "60-tick dial with International Orange baton" },
+    { id: "pvm", name: "PVM Timecode", tagline: "Broadcast clock, CRT scanlines, crimson STBY" },
+    { id: "dmg", name: "DMG Matrix", tagline: "5x7 dot-matrix digits & red BATT LED" },
+    { id: "serif", name: "Archival Serif", tagline: "Quiet museum serif numerals and colophon" },
+    { id: "monolith", name: "Midnight Monolith", tagline: "Ice-cyan clock over cobalt monoliths" }
   ];
 
   // Crisp 24x24 geometric console marks (PS2 upgraded for full legibility at 14px)
@@ -3562,32 +3805,43 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       });
       skinBarEl.appendChild(btn);
 
-      // 5-Skin gallery card with real miniature Nova screen + real box art
+      // 7 Architectural Hardware Skin miniature preview cards
       const card = document.createElement("button");
       card.type = "button";
       card.className = "skin-card" + (i === skinIdx ? " active" : "");
       card.setAttribute("aria-pressed", String(i === skinIdx));
       const previewBg = t.id === "dmg"
-        ? `repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 4px), ${t.ground}`
-        : t.ground;
-      const topRule = t.id === "famicom" ? `box-shadow: inset 0 3px 0 #7D1E2E, inset 0 4.5px 0 #C8A252;` : "";
-      const extraCovers = i === THEMES.length - 1
-        ? `<div class="skin-mini-cover skin-mini-extra" data-r="tall" style="width:26px;opacity:0.55;border:1px solid ${t.border};"><img src="${c3}" alt="" aria-hidden="true"></div>
-           <div class="skin-mini-cover skin-mini-extra" data-r="tall" style="width:26px;opacity:0.48;border:1px solid ${t.border};"><img src="${c4}" alt="" aria-hidden="true"></div>`
-        : "";
+        ? `repeating-linear-gradient(0deg, rgba(19,28,16,0.16) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(19,28,16,0.16) 0 1px, transparent 1px 4px), ${t.ground}`
+        : t.id === "pvm"
+          ? `repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0 1px, transparent 1px 3px), ${t.ground}`
+          : t.id === "midnight"
+            ? `linear-gradient(142deg, rgba(124,200,255,0.16) 0%, transparent 48%), ${t.ground}`
+            : t.ground;
+      const topRule = t.id === "famicom"
+        ? `box-shadow: inset 0 3px 0 #7F1A2B, inset 0 4.5px 0 #A8781E;`
+        : t.id === "midnight"
+          ? `box-shadow: inset 0 1.5px 0 rgba(124,200,255,0.75);`
+          : "";
+      const covR = t.id === "dmg" ? "1px" : (t.id === "pvm" || t.id === "rams" ? "2px" : "4px");
+      const titleFont = t.id === "paper" ? `font-family:Georgia,serif;` : (t.id === "rams" || t.id === "pvm" || t.id === "dmg") ? `font-family:var(--font-mono);font-size:10.5px;` : "";
+      const statusDot = t.id === "pvm" ? "#E8322A" : t.id === "rams" ? "#D63C14" : t.ok;
+      const focusOutline = t.id === "paper"
+        ? `border:1.5px solid #181715;box-shadow:0 0 0 2px #F4F0E8, 0 0 0 3px rgba(24,23,21,0.45);`
+        : t.id === "famicom"
+          ? `border:1.5px solid #7F1A2B;box-shadow:0 0 0 2.5px #A8781E;`
+          : `border:1.5px solid ${t.focus};`;
       card.innerHTML = `
         <div class="skin-card-preview" style="background:${previewBg};border:1px solid ${t.borderStrong};${topRule}">
           <div class="skin-mini-top">
-            <span style="color:${t.id === 'famicom' ? '#7D1E2E' : t.ink};">Nova</span>
-            <span style="width:7px;height:7px;border-radius:50%;background:${t.ok};"></span>
+            <span style="color:${t.id === 'famicom' ? '#7F1A2B' : t.ink};${titleFont}">Nova</span>
+            <span style="width:7px;height:7px;border-radius:50%;background:${statusDot};"></span>
           </div>
           <div class="skin-mini-shelf">
-            <div class="skin-mini-cover" data-r="wide" style="width:51px;border:1.5px solid ${t.focus};"><img src="${c0}" alt="" aria-hidden="true"></div>
-            <div class="skin-mini-cover" data-r="wide" style="width:51px;opacity:0.65;border:1px solid ${t.border};"><img src="${c1}" alt="" aria-hidden="true"></div>
-            <div class="skin-mini-cover" data-r="sq" style="width:36px;opacity:0.55;border:1px solid ${t.border};"><img src="${c2}" alt="" aria-hidden="true"></div>
-            ${extraCovers}
+            <div class="skin-mini-cover" data-r="wide" style="width:46px;border-radius:${covR};${focusOutline}"><img src="${c0}" alt="" aria-hidden="true"></div>
+            <div class="skin-mini-cover" data-r="wide" style="width:44px;border-radius:${covR};opacity:0.68;border:1px solid ${t.border};"><img src="${c1}" alt="" aria-hidden="true"></div>
+            <div class="skin-mini-cover" data-r="sq" style="width:32px;border-radius:${covR};opacity:0.56;border:1px solid ${t.border};"><img src="${c2}" alt="" aria-hidden="true"></div>
           </div>
-          <div class="skin-mini-bar" style="background:${t.star};opacity:0.85;"></div>
+          <div class="skin-mini-bar" style="background:${t.focus};opacity:0.85;"></div>
         </div>
         <div>
           <div class="skin-card-name">${t.name}</div>
@@ -3595,6 +3849,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         </div>
       `;
       card.addEventListener("click", () => {
+        if (deskClockOpen) closeDeskClock(false);
         applyTheme(i, true);
         animateHwControl("skin");
         liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" });
@@ -3602,6 +3857,201 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       skinsShowcaseEl.appendChild(card);
     });
   }
+
+  // Interactive Pure-#000 OLED Desk Clock Overlay + 6-Card Gallery
+  const deskClockView = document.getElementById("deskClockView");
+  const deskClockStage = document.getElementById("deskClockStage");
+  const dcFaceLabel = document.getElementById("dcFaceLabel");
+  const clocksShowcaseEl = document.getElementById("clocksShowcase");
+  let deskClockOpen = false;
+  let deskClockIdx = 0;
+  let deskClockTimer = null;
+
+  function deskClockMarkup(faceId, mini) {
+    const d = new Date();
+    const h24 = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+    const hDisp = clock24h ? h24 : (h24 % 12 || 12);
+    const hh = clock24h ? String(hDisp).padStart(2, "0") : String(hDisp);
+    const hhCell = clock24h ? String(hDisp).padStart(2, "0") : String(hDisp).padStart(2, " ");
+    const mm = String(m).padStart(2, "0");
+    const ss = String(s).padStart(2, "0");
+    const ampm = clock24h ? "" : (h24 < 12 ? "AM" : "PM");
+    const dayStr = d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
+    const g = GAMES[index] || GAMES[0];
+    const gameTxt = `${g.title} · ${g.sysShort}`.toUpperCase();
+    if (faceId === "braun") {
+      const deg = (s * 6).toFixed(1);
+      if (mini) {
+        return `<div style="width:66px;height:66px;border-radius:50%;border:1px dashed rgba(230,226,218,0.45);display:flex;align-items:center;justify-content:center;position:relative;">
+          <span style="position:absolute;top:-1px;left:50%;width:2px;height:8px;background:#E8471E;transform-origin:50% 34px;transform:translateX(-50%) rotate(${deg}deg);"></span>
+          <span style="font-family:var(--font-mono);font-size:15px;font-weight:700;color:#F0ECE4;">${hh}:${mm}</span>
+        </div>`;
+      }
+      return `<div class="dc-braun-ring">
+        <span class="dc-braun-baton" style="transform:translateX(-50%) rotate(${deg}deg);"></span>
+        <div style="font-family:var(--font-mono);font-size:38px;font-weight:800;color:#F0ECE4;line-height:1;">${hh}:${mm}</div>
+        <div style="font-family:var(--font-mono);font-size:9px;color:#B8B3A8;margin-top:6px;">${dayStr}${ampm ? " · " + ampm : ""}</div>
+      </div>
+      <div style="margin-top:18px;padding:4px 10px;border:1px solid #E8471E;font-family:var(--font-mono);font-size:9px;color:#E6E2DA;letter-spacing:0.04em;">LAST · ${gameTxt}</div>`;
+    }
+    if (faceId === "pvm") {
+      if (mini) {
+        return `<div style="width:88%;height:78%;border:1px solid rgba(232,155,45,0.58);padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);">
+          <div style="display:flex;justify-content:space-between;font-size:6.5px;color:#F3B24D;"><span>PVM-20M4U</span><span style="color:#FF6B5E;">● STBY</span></div>
+          <div style="text-align:center;font-size:15px;font-weight:800;color:#F3B24D;">${String(hDisp).padStart(2, "0")}:${mm}:${ss}</div>
+          <div style="text-align:center;font-size:6.5px;color:#D49334;">NTSC 4:3 · ${clock24h ? "24H" : ampm}</div>
+        </div>`;
+      }
+      return `<div class="dc-pvm-frame">
+        <div class="dc-pvm-top"><span>PVM-20M4U · ${dayStr}</span><span class="dc-pvm-stby">STBY</span></div>
+        <div style="text-align:center;">
+          <div class="dc-pvm-time">${String(hDisp).padStart(2, "0")}:${mm}:${ss}</div>
+          <div style="font-size:10px;color:#D49334;margin-top:4px;">NTSC 4:3 · ${clock24h ? "24H" : ampm}</div>
+        </div>
+        <div style="width:100%;font-size:9px;color:#EEEBE2;">LAST · ${gameTxt}</div>
+      </div>`;
+    }
+    if (faceId === "dmg") {
+      if (mini) {
+        return `<div style="width:88%;height:78%;border:1px solid rgba(125,147,82,0.6);padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);color:#AEC57A;">
+          <div style="font-size:6.5px;display:flex;align-items:center;gap:3px;"><span style="width:4px;height:4px;border-radius:50%;background:#E04434;"></span>BATT</div>
+          <div style="text-align:center;font-size:17px;font-weight:800;letter-spacing:0.12em;">${hh}:${mm}</div>
+          <div style="text-align:center;font-size:6.5px;">${dayStr}</div>
+        </div>`;
+      }
+      return `<div class="dc-dmg-frame">
+        <div style="width:100%;font-size:9px;display:flex;align-items:center;gap:5px;"><span style="width:6px;height:6px;border-radius:50%;background:#E04434;"></span>BATT</div>
+        <div style="text-align:center;">
+          <div style="font-size:44px;font-weight:800;letter-spacing:0.10em;color:#AEC57A;text-shadow:0 0 1px rgba(174,197,122,0.4);">${hh}:${mm}</div>
+          <div style="font-size:10px;margin-top:4px;">${ampm ? ampm + " · " : ""}${dayStr}</div>
+        </div>
+        <div style="font-size:9px;color:#B5CC82;">CART: ${gameTxt}</div>
+      </div>`;
+    }
+    if (faceId === "serif") {
+      if (mini) {
+        return `<div style="text-align:center;">
+          <div style="font-family:Georgia,serif;font-size:24px;font-weight:700;color:#F4F0E8;line-height:1;">${hh}:${mm}<span style="font-size:9px;color:#C2BDB2;margin-left:3px;">${ampm}</span></div>
+          <div style="width:52px;height:1px;background:rgba(156,151,141,0.55);margin:6px auto 4px;"></div>
+          <div style="font-size:6.5px;letter-spacing:0.12em;color:#D0CBC0;">${dayStr}</div>
+        </div>`;
+      }
+      return `<div style="text-align:center;">
+        <div style="font-family:Georgia,serif;font-size:62px;font-weight:700;color:#F4F0E8;line-height:1;">${hh}:${mm}<span style="font-size:16px;color:#C2BDB2;margin-left:8px;">${ampm}</span></div>
+        <div style="width:180px;height:1px;background:rgba(156,151,141,0.55);margin:14px auto 12px;"></div>
+        <div style="font-size:9.5px;letter-spacing:0.14em;color:#D0CBC0;">${dayStr}</div>
+        <div style="font-family:Georgia,serif;font-size:12px;color:#E8E4DC;margin-top:12px;">${g.title} · ${g.sysShort}</div>
+      </div>`;
+    }
+    if (faceId === "monolith") {
+      const bars = [34, 54, 76, 48, 92, 64, 84, 46, 32];
+      if (mini) {
+        return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+          <div style="font-size:18px;font-weight:800;color:#EAF4FF;line-height:1;">${hh}:${mm}</div>
+          <div style="display:flex;align-items:flex-end;gap:3px;height:24px;">
+            ${bars.map(h => `<span style="width:5px;height:${Math.round(h * 0.24)}px;background:linear-gradient(180deg,rgba(124,200,255,0.8),rgba(26,66,138,0.18));border-top:1px solid #7CC8FF;"></span>`).join("")}
+          </div>
+        </div>`;
+      }
+      return `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="font-size:52px;font-weight:800;color:#EAF4FF;line-height:1;">${hh}:${mm}</div>
+        <div style="font-size:10px;color:#8FD0FF;margin-top:6px;">${ampm ? ampm + " · " : ""}${dayStr}</div>
+        <div class="dc-mono-towers">${bars.map(h => `<span class="dc-mono-col" style="height:${Math.round(h * 0.72)}px;"></span>`).join("")}</div>
+        <div style="font-size:10px;color:#DCEBFF;margin-top:12px;">${g.title} · ${g.sysShort}</div>
+      </div>`;
+    }
+    // Default: Split-Flap
+    const cArr = (hhCell + mm).split("");
+    if (mini) {
+      return `<div style="display:flex;align-items:center;gap:2.5px;">
+        ${cArr.slice(0, 2).map(ch => `<span style="width:16px;height:24px;border-radius:3px;background:linear-gradient(180deg,#17191E 0 49%,#000 49% 51%,#101216 51%);border:1px solid #343842;color:#F2F3F5;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${ch === " " ? "" : ch}</span>`).join("")}
+        <span style="color:#DFE3EA;font-weight:800;font-size:11px;">:</span>
+        ${cArr.slice(2, 4).map(ch => `<span style="width:16px;height:24px;border-radius:3px;background:linear-gradient(180deg,#17191E 0 49%,#000 49% 51%,#101216 51%);border:1px solid #343842;color:#F2F3F5;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${ch}</span>`).join("")}
+      </div>`;
+    }
+    return `<div class="dc-flap-row">
+      <div class="dc-flap-card">${cArr[0] === " " ? "" : cArr[0]}</div>
+      <div class="dc-flap-card">${cArr[1]}</div>
+      <div class="dc-flap-colon">:</div>
+      <div class="dc-flap-card">${cArr[2]}</div>
+      <div class="dc-flap-card">${cArr[3]}</div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:9.5px;color:#B5BAC4;margin-top:14px;">${ampm ? ampm + " · " : ""}${dayStr}</div>
+    <div style="margin-top:12px;padding:5px 12px;border-radius:5px;background:#121418;border:1px solid #3A3F4A;font-family:var(--font-mono);font-size:9px;color:#EBECEF;">GATE · ${gameTxt}</div>`;
+  }
+
+  function renderDeskClock() {
+    if (!deskClockStage || !dcFaceLabel) return;
+    const f = CLOCK_FACES[deskClockIdx];
+    deskClockStage.innerHTML = deskClockMarkup(f.id, false);
+    dcFaceLabel.textContent = f.name;
+    if (clocksShowcaseEl) {
+      clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
+        c.classList.toggle("active", deskClockOpen && i === deskClockIdx);
+        c.setAttribute("aria-pressed", String(deskClockOpen && i === deskClockIdx));
+      });
+    }
+  }
+
+  function openDeskClock(faceIdx) {
+    if (typeof faceIdx === "number") deskClockIdx = (faceIdx + CLOCK_FACES.length) % CLOCK_FACES.length;
+    closeModals(false, false);
+    if (sysOpen) closeSystemView(false);
+    deskClockOpen = true;
+    deskClockView.classList.add("open");
+    deskClockView.setAttribute("aria-hidden", "false");
+    renderDeskClock();
+    if (deskClockTimer) clearInterval(deskClockTimer);
+    deskClockTimer = setInterval(renderDeskClock, 1000);
+    Synth.confirm();
+  }
+
+  function closeDeskClock(playSound = true) {
+    if (!deskClockOpen) return;
+    deskClockOpen = false;
+    deskClockView.classList.remove("open");
+    deskClockView.setAttribute("aria-hidden", "true");
+    if (deskClockTimer) { clearInterval(deskClockTimer); deskClockTimer = null; }
+    if (clocksShowcaseEl) {
+      clocksShowcaseEl.querySelectorAll(".clock-card").forEach(c => {
+        c.classList.remove("active");
+        c.setAttribute("aria-pressed", "false");
+      });
+    }
+    if (playSound) Synth.tick();
+  }
+
+  function stepDeskClock(dir) {
+    deskClockIdx = (deskClockIdx + dir + CLOCK_FACES.length) % CLOCK_FACES.length;
+    renderDeskClock();
+    Synth.tick();
+  }
+
+  function buildClockGallery() {
+    if (!clocksShowcaseEl) return;
+    clocksShowcaseEl.innerHTML = "";
+    CLOCK_FACES.forEach((f, i) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "clock-card";
+      card.setAttribute("aria-pressed", "false");
+      card.innerHTML = `
+        <div class="clock-card-stage">${deskClockMarkup(f.id, true)}</div>
+        <div>
+          <div class="skin-card-name">${f.name}</div>
+          <div class="skin-card-sub">${f.tagline}</div>
+        </div>
+      `;
+      card.addEventListener("click", () => {
+        openDeskClock(i);
+        liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" });
+      });
+      clocksShowcaseEl.appendChild(card);
+    });
+  }
+  document.getElementById("dcPrevBtn").addEventListener("click", () => stepDeskClock(-1));
+  document.getElementById("dcNextBtn").addEventListener("click", () => stepDeskClock(1));
+  document.getElementById("dcExitBtn").addEventListener("click", () => closeDeskClock(true));
 
   function applyTheme(i, playSound) {
     skinIdx = (i + THEMES.length) % THEMES.length;
@@ -3646,11 +4096,11 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     const gm = glowMult();
     document.documentElement.style.setProperty("--aura-rgb", g.aura);
     document.documentElement.style.setProperty("--glow-mult", String(gm));
-    if (gm <= 0) {
+    if (gm <= 0 || t.light) {
       ambientWash.style.background = "none";
       return;
     }
-    const base = t.id === "stealth" ? 0.14 : (t.light ? 0.14 : 0.24);
+    const base = t.id === "noir" ? 0.16 : 0.22;
     const alpha = (base * gm).toFixed(3);
     ambientWash.style.background = `radial-gradient(460px 260px at 32% 44%, rgba(${g.aura}, ${alpha}), transparent 72%)`;
   }
@@ -3845,6 +4295,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     const soundLabel = Synth.isEnabled() ? "Sound: On → Mute" : "Sound: Muted → On";
     const rows = [
       { label: `Skin → ${nextTheme.name}`, hint: "T", fn: () => { applyTheme(skinIdx + 1, true); closeModals(false); } },
+      { label: "OLED Desk Clock (6 faces)", hint: "C", fn: () => { openDeskClock(); } },
       { label: `Clock format: ${clock24h ? "24-hour" : "12-hour"}`, hint: clock24h ? "Switch to 12h" : "Switch to 24h", fn: () => { clock24h = !clock24h; updateClock(); Synth.confirm(); openPalette(true); } },
       { label: `Ambient cover glow: ${glowLabel()}`, hint: "Vivid / Subtle / Off", fn: () => { glowLevel = (glowLevel + 1) % 3; updateWash(); Synth.confirm(); openPalette(true); } },
       { label: flipped ? "Flip box back to cover" : "Flip focused box in 3D", hint: "L2", fn: () => { closeModals(false); toggleFlip(); } },
@@ -4018,6 +4469,13 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     }
     if (launchOpen && act === "play") {
       closeModals(true);
+      return;
+    }
+
+    if (deskClockOpen) {
+      if (act === "prev") { stepDeskClock(-1); return; }
+      if (act === "next") { stepDeskClock(1); return; }
+      if (act === "closeModals" || act === "play" || act === "palette") { closeDeskClock(true); return; }
       return;
     }
 
@@ -4259,6 +4717,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     else if (k === "p") { e.preventDefault(); dispatchAction("palette", null, { instant: true }); }
     else if (k === "r") { e.preventDefault(); dispatchAction("roulette"); }
     else if (k === "t") { e.preventDefault(); dispatchAction("skin"); }
+    else if (k === "c") { e.preventDefault(); if (deskClockOpen) closeDeskClock(true); else openDeskClock(); }
     else if (k === "m") { e.preventDefault(); toggleAudio(); }
     else if (k === "enter") { e.preventDefault(); dispatchAction("play"); }
     else if (k === "escape") { dispatchAction("closeModals"); }
@@ -4337,6 +4796,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   buildShelf();
   buildLibrary();
   buildSkinControls();
+  buildClockGallery();
   applyTheme(0, false);
   selectGame(0, false);
   fitScreenScale();
