@@ -51,8 +51,10 @@ import java.util.concurrent.Executors;
 public final class NovaView extends View {
     public interface Host {
         void play(Catalogue.Game g);
+        void playWithState(Catalogue.Game g, int stateSlot, boolean autoState);
         void openPackage(String pkg);
         Launcher.Readiness readiness(Catalogue.Game g);
+        void recheckReadiness(Catalogue.Game g);
         Shelves shelves();
         Notebook notebook(String edition);
         SaveCopies saveCopies();
@@ -68,10 +70,13 @@ public final class NovaView extends View {
         Parked parked();
         Beaten beaten();
         SessionTags sessionTags();
+        Overrides overrides();
+        List<AutoScan.RouteOption> routesForSystem(String sysId);
         boolean isAppInstalled(String pkg);
         File manualsDir();
         List<File> stateDirs();
         List<File> screenshotDirs();
+        File posterDir();
         StorageAudit.Report scanStorage();
     }
 
@@ -157,6 +162,9 @@ public final class NovaView extends View {
     private static final class BackInfo {
         final List<Bitmap> frames = new ArrayList<>();
         final List<String> frameSources = new ArrayList<>();
+        final List<Boolean> frameIsState = new ArrayList<>();
+        final List<Boolean> frameAutoState = new ArrayList<>();
+        final List<Integer> frameSlots = new ArrayList<>();
         String manual;
     }
 
@@ -536,11 +544,21 @@ public final class NovaView extends View {
         invalidate();
     }
 
+    private int hwHz, hwTempTenths, hwChargeWatts;
+
     public void setBattery(int percent, boolean charging) {
         if (percent == battery && charging == this.charging) return;
         this.battery = percent;
         this.charging = charging;
         invalidate();
+    }
+
+    public void setHardwareTelemetry(int hz, int tempTenthsC, int chargeWatts) {
+        if (hz == hwHz && tempTenthsC == hwTempTenths && chargeWatts == hwChargeWatts) return;
+        hwHz = hz;
+        hwTempTenths = tempTenthsC;
+        hwChargeWatts = chargeWatts;
+        if (!isCurtainActive() || charging) invalidate();
     }
 
     public void returned(String edition) {
@@ -823,6 +841,24 @@ public final class NovaView extends View {
         }
         s.followFocus = true;
         if (s.focus >= 0 && s.focus < nodes.size() && nodes.get(s.focus).select != null) {
+            // 3D Box Back Time Machine: pressing A while flipped on a RetroArch save-state Polaroid resumes that slot.
+            if (flipTarget > 0.5f && flipAnim > 0.7f && (s.kind == Kind.HOME || s.kind == Kind.DETAILS)) {
+                Catalogue.Game fg = s.kind == Kind.DETAILS ? s.game : nodes.get(s.focus).game;
+                if (fg != null && fg.editionId().equals(flipKey)) {
+                    BackInfo bi = backCache.get(fg.noteKey());
+                    if (bi != null && !bi.frames.isEmpty()) {
+                        int fi = Math.max(0, Math.min(backFrameIdx, bi.frames.size() - 1));
+                        if (fi < bi.frameIsState.size() && bi.frameIsState.get(fi)) {
+                            Catalogue.Game play = library != null ? library.playableDisc(fg, host) : fg;
+                            if (play != null) {
+                                confirmSound();
+                                host.playWithState(play, bi.frameSlots.get(fi), bi.frameAutoState.get(fi));
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
             confirmSound();
             nodes.get(s.focus).select.run();
         }
@@ -855,6 +891,18 @@ public final class NovaView extends View {
         if (s.kind == Kind.STORAGE) {
             loadStorage(true);
             say("Rescanning storage");
+            return;
+        }
+        if (s.kind == Kind.APPS) {
+            List<Catalogue.Game> apps = installedApps();
+            if (s.focus >= 0 && s.focus < apps.size()) {
+                Catalogue.Game app = apps.get(s.focus);
+                boolean wasPinned = host.shelves().isPinned(app.editionId());
+                if (keep(() -> host.shelves().togglePin(app.editionId(), app.displayTitle()))) {
+                    confirmSound();
+                    say(wasPinned ? "Unpinned from Home" : "Pinned " + app.displayTitle() + " to Home");
+                }
+            }
             return;
         }
         Catalogue.Game g = s.kind == Kind.DETAILS || s.kind == Kind.PICKER ? s.game
@@ -2072,6 +2120,9 @@ public final class NovaView extends View {
                 if (bmp != null) {
                     info.frames.add(bmp);
                     info.frameSources.add(found.source);
+                    info.frameIsState.add(found.isState);
+                    info.frameAutoState.add(found.isAutoState);
+                    info.frameSlots.add(found.stateSlot);
                 }
             }
             info.manual = LastFrame.readManual(manuals, key, romPath, title);
@@ -2097,32 +2148,118 @@ public final class NovaView extends View {
             bandFill = cRaised();
             bandInk = cInk();
         } else {
-            bandFill = SYSTEM_TINTS[Math.abs(g.systemId().hashCode()) % SYSTEM_TINTS.length];
+            bandFill = SYSTEM_TINTS[(g.systemId().hashCode() & 0x7FFFFFFF) % SYSTEM_TINTS.length];
             bandInk = 0xFFF0F1F2;
         }
+        String mediaKind = g.isApp() ? "APP" : Prefs.archivePrefix(g.systemId());
+        String sysLabel = g.isApp() ? "ANDROID" : (library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId().toUpperCase(Locale.ROOT));
+
+        // Base physical casing body
         p.setColor(cSlab());
         p.setAlpha(alpha);
         c.drawRoundRect(box, radius, radius, p);
-        float bandH = Math.min(54, box.height() * 0.18f);
-        p.setColor(bandFill);
-        p.setAlpha(alpha);
-        c.save();
-        c.clipRect(box.left, box.top, box.right, box.top + bandH);
-        c.drawRoundRect(box, radius, radius, p);
-        c.restore();
+
+        if ("DISC".equals(mediaKind)) {
+            // Optical jewel-case / DVD spine layout: left vertical console spine + subtle disc hub watermark.
+            float spineW = Math.max(24f, Math.min(34f, box.width() * 0.13f));
+            p.setColor(bandFill);
+            p.setAlpha(alpha);
+            c.save();
+            c.clipRect(box.left, box.top, box.left + spineW, box.bottom);
+            c.drawRoundRect(box, radius, radius, p);
+            c.restore();
+            // Spine seam divider
+            p.setColor(cBorderStrong());
+            p.setAlpha(alpha);
+            c.drawRect(box.left + spineW, box.top + 4f, box.left + spineW + 1.2f, box.bottom - 4f, p);
+            // Subtle concentric optical disc watermark in lower-right quadrant
+            float discR = Math.min(box.width(), box.height()) * 0.24f;
+            float dcx = box.right - discR * 0.65f, dcy = box.bottom - discR * 0.65f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.4f);
+            p.setColor(cBorderStrong());
+            p.setAlpha(Math.round(alpha * 0.55f));
+            c.save();
+            clip.reset();
+            clip.addRoundRect(box, radius, radius, Path.Direction.CW);
+            c.clipPath(clip);
+            c.drawCircle(dcx, dcy, discR, p);
+            c.drawCircle(dcx, dcy, discR * 0.34f, p);
+            c.drawCircle(dcx, dcy, discR * 0.14f, p);
+            c.restore();
+            p.setStyle(Paint.Style.FILL);
+            // System badge + crisp edition title to the right of the spine
+            float tx = box.left + spineW + 14f;
+            float tw = box.right - tx - 14f;
+            p.setAlpha(alpha);
+            metaText(c, sysLabel, tx, box.top + 30f, 13.5f, cQuiet(), true, tw);
+            p.setColor(cBorder());
+            p.setAlpha(alpha);
+            c.drawRect(tx, box.top + 40f, box.right - 14f, box.top + 41.2f, p);
+            float size = Math.max(19f, Math.min(29f, tw / 7.5f));
+            p.setTypeface(theme.serifTitles ? serifBold : heavy);
+            p.setAlpha(alpha);
+            drawWrapped(c, g.setTitle(), tx, box.top + 48f + size, size, cInk(), tw, 5);
+            String rel = g.get("release");
+            String yr = (rel != null && rel.length() >= 4) ? rel.substring(0, 4) : "";
+            metaText(c, yr.isEmpty() ? "OPTICAL DISC" : ("DISC · " + yr), tx, box.bottom - 14f, 11.5f, cFaint(), true, tw);
+        } else {
+            // Tactile physical cartridge / app card: molded grip ribs + recessed sticker label plaque.
+            float bandH = Math.min(52f, box.height() * 0.17f);
+            p.setColor(bandFill);
+            p.setAlpha(alpha);
+            c.save();
+            c.clipRect(box.left, box.top, box.right, box.top + bandH);
+            c.drawRoundRect(box, radius, radius, p);
+            c.restore();
+            if ("CART".equals(mediaKind)) {
+                // Molded cartridge top grip ribs (classic SNES / GB / N64 industrial detail)
+                p.setColor(bandInk);
+                p.setAlpha(Math.round(alpha * 0.22f));
+                for (int ri = 0; ri < 3; ri++) {
+                    float ry = box.top + 7f + ri * 4.2f;
+                    c.drawRect(box.right - 46f, ry, box.right - 14f, ry + 1.5f, p);
+                }
+            }
+            if ("famicom".equals(theme.id)) {
+                p.setColor(0xBB7F1A2B);
+                p.setAlpha(alpha);
+                c.drawRect(box.left + 8f, box.top + bandH - 3f, box.right - 8f, box.top + bandH - 1.2f, p);
+                p.setColor(cMatInner());
+                p.setAlpha(alpha);
+                c.drawRect(box.left + 8f, box.top + bandH - 0.2f, box.right - 8f, box.top + bandH + 1f, p);
+            }
+            p.setAlpha(alpha);
+            metaText(c, sysLabel, box.left + 16f, box.top + bandH - 15f, 14.5f, bandInk, true, box.width() - 68f);
+            // Recessed label sticker plaque inside cartridge shell
+            RectF sticker = new RectF(box.left + 12f, box.top + bandH + 10f, box.right - 12f, box.bottom - 12f);
+            float sr = Math.max(2f, radius - 4f);
+            p.setColor(theme.light ? cGround() : cGround());
+            p.setAlpha(Math.round(alpha * (theme.ringStyle == Themes.RING_SHARP ? 0.55f : 0.42f)));
+            c.drawRoundRect(sticker, sr, sr, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.0f);
+            p.setColor(cBorder());
+            p.setAlpha(alpha);
+            c.drawRoundRect(sticker, sr, sr, p);
+            p.setStyle(Paint.Style.FILL);
+            float size = Math.max(19f, Math.min(30f, sticker.width() / 7.8f));
+            p.setTypeface(theme.serifTitles ? serifBold : heavy);
+            p.setAlpha(alpha);
+            drawWrapped(c, g.setTitle(), sticker.left + 12f, sticker.top + size + 12f, size, cInk(), sticker.width() - 24f, 5);
+            String rel = g.get("release");
+            String yr = (rel != null && rel.length() >= 4) ? rel.substring(0, 4) : "";
+            String foot = "APP".equals(mediaKind) ? "ANDROID APP" : (yr.isEmpty() ? (mediaKind + " · " + sysLabel) : (mediaKind + " · " + yr));
+            metaText(c, foot, sticker.left + 12f, sticker.bottom - 12f, 11.5f, cFaint(), true, sticker.width() - 24f);
+        }
+
+        // Outer shell border
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(theme.ringStyle == Themes.RING_SHARP ? 1.5f : 1.1f);
         p.setColor(cBorder());
         p.setAlpha(alpha);
         c.drawRoundRect(box, radius, radius, p);
         p.setStyle(Paint.Style.FILL);
-        p.setAlpha(alpha);
-        if (library != null) {
-            metaText(c, library.shortName(g.systemId()).toUpperCase(Locale.ROOT), box.left + 16, box.top + bandH - 16, 15, bandInk, true, box.width() - 32);
-        }
-        float size = Math.max(20, Math.min(32, box.width() / 8.5f));
-        p.setTypeface(theme.serifTitles ? serifBold : heavy);
-        drawWrapped(c, g.setTitle(), box.left + 18, box.top + bandH + size + 16, size, cInk(), box.width() - 36, 5);
         p.setAlpha(255);
     }
 
@@ -2299,8 +2436,10 @@ public final class NovaView extends View {
             c.drawBitmap(activeFrame, null, fr, p);
             c.restore();
             float capY = well.bottom + 22f;
-            String cap = fCount > 1 ? (fIdx + 1) + "/" + fCount + " · " + activeSrc : activeSrc;
-            metaText(c, cap != null ? cap : "Captured frame", well.left, capY, 12f, cQuiet(), false, mw - (fCount > 1 ? 66 : 16));
+            boolean isStateFrame = fIdx < info.frameIsState.size() && info.frameIsState.get(fIdx);
+            String capBase = fCount > 1 ? (fIdx + 1) + "/" + fCount + " · " + activeSrc : activeSrc;
+            String cap = isStateFrame ? ((capBase != null ? capBase : "Save state") + " · A Resume") : capBase;
+            metaText(c, cap != null ? cap : "Captured frame", well.left, capY, 11.8f, isStateFrame ? cOk() : cQuiet(), isStateFrame, mw - (fCount > 1 ? 66 : 16));
             if (fCount > 1) {
                 float dx0 = polaroid.right - 8f - (fCount - 1) * 9f - 3f;
                 for (int di = 0; di < fCount; di++) {
@@ -3084,8 +3223,17 @@ public final class NovaView extends View {
         p.setStyle(Paint.Style.FILL);
 
         p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
-        metaText(c, "NOVA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw - 56);
+        metaText(c, "NOVA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw * 0.50f);
         p.setLetterSpacing(0f);
+        String hwStrip = Prefs.formatHwTelemetry(hwHz, hwTempTenths, battery, charging, hwChargeWatts);
+        if (!hwStrip.isEmpty()) {
+            p.setFontFeatureSettings("tnum");
+            p.setTextSize(14.5f);
+            p.setTypeface(mono);
+            float hwW = p.measureText(hwStrip);
+            metaText(c, hwStrip, px + pw - 28f - hwW, py + 44, 14.5f, cFaint(), false, pw * 0.45f);
+            p.setFontFeatureSettings(null);
+        }
         p.setColor(cBorder());
         c.drawRect(px + 20, py + 58, px + pw - 20, py + 59.2f, p);
 
@@ -3133,6 +3281,13 @@ public final class NovaView extends View {
         acts.add(() -> {
             stack.remove(stack.size() - 1);
             enterDeskClock();
+        });
+        titles.add("Save shelf poster");
+        subs.add("Export 1280x960 PNG receipt to Pictures/Nova");
+        icons.add("@playlog");
+        acts.add(() -> {
+            stack.remove(stack.size() - 1);
+            exportSharePoster();
         });
 
         // 3. Flip focused cover (if Home or Details is beneath)
@@ -4053,24 +4208,72 @@ public final class NovaView extends View {
                     p.setAlpha(Math.round((brassAccent ? 180 : 190) * alpha));
                     c.drawRoundRect(tile, cr, cr, p);
                     p.setStyle(Paint.Style.FILL);
-                    // Bold white split-flap numeral (blank tens card in 12h mode for 1..9)
+                    // True two-half mechanical split-flap fold (outgoing top folds down 0..0.5, incoming bottom unfolds 0.5..1.0)
                     char ch = flapText.charAt(i);
-                    if (ch != ' ') {
-                        String ds = String.valueOf(ch);
-                        p.setTypeface(heavy);
-                        p.setTextSize(mini ? 52f : 132f);
-                        p.setColor(brassAccent ? 0xFFF4EDE0 : Prefs.CLOCK_FLAP_INK);
-                        p.setAlpha(aFull);
-                        float ny = tile.centerY() + (mini ? 19f : 47f);
-                        boolean digitChanged = flapFromText.length() == 4 && flapFromText.charAt(i) != ch;
-                        if (digitChanged && flipT < 1f) {
+                    char oldCh = (flapFromText.length() == 4) ? flapFromText.charAt(i) : ch;
+                    boolean digitChanged = !mini && oldCh != ch && flipT < 1f;
+                    p.setTypeface(heavy);
+                    p.setTextSize(mini ? 52f : 132f);
+                    int glyphCol = brassAccent ? 0xFFF4EDE0 : Prefs.CLOCK_FLAP_INK;
+                    float ny = tile.centerY() + (mini ? 19f : 47f);
+                    if (digitChanged) {
+                        // 1. Stationary incoming upper half behind the folding leaf
+                        if (ch != ' ') {
+                            String ns = String.valueOf(ch);
                             c.save();
-                            c.scale(1f, Math.max(0.25f, Math.abs((float) Math.cos((1f - flipT) * Math.PI * 0.5))), tile.centerX(), tile.centerY());
-                            c.drawText(ds, tile.centerX() - p.measureText(ds) / 2f, ny, p);
+                            c.clipRect(tile.left, tile.top, tile.right, tile.centerY());
+                            p.setColor(glyphCol);
+                            p.setAlpha(aFull);
+                            c.drawText(ns, tile.centerX() - p.measureText(ns) / 2f, ny, p);
+                            c.restore();
+                        }
+                        // 2. Stationary outgoing lower half beneath
+                        if (oldCh != ' ') {
+                            String os = String.valueOf(oldCh);
+                            c.save();
+                            c.clipRect(tile.left, tile.centerY(), tile.right, tile.bottom);
+                            p.setColor(glyphCol);
+                            p.setAlpha(aFull);
+                            c.drawText(os, tile.centerX() - p.measureText(os) / 2f, ny, p);
+                            c.restore();
+                        }
+                        // 3. Animated hinged flap leaf
+                        if (flipT < 0.5f) {
+                            float sY = Math.max(0.02f, 1f - flipT * 2f);
+                            c.save();
+                            c.clipRect(tile.left, tile.top, tile.right, tile.centerY());
+                            c.scale(1f, sY, tile.centerX(), tile.centerY());
+                            p.setColor(0xFF17191E);
+                            p.setAlpha(aFull);
+                            c.drawRoundRect(tile, cr, cr, p);
+                            if (oldCh != ' ') {
+                                String os = String.valueOf(oldCh);
+                                p.setColor(glyphCol);
+                                p.setAlpha(Math.round((0.55f + 0.45f * sY) * aFull));
+                                c.drawText(os, tile.centerX() - p.measureText(os) / 2f, ny, p);
+                            }
                             c.restore();
                         } else {
-                            c.drawText(ds, tile.centerX() - p.measureText(ds) / 2f, ny, p);
+                            float sY = Math.max(0.02f, (flipT - 0.5f) * 2f);
+                            c.save();
+                            c.clipRect(tile.left, tile.centerY(), tile.right, tile.bottom);
+                            c.scale(1f, sY, tile.centerX(), tile.centerY());
+                            p.setColor(0xFF101216);
+                            p.setAlpha(aFull);
+                            c.drawRoundRect(tile, cr, cr, p);
+                            if (ch != ' ') {
+                                String ns = String.valueOf(ch);
+                                p.setColor(glyphCol);
+                                p.setAlpha(Math.round((0.55f + 0.45f * sY) * aFull));
+                                c.drawText(ns, tile.centerX() - p.measureText(ns) / 2f, ny, p);
+                            }
+                            c.restore();
                         }
+                    } else if (ch != ' ') {
+                        String ds = String.valueOf(ch);
+                        p.setColor(glyphCol);
+                        p.setAlpha(aFull);
+                        c.drawText(ds, tile.centerX() - p.measureText(ds) / 2f, ny, p);
                     }
                     // Thin mechanical split hinge + side rivets
                     p.setColor(0xFF000000);
@@ -4121,6 +4324,17 @@ public final class NovaView extends View {
             }
         }
         p.setFontFeatureSettings(null);
+        // Subtle top-right USB-C charging telemetry when docked on pure #000 OLED stand mode.
+        if (!mini && charging && battery >= 0) {
+            String chgStr = "⚡ " + battery + "%" + (hwChargeWatts > 0 ? (" · " + hwChargeWatts + "W") : "");
+            p.setFontFeatureSettings("tnum");
+            p.setTypeface(mono);
+            p.setTextSize(16.5f);
+            p.setColor(Prefs.CLOCK_WAKE_INK);
+            p.setAlpha(Math.round(188 * alpha));
+            c.drawText(chgStr, box.right - 48f - p.measureText(chgStr), box.top + 48f, p);
+            p.setFontFeatureSettings(null);
+        }
         // Auto-fading truthful wake/browse legend (gives clocks the full screen after 6s of stillness).
         if (!mini && curtainLegendUntil > now) {
             float rem = Math.min(1f, (curtainLegendUntil - now) / 900f);
@@ -4139,6 +4353,142 @@ public final class NovaView extends View {
             c.drawText(wakeStr, cx - p.measureText(wakeStr) / 2f, box.bottom - 44f, p);
         }
         p.setAlpha(255);
+    }
+
+    /** Renders a 1280x960 offline PNG shelf & Play Log receipt poster to /sdcard/Pictures/Nova/. */
+    private void exportSharePoster() {
+        if (library == null) return;
+        final File dir = host.posterDir();
+        if (dir == null) {
+            say("Storage folder unavailable");
+            return;
+        }
+        final Bitmap bmp = Bitmap.createBitmap(1280, 960, Bitmap.Config.ARGB_8888);
+        Canvas pc = new Canvas(bmp);
+        Paint pp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        pc.drawColor(cGround());
+        // Header strip
+        pp.setTypeface(theme.monoMeta ? monoBold : heavy);
+        pp.setTextSize(36f);
+        pp.setColor(cInk());
+        pc.drawText("NOVA SHELL", 64f, 92f, pp);
+        pp.setTypeface(theme.monoMeta ? mono : medium);
+        pp.setTextSize(20f);
+        pp.setColor(cQuiet());
+        String sub = theme.name.toUpperCase(Locale.ROOT) + " · " + library.allGames().size() + " GAMES · "
+            + History.formatPlayTime(library.history().totalAllPlayMs()) + " TRACKED";
+        pc.drawText(sub, 64f, 126f, pp);
+        int beatenCnt = host.beaten() != null ? host.beaten().count() : 0;
+        if (beatenCnt > 0) {
+            String bt = "★ " + beatenCnt + " BEATEN";
+            pp.setTypeface(monoBold);
+            pp.setTextSize(20f);
+            float bw = pp.measureText(bt) + 28f;
+            RectF sb = new RectF(1216f - bw, 62f, 1216f, 102f);
+            pp.setStyle(Paint.Style.STROKE);
+            pp.setStrokeWidth(2f);
+            pp.setColor(cOk());
+            pc.drawRoundRect(sb, 6f, 6f, pp);
+            pp.setStyle(Paint.Style.FILL);
+            pc.drawText(bt, sb.left + 14f, sb.bottom - 12f, pp);
+        }
+        pp.setColor(cBorder());
+        pc.drawRect(64f, 148f, 1216f, 150f, pp);
+
+        // Featured 4-cover showcase strip from Continue / Top Played
+        List<Catalogue.Game> shelf = library.continueRow(4);
+        float cx = 64f, cy = 186f, ch = 310f;
+        for (int i = 0; i < shelf.size(); i++) {
+            Catalogue.Game g = shelf.get(i);
+            float asp = Math.max(0.68f, Math.min(1.48f, rawAspect(g)));
+            float cw = Math.min(340f, ch * asp);
+            if (cx + cw > 1216f) break;
+            RectF card = new RectF(cx, cy, cx + cw, cy + ch);
+            drawArt(pc, g, card, theme.cardRadius, (int) cw, 1f, true);
+            focusRing(pc, card, theme.cardRadius, i == 0);
+            cx += cw + 24f;
+        }
+
+        // Ranked Top 6 Play Log strip below
+        pp.setTypeface(theme.monoMeta ? monoBold : bold);
+        pp.setTextSize(17f);
+        pp.setColor(cQuiet());
+        pc.drawText("MOST PLAYED ON RETROID POCKET NOVA", 64f, 554f, pp);
+        pp.setColor(cBorder());
+        pc.drawRect(64f, 568f, 1216f, 569.5f, pp);
+        List<History.PlaySummary> rawTop = library.history().topPlayed(12);
+        int shown = 0;
+        for (History.PlaySummary ps : rawTop) {
+            Catalogue.Game g = library.byEdition(ps.edition);
+            if (g == null || g.isApp()) continue;
+            int col = shown % 2, row = shown / 2;
+            float rx = col == 0 ? 64f : 656f;
+            float ry = 590f + row * 94f;
+            RectF pill = new RectF(rx, ry, rx + 560f, ry + 78f);
+            pp.setColor(cSlab());
+            pc.drawRoundRect(pill, Math.min(10f, theme.tileRadius), Math.min(10f, theme.tileRadius), pp);
+            pp.setStyle(Paint.Style.STROKE);
+            pp.setStrokeWidth(1.2f);
+            pp.setColor(cBorderStrong());
+            pc.drawRoundRect(pill, Math.min(10f, theme.tileRadius), Math.min(10f, theme.tileRadius), pp);
+            pp.setStyle(Paint.Style.FILL);
+            pp.setTypeface(monoBold);
+            pp.setTextSize(16f);
+            pp.setColor(cFaint());
+            pc.drawText(String.format(Locale.ROOT, "%02d", shown + 1), pill.left + 18f, pill.top + 36f, pp);
+            pp.setTypeface(theme.serifTitles ? serifBold : bold);
+            pp.setTextSize(22f);
+            pp.setColor(cInk());
+            String t = g.setTitle();
+            if (t.length() > 28) t = t.substring(0, 27) + "…";
+            pc.drawText(t, pill.left + 52f, pill.top + 38f, pp);
+            long ms = library.totalPlayMs(g);
+            String dur = ms >= 60_000L ? History.formatPlayTime(ms) : (library.starts(g) + " starts");
+            pp.setTypeface(monoBold);
+            pp.setTextSize(19f);
+            pp.setColor(cOk());
+            pc.drawText(dur, pill.right - 18f - pp.measureText(dur), pill.top + 38f, pp);
+            pp.setTypeface(mono);
+            pp.setTextSize(14f);
+            pp.setColor(cQuiet());
+            pc.drawText(library.shortName(g.systemId()).toUpperCase(Locale.ROOT), pill.left + 52f, pill.top + 62f, pp);
+            shown++;
+            if (shown >= 6) break;
+        }
+
+        // Footer watermark
+        pp.setTypeface(mono);
+        pp.setTextSize(15f);
+        pp.setColor(cFaint());
+        String stamp = "NOVA SHELL · 100% OFFLINE · " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date());
+        pc.drawText(stamp, 64f, 922f, pp);
+
+        final String fname = "nova-poster-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".png";
+        host.background(() -> {
+            String msg;
+            try {
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("Could not create Pictures/Nova");
+                File out = new File(dir, fname);
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                    if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)) {
+                        throw new java.io.IOException("PNG encode failed");
+                    }
+                    fos.flush();
+                    fos.getFD().sync();
+                }
+                msg = "Saved Pictures/Nova/" + fname;
+            } catch (Exception e) {
+                msg = "Poster save failed: " + e.getMessage();
+            } finally {
+                bmp.recycle();
+            }
+            final String fMsg = msg;
+            post(() -> {
+                if (destroyed) return;
+                confirmSound();
+                say(fMsg);
+            });
+        });
     }
 
     // ------------------------------------------------------------------ Settings
@@ -4183,14 +4533,18 @@ public final class NovaView extends View {
                 host.savePrefs();
                 break;
             case 8:
-                pr.brightnessPct = Prefs.cycleBrightnessPct(pr.brightnessPct, dir);
+                pr.dockClock = !pr.dockClock;
                 host.savePrefs();
                 break;
             case 9:
-                pr.showBatteryPct = !pr.showBatteryPct;
+                pr.brightnessPct = Prefs.cycleBrightnessPct(pr.brightnessPct, dir);
                 host.savePrefs();
                 break;
             case 10:
+                pr.showBatteryPct = !pr.showBatteryPct;
+                host.savePrefs();
+                break;
+            case 11:
                 host.openHomeSettings();
                 return;
             default:
@@ -4215,6 +4569,7 @@ public final class NovaView extends View {
             "Gyro foil & tilt",
             "OLED sleep curtain",
             "Sleep clock face",
+            "USB-C dock clock",
             "Screen brightness",
             "Battery readout",
             "Default Home app"
@@ -4228,13 +4583,14 @@ public final class NovaView extends View {
             pr.gyroEnabled ? "On" : "Off",
             pr.curtainLabel(),
             pr.curtainFaceLabel(),
+            pr.dockClock ? "On" : "Off",
             pr.brightnessLabel(),
             pr.batteryLabel(),
             "Open picker"
         };
 
         float lx = 64, lw = 568, rx = 668, rw = W - 64 - rx, topY = 108;
-        float rowH = 60, rowGap = 8;
+        float rowH = 54, rowGap = 7;
         float sr = Math.min(11f, theme.tileRadius);
 
         for (int i = 0; i < labels.length; i++) {
@@ -4242,7 +4598,7 @@ public final class NovaView extends View {
             RectF box = new RectF(lx, y, lx + lw, y + rowH);
             boolean on = s.focus == i;
             final int idx = i;
-            Runnable sec = (i == 6 || i == 7) ? this::enterDeskClock : null;
+            Runnable sec = (i == 6 || i == 7 || i == 8) ? this::enterDeskClock : null;
             nodes.add(new Node(new Focus.Item("set:" + i, box.left, box.top, box.right, box.bottom),
                 new RectF(box), () -> stepSetting(idx, 1), sec, true));
 
@@ -4259,14 +4615,14 @@ public final class NovaView extends View {
             }
 
             float tRes = tallyReserve(on);
-            text(c, labels[i], box.left + 22, box.top + 38, 21f, on ? cInk() : cQuiet(), on, 270 - tRes);
+            text(c, labels[i], box.left + 22, box.top + 35, 20.5f, on ? cInk() : cQuiet(), on, 270 - tRes);
 
-            String val = (on && i < 10) ? ("◀ " + values[i] + " ▶") : values[i];
-            p.setTextSize(theme.monoMeta ? 18.5f * 0.92f : 18.5f);
+            String val = (on && i < 11) ? ("◀ " + values[i] + " ▶") : values[i];
+            p.setTextSize(theme.monoMeta ? 18f * 0.92f : 18f);
             p.setTypeface(theme.monoMeta ? (on ? monoBold : mono) : (on ? bold : sans));
             float vw = Math.min(265, p.measureText(val));
             int vc = on ? cInk() : cQuiet();
-            metaText(c, val, box.right - 20 - tRes - vw, box.top + 37, 18.5f, vc, on, 265);
+            metaText(c, val, box.right - 20 - tRes - vw, box.top + 34, 18f, vc, on, 265);
         }
 
         // Right column: live interactive preview slab tailored to the focused setting
@@ -4288,7 +4644,7 @@ public final class NovaView extends View {
         c.drawRect(panel.left + 28, panel.top + 56, panel.right - 28, panel.top + 57.2f, p);
 
         drawSettingsPreview(c, panel, curIdx, pr, prefTheme);
-        if (curIdx == 6 || curIdx == 7) {
+        if (curIdx == 6 || curIdx == 7 || curIdx == 8) {
             hints(c, "◀ ▶ / A", "Change", "X", "Preview full screen", "B", "Back");
         } else {
             hints(c, "◀ ▶ / A", "Change", "B", "Back");
@@ -4607,7 +4963,31 @@ public final class NovaView extends View {
                 detail = Prefs.curtainFaceTagline(face) + ". Press X to preview full-screen; ◀ ▶ browses, A sets default, B exits.";
                 break;
             }
-            case 8: { // Screen brightness
+            case 8: { // USB-C dock auto Desk Clock
+                int face = pr.effectiveFace(theme.id);
+                p.setColor(0xFF000000);
+                c.drawRoundRect(stage, stageR, stageR, p);
+                clip.reset();
+                clip.addRoundRect(stage, stageR, stageR, Path.Direction.CW);
+                c.save();
+                c.clipPath(clip);
+                drawClockFace(c, stage, face, pr.dockClock ? 1f : 0.35f, true, SystemClock.uptimeMillis(),
+                    curtainLastPlayedGame());
+                c.restore();
+                if (pr.dockClock) {
+                    String badge = "⚡ USB-C DOCK";
+                    p.setTypeface(monoBold);
+                    p.setTextSize(12.5f);
+                    p.setColor(Prefs.CLOCK_WAKE_INK);
+                    c.drawText(badge, stage.right - 14f - p.measureText(badge), stage.top + 24f, p);
+                }
+                caption = pr.dockClock ? "Auto Desk Clock on USB-C power" : "Manual Desk Clock only";
+                detail = pr.dockClock
+                    ? "Plugging into USB-C power glides straight into your pure #000 OLED Desk Clock with live charge telemetry. Unplugging wakes back to Home."
+                    : "Enable to turn Nova into an automatic bedside or desk clock whenever you plug in USB-C power. Press X to test Desk Clock now.";
+                break;
+            }
+            case 9: { // Screen brightness
                 float barL = stage.left + 46, barR = stage.right - 46, barY = stage.centerY() + 18, barH = 22;
                 float br = Math.min(11f, theme.tileRadius);
                 float frac = pr.brightnessPct <= 0 ? 0.6f : (pr.brightnessPct / 100f);
@@ -4631,7 +5011,7 @@ public final class NovaView extends View {
                 detail = "Adjust display brightness directly inside Nova with D-pad Left/Right without pulling down the Android shade. Emulators still respect system brightness.";
                 break;
             }
-            case 9: { // Battery readout
+            case 10: { // Battery readout
                 int lvl = battery >= 0 ? battery : 88;
                 float bw = 54, bh = 26, by = stage.centerY() - bh / 2f;
                 String pct = (charging ? "⚡ " : "") + lvl + "%";
@@ -5252,6 +5632,39 @@ public final class NovaView extends View {
             acts.add(() -> push(new Screen(Kind.SAVES, null, g, null, null)));
             primary.add(false);
         }
+        if (!g.isApp() && host.overrides() != null) {
+            final List<AutoScan.RouteOption> opts = host.routesForSystem(g.systemId());
+            if (opts != null && opts.size() > 1) {
+                final Overrides.Entry curOv = host.overrides().get(g.editionId());
+                String activeLbl = (curOv != null && !curOv.label.isEmpty()) ? curOv.label
+                    : (g.routeLabel().isEmpty() ? "Default" : g.routeLabel());
+                labels.add("Core: " + activeLbl);
+                acts.add(() -> {
+                    int idx = -1;
+                    if (curOv != null) {
+                        for (int oi = 0; oi < opts.size(); oi++) {
+                            if (opts.get(oi).label.equals(curOv.label)) { idx = oi; break; }
+                        }
+                    }
+                    int next = idx + 1;
+                    try {
+                        if (next >= opts.size()) {
+                            host.overrides().clear(g.editionId());
+                            say("Route: Default (" + (g.routeLabel().isEmpty() ? "catalogue" : g.routeLabel()) + ")");
+                        } else {
+                            AutoScan.RouteOption pick = opts.get(next);
+                            host.overrides().set(g.editionId(), pick.label, pick.launch);
+                            say("Route: " + pick.label);
+                        }
+                        confirmSound();
+                        host.recheckReadiness(g);
+                    } catch (java.io.IOException e) {
+                        say("Could not save override: " + e.getMessage());
+                    }
+                });
+                primary.add(false);
+            }
+        }
         if (!g.isApp() && host.sessionTags() != null) {
             final int curTag = host.sessionTags().get(g.noteKey());
             labels.add(curTag == SessionTags.NONE ? "Session length" : ("Session: " + SessionTags.label(curTag)));
@@ -5421,11 +5834,19 @@ public final class NovaView extends View {
             c.drawRoundRect(box, tr, tr, p);
             p.setStyle(Paint.Style.FILL);
             Launcher.Readiness rd = host.readiness(g);
-            text(c, g.displayTitle(), box.left + 20, box.top + 52, 24, rd.ready ? cInk() : cFaint(), true, tw - 40);
+            boolean pinnedHome = host.shelves() != null && host.shelves().isPinned(g.editionId());
+            text(c, g.displayTitle(), box.left + 20, box.top + 52, 24, rd.ready ? cInk() : cFaint(), true, tw - (pinnedHome ? 104 : 40));
+            if (pinnedHome) {
+                String tag = "★ HOME";
+                p.setTypeface(monoBold);
+                p.setTextSize(12f);
+                float pw = p.measureText(tag) + 12f;
+                metaText(c, tag, box.right - 14f - pw + 6f, box.top + 28f, 12f, cOk(), true, pw);
+            }
             metaText(c, rd.ready ? g.routeLabel() : rd.reason, box.left + 20, box.top + 86, 17.5f, rd.ready ? cQuiet() : cWarn(), false, tw - 40);
             focusRing(c, box, tr, focused);
         }
-        hints(c, "A", "Open", "X", "Details", "B", "Back");
+        hints(c, "A", "Open", "Y", "Pin to Home", "X", "Details", "B", "Back");
     }
 
     // ------------------------------------------------------------------ Search, Collections, Keyboard

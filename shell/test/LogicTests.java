@@ -8,6 +8,7 @@ import info.maxwellyoung.nova.Hotkeys;
 import info.maxwellyoung.nova.Json;
 import info.maxwellyoung.nova.LastFrame;
 import info.maxwellyoung.nova.Notebook;
+import info.maxwellyoung.nova.Overrides;
 import info.maxwellyoung.nova.Parked;
 import info.maxwellyoung.nova.Prefs;
 import info.maxwellyoung.nova.SaveCopies;
@@ -19,10 +20,12 @@ import info.maxwellyoung.nova.StorageAudit;
 import info.maxwellyoung.nova.Themes;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** Plain-Java tests for the shell's logic layer (no JUnit, no Android). Run by build.sh. */
 public final class LogicTests {
@@ -662,6 +665,77 @@ public final class LogicTests {
         check(st2.get("nova:ps2:ssx3") == SessionTags.MID_20 && SessionTags.label(st2.get("nova:ps2:ssx3")).equals("20 min"), "SessionTags persisted atomically");
         st2.set("nova:ps2:ssx3", SessionTags.NONE);
         check(new SessionTags(stTmp).get("nova:ps2:ssx3") == SessionTags.NONE, "SessionTags clears cleanly");
+
+        // Pack A & B tests: 23 QCS8550 systems, microSD discovery, ES-DE gamelist.xml, RetroArch thumbnails,
+        // per-game Overrides, Time Machine save-state slot parsing, and hardware telemetry formatting.
+        check(AutoScan.SYSTEMS.length == 23, "AutoScan covers 23 handheld systems");
+        check(AutoScan.byId("switch") != null && AutoScan.byId("3ds") != null && AutoScan.byId("saturn") != null
+            && AutoScan.byId("arcade") != null && AutoScan.byId("psvita") != null && AutoScan.byId("pico8") != null,
+            "AutoScan includes Switch, 3DS, Saturn, Arcade, Vita, PICO-8");
+
+        List<AutoScan.RouteOption> psxRoutes = AutoScan.routesForSystem("psx",
+            pkg -> pkg.equals("com.github.stenzek.duckstation") || pkg.equals("com.retroarch.aarch64"));
+        check(psxRoutes.size() == 3 && psxRoutes.get(0).label.contains("DuckStation"), "PSX routes list standalone + 2 RetroArch cores");
+        List<AutoScan.RouteOption> snes32 = AutoScan.routesForSystem("snes", pkg -> pkg.equals("com.retroarch"));
+        check(snes32.size() == 2 && snes32.get(0).launch.contains("com.retroarch/"), "RetroArch 32-bit fallback works");
+        List<AutoScan.RouteOption> swRoutes = AutoScan.routesForSystem("switch", pkg -> pkg.equals("dev.eden.eden_emulator"));
+        check(swRoutes.size() == 1 && swRoutes.get(0).label.contains("Eden"), "Switch Eden route detected");
+
+        File tmpStore = Files.createTempDirectory("nova-storage-").toFile();
+        tmpStore.deleteOnExit();
+        File prim = new File(tmpStore, "internal");
+        File fakeStorage = new File(tmpStore, "storage");
+        File sdCard = new File(fakeStorage, "9C33-6BBD");
+        File emulated = new File(fakeStorage, "emulated");
+        prim.mkdirs(); sdCard.mkdirs(); emulated.mkdirs();
+        List<File> vols = AutoScan.discoverStorageRoots(prim, fakeStorage);
+        check(vols.size() == 2 && vols.get(1).getName().equals("9C33-6BBD"), "discovers mounted microSD card and skips emulated");
+
+        String sampleXml = "<gameList><game><path>./Metroid Zero Mission (USA).gba</path>"
+            + "<name>Metroid: Zero Mission &amp; Classic</name><developer>Nintendo R&amp;D1</developer>"
+            + "<genre>Action</genre><releasedate>20040209T000000</releasedate>"
+            + "<desc>Samus&apos;s first mission.</desc></game></gameList>";
+        Map<String, AutoScan.GamelistMeta> gm = AutoScan.parseGamelist(sampleXml);
+        AutoScan.GamelistMeta mzm = gm.get("metroid zero mission (usa).gba");
+        check(mzm != null && mzm.name.equals("Metroid: Zero Mission & Classic")
+            && mzm.developer.equals("Nintendo R&D1") && mzm.releaseYear.equals("2004")
+            && mzm.desc.equals("Samus's first mission."), "parses ES-DE gamelist.xml cleanly");
+
+        // End-to-end AutoScan with microSD ROM + gamelist.xml + RetroArch Named_Boxarts cover
+        File sdGba = new File(sdCard, "ROMs/gba");
+        File raThumb = new File(sdCard, "RetroArch/thumbnails/Nintendo - Game Boy Advance/Named_Boxarts");
+        sdGba.mkdirs(); raThumb.mkdirs();
+        Files.write(new File(sdGba, "Metroid Zero Mission (USA).gba").toPath(), new byte[] {1, 2, 3});
+        Files.write(new File(sdGba, "gamelist.xml").toPath(), sampleXml.getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(raThumb, "Metroid Zero Mission (USA).png").toPath(), new byte[] {9, 9});
+        Catalogue sdCat = AutoScan.scan(
+            java.util.Arrays.asList(new File(sdCard, "ROMs")),
+            java.util.Arrays.asList(new File(sdCard, "RetroArch/thumbnails")),
+            pkg -> pkg.equals("com.retroarch.aarch64"));
+        check(sdCat.games.size() == 1 && sdCat.games.get(0).title.equals("Metroid: Zero Mission & Classic")
+            && sdCat.games.get(0).get("release").equals("2004")
+            && !sdCat.games.get(0).get("assets.boxfront").isEmpty(), "microSD AutoScan imports gamelist.xml + RetroArch thumbnails");
+
+        File ovTmp = Files.createTempFile("nova-ov-", ".tsv").toFile();
+        ovTmp.deleteOnExit();
+        Overrides ov = new Overrides(ovTmp);
+        ov.set("nova:snes:ct", "RetroArch (bsnes)", "am start -n com.retroarch.aarch64/.Main");
+        Overrides ov2 = new Overrides(ovTmp);
+        check(ov2.count() == 1 && ov2.get("nova:snes:ct").label.equals("RetroArch (bsnes)"), "Overrides atomic roundtrip");
+        ov2.clear("nova:snes:ct");
+        check(new Overrides(ovTmp).count() == 0, "Overrides clears cleanly");
+
+        check(LastFrame.parseStateSlot("f-zero.state.auto.png") == -2, "parses RetroArch auto state");
+        check(LastFrame.parseStateSlot("f-zero.state.png") == 0, "parses RetroArch slot 0");
+        check(LastFrame.parseStateSlot("f-zero.state4.png") == 4, "parses RetroArch slot 4");
+        check(LastFrame.parseStateSlot("f-zero_slot2.png") == 2, "parses standalone slot 2");
+        check(LastFrame.parseStateSlot("f-zero-261203.png") == -1, "plain screenshot returns -1");
+
+        check(Prefs.computeChargeWatts(3_000_000, 4200) == 13, "computes charge watts from uA and mV");
+        check(Prefs.computeChargeWatts(0, 4200) == 0, "zero current returns 0W");
+        String tel = Prefs.formatHwTelemetry(120, 314, 84, true, 13);
+        check(tel.equals("120Hz · 31°C · ⚡ 84% · 13W"), "formats live hardware telemetry: " + tel);
+        check("CART".equals(Prefs.mediaPrefix("switch")) && "CART".equals(Prefs.mediaPrefix("pico8")), "Switch and PICO-8 use CART media prefix");
     }
 
     static String hex(byte[] b) {

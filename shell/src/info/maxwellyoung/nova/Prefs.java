@@ -52,6 +52,7 @@ public final class Prefs {
     public int ambientGlow = GLOW_VIVID;
     public int curtainSec = 45;
     public int curtainFace = FACE_AUTO;
+    public boolean dockClock = false;
     public boolean showBatteryPct = true;
     public int brightnessPct = 0; // 0 = System, else 20..100%
 
@@ -184,10 +185,36 @@ public final class Prefs {
         if (s.equals("snes") || s.equals("nes") || s.equals("n64") || s.equals("gb") || s.equals("gbc")
                 || s.equals("gba") || s.equals("md") || s.equals("megadrive") || s.equals("genesis")
                 || s.equals("sms") || s.equals("gg") || s.equals("pce") || s.equals("nds") || s.equals("3ds")
+                || s.equals("switch") || s.equals("psvita") || s.equals("pico8")
                 || s.equals("ngp") || s.equals("ws") || s.equals("lynx")) {
             return "CART";
         }
         return "LAST";
+    }
+
+    /** Formats real BatteryManager current (uA) and voltage (mV) into integer watts, or 0 if unavailable. */
+    public static int computeChargeWatts(int microAmps, int milliVolts) {
+        if (milliVolts <= 0 || microAmps == 0) return 0;
+        double watts = (Math.abs((double) microAmps) / 1_000_000.0) * (milliVolts / 1000.0);
+        int rounded = (int) Math.round(watts);
+        return (rounded > 0 && rounded <= 120) ? rounded : 0;
+    }
+
+    /** Formats quiet hardware telemetry for Command Palette / Desk Clock charging strip. */
+    public static String formatHwTelemetry(int hz, int tempTenthsC, int batteryPct, boolean charging, int watts) {
+        StringBuilder sb = new StringBuilder();
+        if (hz > 0) sb.append(hz).append("Hz");
+        if (tempTenthsC > 0 && tempTenthsC < 1000) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(Math.round(tempTenthsC / 10f)).append("°C");
+        }
+        if (batteryPct >= 0) {
+            if (sb.length() > 0) sb.append(" · ");
+            if (charging) sb.append("⚡ ");
+            sb.append(batteryPct).append('%');
+            if (charging && watts > 0) sb.append(" · ").append(watts).append('W');
+        }
+        return sb.toString();
     }
 
     /** Truthful hardware archive header for Box Back spec labels (CART, DISC, or ARCHIVE). */

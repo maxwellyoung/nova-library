@@ -21,12 +21,48 @@ public final class LastFrame {
         public final File image;
         public final String source;
         public final long at;
+        public final boolean isState;
+        public final boolean isAutoState;
+        public final int stateSlot;
 
         public Found(File image, String source, long at) {
+            this(image, source, at, false, false, -1);
+        }
+
+        public Found(File image, String source, long at, boolean isState, boolean isAutoState, int stateSlot) {
             this.image = image;
             this.source = source;
             this.at = at;
+            this.isState = isState;
+            this.isAutoState = isAutoState;
+            this.stateSlot = stateSlot;
         }
+    }
+
+    /** Parses RetroArch/emulator save-state slot from thumbnail filename: -2 = auto, >=0 = slot N, -1 = unknown. */
+    public static int parseStateSlot(String filenameLow) {
+        if (filenameLow == null) return -1;
+        if (filenameLow.contains(".state.auto.")) return -2;
+        int idx = filenameLow.lastIndexOf(".state");
+        if (idx >= 0) {
+            int p = idx + 6;
+            if (p < filenameLow.length() && filenameLow.charAt(p) == '.') return 0;
+            int end = p;
+            while (end < filenameLow.length() && Character.isDigit(filenameLow.charAt(end))) end++;
+            if (end > p) {
+                try { return Integer.parseInt(filenameLow.substring(p, end)); } catch (NumberFormatException ignored) {}
+            }
+        }
+        int sidx = filenameLow.lastIndexOf("slot");
+        if (sidx >= 0) {
+            int p = sidx + 4;
+            int end = p;
+            while (end < filenameLow.length() && Character.isDigit(filenameLow.charAt(end))) end++;
+            if (end > p) {
+                try { return Integer.parseInt(filenameLow.substring(p, end)); } catch (NumberFormatException ignored) {}
+            }
+        }
+        return -1;
     }
 
     private LastFrame() {}
@@ -103,8 +139,14 @@ public final class LastFrame {
             if (!low.endsWith(".png") && !low.endsWith(".jpg") && !low.endsWith(".jpeg") && !low.endsWith(".webp")) continue;
             if (!matches(low, keys, stateMode)) continue;
             long mod = f.lastModified();
-            String kind = stateMode ? "Save state frame" : "Screenshot";
-            acc.add(new Found(f, kind + " · " + day(mod), mod));
+            if (stateMode) {
+                int slot = parseStateSlot(low);
+                boolean auto = (slot == -2);
+                String kind = auto ? "Save state frame (Auto)" : (slot >= 0 ? ("Save state frame (Slot " + slot + ")") : "Save state frame");
+                acc.add(new Found(f, kind + " · " + day(mod), mod, true, auto, auto ? -1 : slot));
+            } else {
+                acc.add(new Found(f, "Screenshot · " + day(mod), mod, false, false, -1));
+            }
         }
     }
 

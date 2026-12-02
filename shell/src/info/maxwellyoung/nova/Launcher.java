@@ -64,10 +64,17 @@ public final class Launcher {
     }
 
     public Readiness check(Catalogue.Game g) {
-        if (!g.declaredLaunchable() || g.launch().isEmpty())
-            return new Readiness(false, g.launch().isEmpty() ? "No local launch route in the catalogue" : "The catalogue has not validated this route", null);
+        return check(g, null);
+    }
+
+    public Readiness check(Catalogue.Game g, Overrides.Entry override) {
+        String launchCmd = (override != null && !override.launch.isEmpty()) ? override.launch : g.launch();
+        String routeLbl = (override != null && !override.label.isEmpty()) ? override.label : g.routeLabel();
+        boolean declared = (override != null && !override.launch.isEmpty()) || g.declaredLaunchable();
+        if (!declared || launchCmd.isEmpty())
+            return new Readiness(false, launchCmd.isEmpty() ? "No local launch route in the catalogue" : "The catalogue has not validated this route", null);
         final File file = g.file().isEmpty() ? null : new File(g.file());
-        LaunchSpec s = LaunchSpec.parse(g.launch()).expand(name -> {
+        LaunchSpec s = LaunchSpec.parse(launchCmd).expand(name -> {
             if (file == null) return null;
             switch (name) {
                 case "file.path": return file.getAbsolutePath();
@@ -90,7 +97,24 @@ public final class Launcher {
         Intent i = toIntent(s);
         if (i.resolveActivity(context.getPackageManager()) == null)
             return new Readiness(false, "Android can't resolve " + (s.component != null ? s.component : s.action), null);
-        return new Readiness(true, g.routeLabel().isEmpty() ? "Ready" : g.routeLabel(), i);
+        return new Readiness(true, routeLbl.isEmpty() ? "Ready" : routeLbl, i);
+    }
+
+    /** Builds a Time Machine launch Readiness targeting a specific RetroArch save-state slot. */
+    public Readiness checkWithState(Catalogue.Game g, Overrides.Entry override, int stateSlot, boolean autoState) {
+        Readiness base = check(g, override);
+        if (!base.ready || base.intent == null) return base;
+        ComponentName cn = base.intent.getComponent();
+        if (cn == null || !cn.getPackageName().startsWith("com.retroarch")) return base;
+        Intent copy = new Intent(base.intent);
+        if (stateSlot >= 0) {
+            copy.putExtra("STATE_SLOT", String.valueOf(stateSlot));
+            copy.putExtra("AUTO_LOAD_STATE", "true");
+        } else if (autoState) {
+            copy.putExtra("AUTO_LOAD_STATE", "true");
+        }
+        String suffix = autoState ? " (Auto state)" : (stateSlot >= 0 ? (" (Slot " + stateSlot + ")") : "");
+        return new Readiness(true, base.reason + suffix, copy);
     }
 
     static Intent toIntent(LaunchSpec s) {

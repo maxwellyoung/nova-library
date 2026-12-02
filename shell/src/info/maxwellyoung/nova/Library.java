@@ -15,9 +15,11 @@ import java.util.Map;
 public final class Library {
     private static final Map<String, String> SHORT = new HashMap<>();
     static {
-        String[][] names = {{"snes", "SNES"}, {"n64", "N64"}, {"gc", "GameCube"}, {"ps2", "PS2"}, {"psx", "PS1"},
-            {"dreamcast", "Dreamcast"}, {"nds", "DS"}, {"psp", "PSP"}, {"gbc", "GBC"}, {"gba", "GBA"},
-            {"gb", "Game Boy"}, {"xbox", "Xbox"}, {"pc", "PC"}, {"nes", "NES"}, {"genesis", "Mega Drive"}};
+        String[][] names = {{"snes", "SNES"}, {"n64", "N64"}, {"gc", "GameCube"}, {"wii", "Wii"}, {"switch", "Switch"},
+            {"ps2", "PS2"}, {"psx", "PS1"}, {"psvita", "PS Vita"}, {"dreamcast", "Dreamcast"}, {"saturn", "Saturn"},
+            {"nds", "DS"}, {"3ds", "3DS"}, {"psp", "PSP"}, {"gbc", "GBC"}, {"gba", "GBA"}, {"gb", "Game Boy"},
+            {"xbox", "Xbox"}, {"pc", "PC"}, {"nes", "NES"}, {"genesis", "Mega Drive"}, {"sms", "Master System"},
+            {"gg", "Game Gear"}, {"pce", "PC Engine"}, {"arcade", "Arcade"}, {"pico8", "PICO-8"}};
         for (String[] n : names) SHORT.put(n[0], n[1]);
     }
 
@@ -169,14 +171,20 @@ public final class Library {
         return false;
     }
 
-    /** Recently started games from history; with no history, pins then the catalogue's Home picks. */
+    /** Recently started games (plus any Home-pinned Android games/apps); with no history, pins then Home picks. */
     public List<Catalogue.Game> continueRow(int limit) {
         List<Catalogue.Game> out = new ArrayList<>();
         java.util.Set<String> sets = new java.util.HashSet<>();
         for (String id : history.recent(64)) {
             Catalogue.Game g = byEdition.get(id);
+            boolean allowApp = g != null && g.isApp() && shelves.isPinned(g.editionId());
             // One cover per disc set: the disc started most recently stands for the set.
-            if (g != null && !g.isApp() && out.size() < limit && (g.discSet().isEmpty() || sets.add(g.discSet()))) out.add(g);
+            if (g != null && (!g.isApp() || allowApp) && out.size() < limit && (g.discSet().isEmpty() || sets.add(g.discSet()))) out.add(g);
+        }
+        // Always include explicitly Home-pinned Android games/streaming apps if not already in recent history.
+        for (Shelves.Entry pin : shelves.pins) {
+            Catalogue.Game g = byEdition.get(pin.edition);
+            if (g != null && g.isApp() && !out.contains(g) && out.size() < limit) out.add(g);
         }
         if (!out.isEmpty()) return out;
         for (Shelves.Entry pin : shelves.pins) {

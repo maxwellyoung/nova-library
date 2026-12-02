@@ -64,9 +64,18 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_TIME_TICK.equals(i.getAction())) {
+            String act = i.getAction();
+            if (Intent.ACTION_TIME_TICK.equals(act)) {
                 syncEffectiveTheme(true);
                 view.invalidate(); // the header clock
+            } else if (Intent.ACTION_POWER_CONNECTED.equals(act)) {
+                if (prefs.dockClock && view != null && !view.isCurtainActive()) {
+                    view.enterDeskClock();
+                }
+            } else if (Intent.ACTION_POWER_DISCONNECTED.equals(act)) {
+                if (prefs.dockClock && view != null && view.isDeskClockBrowse()) {
+                    view.wake();
+                }
             } else {
                 battery(i);
             }
@@ -80,6 +89,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private Parked parked;
     private Beaten beaten;
     private SessionTags sessionTags;
+    private Overrides overrides;
     private String awayEdition;
     private long awaySince;
     private int repeatDx, repeatDy;
@@ -167,6 +177,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.ambientGlow = Prefs.clampAmbientGlow(sp.getInt("ambient_glow", Prefs.GLOW_VIVID));
         prefs.curtainSec = Prefs.normalizeCurtainSec(sp.getInt("curtain_sec", 45));
         prefs.curtainFace = Prefs.clampCurtainFace(sp.getInt("curtain_face", Prefs.FACE_AUTO));
+        prefs.dockClock = sp.getBoolean("dock_clock", false);
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
         prefs.brightnessPct = Prefs.normalizeBrightnessPct(sp.getInt("brightness_pct", 0));
         synth.setMode(prefs.audioMode);
@@ -226,6 +237,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         applyWindowBrightness();
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
+        f.addAction(Intent.ACTION_POWER_CONNECTED);
+        f.addAction(Intent.ACTION_POWER_DISCONNECTED);
         battery(registerReceiver(power, f));
         syncSensorRegistration();
         load();
@@ -286,11 +299,26 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
     private void battery(Intent i) {
-        if (i == null) return;
+        if (i == null || view == null) return;
         int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), max = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        if (level >= 0 && max > 0) view.setBattery(Math.round(level * 100f / max),
-            status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
+        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
+        if (level >= 0 && max > 0) view.setBattery(Math.round(level * 100f / max), charging);
+        int tempTenths = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
+        int voltMv = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
+        int watts = 0;
+        try {
+            BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) {
+                int ua = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+                watts = Prefs.computeChargeWatts(ua, voltMv);
+            }
+        } catch (RuntimeException ignored) {}
+        int hz = 0;
+        try {
+            if (getDisplay() != null) hz = Math.round(getDisplay().getRefreshRate());
+        } catch (RuntimeException ignored) {}
+        view.setHardwareTelemetry(hz, tempTenths, watts);
     }
 
     private void immersive() {
@@ -362,8 +390,18 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             return;
         }
         File ext = Environment.getExternalStorageDirectory();
-        List<File> romRoots = java.util.Arrays.asList(new File(ext, "ROMs"), new File(ext, "Roms"), new File(ext, "Games"));
-        List<File> mediaRoots = java.util.Arrays.asList(new File(ext, "ES-DE/downloaded_media"), new File(ext, "ROMs"));
+        List<File> volumes = AutoScan.discoverStorageRoots(ext, new File("/storage"));
+        List<File> romRoots = new ArrayList<>();
+        List<File> mediaRoots = new ArrayList<>();
+        for (File vol : volumes) {
+            romRoots.add(new File(vol, "ROMs"));
+            romRoots.add(new File(vol, "Roms"));
+            romRoots.add(new File(vol, "Games"));
+            mediaRoots.add(new File(vol, "ES-DE/downloaded_media"));
+            mediaRoots.add(new File(vol, "RetroArch/thumbnails"));
+            mediaRoots.add(new File(vol, "ROMs"));
+            mediaRoots.add(new File(vol, "Roms"));
+        }
         Catalogue cat = AutoScan.scan(romRoots, mediaRoots, pkg -> launcher.installed(pkg));
         boolean isShowcase = cat.games.isEmpty();
         if (isShowcase) cat = AutoScan.showcase();
@@ -412,9 +450,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
 
     private void refreshReadiness(final Catalogue cat) {
+        final Overrides ov = overrides();
         worker.execute(() -> {
             final Map<String, Launcher.Readiness> fresh = new HashMap<>();
-            for (Catalogue.Game g : cat.games) fresh.put(key(g), launcher.check(g));
+            for (Catalogue.Game g : cat.games) fresh.put(key(g), launcher.check(g, ov.get(g.editionId())));
             ui.post(() -> {
                 if (isDestroyed() || isFinishing() || library == null || library.catalogue() != cat) return;
                 readiness = fresh;
@@ -433,12 +472,26 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         return r != null ? r : CHECKING;
     }
 
+    @Override public void recheckReadiness(final Catalogue.Game g) {
+        if (g == null) return;
+        Launcher.Readiness r = launcher.check(g, overrides().get(g.editionId()));
+        readiness.put(key(g), r);
+        if (view != null) view.invalidate();
+    }
+
     private static String key(Catalogue.Game g) {
         return g.editionId().isEmpty() ? "untagged\t" + g.file() + "\t" + g.title : g.editionId();
     }
 
     @Override public void play(final Catalogue.Game g) {
-        Launcher.Readiness r = launcher.check(g);
+        launchReadiness(g, launcher.check(g, overrides().get(g.editionId())));
+    }
+
+    @Override public void playWithState(final Catalogue.Game g, int stateSlot, boolean autoState) {
+        launchReadiness(g, launcher.checkWithState(g, overrides().get(g.editionId()), stateSlot, autoState));
+    }
+
+    private void launchReadiness(final Catalogue.Game g, Launcher.Readiness r) {
         readiness.put(key(g), r);
         launcher.start(r, this, err -> {
             if (err != null) {
@@ -523,6 +576,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             .putInt("ambient_glow", prefs.ambientGlow)
             .putInt("curtain_sec", prefs.curtainSec)
             .putInt("curtain_face", prefs.curtainFace)
+            .putBoolean("dock_clock", prefs.dockClock)
             .putBoolean("show_battery_pct", prefs.showBatteryPct)
             .putInt("brightness_pct", prefs.brightnessPct)
             .apply();
@@ -557,6 +611,19 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public SessionTags sessionTags() {
         if (sessionTags == null) sessionTags = new SessionTags(new File(getExternalFilesDir(null), "session-tags.tsv"));
         return sessionTags;
+    }
+
+    @Override public Overrides overrides() {
+        if (overrides == null) overrides = new Overrides(new File(getExternalFilesDir(null), "overrides.tsv"));
+        return overrides;
+    }
+
+    @Override public List<AutoScan.RouteOption> routesForSystem(String sysId) {
+        return AutoScan.routesForSystem(sysId, pkg -> launcher != null && launcher.installed(pkg));
+    }
+
+    @Override public File posterDir() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Nova");
     }
 
     @Override public boolean isAppInstalled(String pkg) {
