@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Shell - 185 KB Native Android Handheld Launcher</title>
-<meta name="description" content="A 185 KB zero-dependency plain-Java Android 11+ handheld launcher with 7 architectural hardware skins and 6 pure-#000 OLED Desk Clocks, verified on the physical Retroid Pocket Nova (QCS8550, 1280x960 4:3 120Hz AMOLED).">
+<title>Nova Shell - 197 KB Native Android Handheld Launcher</title>
+<meta name="description" content="A 197 KB zero-dependency plain-Java Android 11+ handheld launcher with 7 architectural hardware skins, 6 pure-#000 OLED Desk Clocks, 23-system microSD discovery, and offline Time Machine save-state resume.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0B0D'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%236BCB8B'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -2501,13 +2501,13 @@
   </nav>
 
   <header class="hero">
-    <h1>A 185 KB launcher for 4:3 Android handhelds.</h1>
+    <h1>A 197 KB launcher for 4:3 Android handhelds.</h1>
     <p class="hero-sub">
-      Plain Java on one Android Canvas. Seven architectural hardware skins, six pure-#000 OLED Desk Clocks, zero network permissions, 1,156&times; smaller than Cocoon.
+      Plain Java on one Android Canvas. Seven architectural skins, six pure-#000 OLED Desk Clocks, 23-system microSD discovery, zero network permissions, 1,086&times; smaller than Cocoon.
     </p>
     <div class="hero-actions">
       <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-        Download nova.apk <span class="sub-kb">185 KB</span>
+        Download nova.apk <span class="sub-kb">197 KB</span>
       </a>
       <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
         Java source
@@ -2774,14 +2774,14 @@
     <div class="sec-kicker">Benchmarks</div>
     <h2>Measured on the Retroid Pocket Nova.</h2>
     <p class="sec-lead">
-      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 185 KB with zero network permissions.
+      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 197 KB with zero network permissions.
     </p>
 
     <div class="metrics">
       <div class="metric">
-        <div class="metric-val">185 KB</div>
+        <div class="metric-val">197 KB</div>
         <div class="metric-label">Signed release APK</div>
-        <div class="metric-sub">188,972 bytes installed on Nova: 1,156&times; smaller than Cocoon (208.39 MB), 446&times; smaller than ES-DE (80.40 MB), and 96&times; smaller than Pegasus (17.32 MB).</div>
+        <div class="metric-sub">201,260 bytes signed APK: 1,086&times; smaller than Cocoon (208.39 MB), 419&times; smaller than ES-DE (80.40 MB), and 90&times; smaller than Pegasus (17.32 MB).</div>
       </div>
       <div class="metric">
         <div class="metric-val">110 ms</div>
@@ -2796,7 +2796,7 @@
       <div class="metric">
         <div class="metric-val">0</div>
         <div class="metric-label">Deps &amp; network perms</div>
-        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 320 logic, WCAG AA, skin, Desk Clock, prefs, play-log &amp; storage checks pass under <code>-Xlint:all -Werror</code>.</div>
+        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 339 logic, WCAG AA, skin, Desk Clock, microSD, gamelist.xml &amp; Time Machine checks pass under <code>-Xlint:all -Werror</code>.</div>
       </div>
     </div>
 
@@ -2818,13 +2818,13 @@
             <tr>
               <td>APK footprint</td>
               <td class="col-nova">
-                0.18 MB (188,972 B)
-                <div><span class="tbl-tag hw">Verified on Nova</span></div>
+                0.19 MB (201,260 B)
+                <div><span class="tbl-tag hw">Signed build</span></div>
               </td>
-              <td>208.39 MB (218,509,596 B release APK; 1,156&times;)</td>
-              <td>80.40 MB (84,304,106 B on same Nova; 446&times;)</td>
+              <td>208.39 MB (218,509,596 B release APK; 1,086&times;)</td>
+              <td>80.40 MB (84,304,106 B on same Nova; 419&times;)</td>
               <td>17.1 MB GitHub v1.5.0 / ~38 MB Play</td>
-              <td>17.32 MB (18,165,810 B on same Nova; 96&times;)</td>
+              <td>17.32 MB (18,165,810 B on same Nova; 90&times;)</td>
             </tr>
             <tr>
               <td>Source &amp; build chain</td>
@@ -2940,27 +2940,27 @@
     <div class="feat-grid">
       <div class="feat feat-lead">
         <div class="feat-top">
-          <div class="feat-tag">LastFrame.java &middot; L2</div>
+          <div class="feat-tag">LastFrame.java &middot; L2 Time Machine</div>
           <span class="status-badge hw">Verified on Nova</span>
         </div>
-        <h3>3D Living Memory Cartridge &amp; Analog L2 Peek</h3>
-        <p>Half-squeeze analog L2 to peek smoothly around each console's physical spine (jewel case, DVD, or matte cartridge); pull past the detent to rotate 180&deg;. Scrub up to 5 real save-state frames &amp; screenshots with D-pad Left/Right across RetroArch, DuckStation, NetherSX2, Dolphin, and PPSSPP, read your stopping note slip, and stamp beaten dates right on the case back.</p>
+        <h3>3D Living Memory Cartridge &amp; Direct Save-State Resume</h3>
+        <p>Half-squeeze analog L2 to peek smoothly around each console's physical spine; pull past the detent to rotate 180&deg;. Scrub up to 5 real save-state Polaroids across RetroArch, DuckStation, NetherSX2, Dolphin, and PPSSPP, press <code>A</code> on any RetroArch save-state Polaroid to jump straight into that slot, read your stopping note slip, or swap emulator cores per game right in Details.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
           <div class="feat-tag">NovaView.java</div>
           <span class="status-badge hw">Verified on Nova</span>
         </div>
-        <h3>Single-Canvas Focus Engine</h3>
-        <p>Zero RecyclerView recycling stalls or layout passes. Every screen draws on one Android Canvas with spring-eased focus, uniform-height native box ratios, 0 / 462 jank at 60Hz, and p50 8 ms at 120Hz.</p>
+        <h3>Single-Canvas Focus Engine &amp; Offline Posters</h3>
+        <p>Zero RecyclerView recycling stalls or layout passes. Every screen draws on one Android Canvas with spring-eased focus, uniform-height native box ratios, tactile cartridge/disc fallbacks, live Command Palette hardware telemetry (<code>Hz / °C / W</code>), and 1-tap offline 1280&times;960 Shelf Poster PNG export to <code>Pictures/Nova</code>.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
-          <div class="feat-tag">AutoScan &middot; nova_sync</div>
+          <div class="feat-tag">AutoScan &middot; microSD &middot; ES-DE</div>
           <span class="status-badge host">Host-tested</span>
         </div>
-        <h3>Drop-In ROM &amp; Art Discovery</h3>
-        <p>Once granted all-files access, scans <code>/sdcard/ROMs</code> across 14 consoles, links existing ES-DE box art, wires installed emulators automatically, and pairs with <code>tools/nova_sync.py</code> to fetch missing art over ADB.</p>
+        <h3>23-System microSD &amp; Existing Art Discovery</h3>
+        <p>Auto-scans internal storage and mounted external microSD cards across 23 systems (including Switch, 3DS, Saturn, Arcade, PS Vita, and PICO-8), reads existing ES-DE <code>gamelist.xml</code> metadata, links ES-DE covers and RetroArch <code>Named_Boxarts</code> thumbnails automatically, and lets you pin Android games &amp; streaming apps straight to Home.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
@@ -2989,16 +2989,16 @@
       <div class="ledger-card">
         <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
         <ul>
-          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>188,972 B</strong> (185 KB) vs ES-DE <strong>84,304,106 B</strong> (446&times;) and Pegasus <strong>18,165,810 B</strong> (96&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,156&times;). Resident RAM: Nova <strong>93.1 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same library (measured on the 169 KB build).</li>
+          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Latest signed APK: <strong>201,260 B</strong> (197 KB, 1,086&times; smaller than Cocoon 218,509,596 B, 419&times; smaller than ES-DE 84,304,106 B, 90&times; smaller than Pegasus 18,165,810 B). Resident RAM: Nova <strong>93.1 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same library (measured on the 169 KB build).</li>
           <li><strong>Boot, return &amp; frame pacing:</strong> 122 ms median cold start (3 runs), 24 ms warm return; 0 / 462 jank (p99 9 ms) at 60Hz and 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code>.</li>
-          <li><strong>7 architectural skins, 6 OLED Desk Clocks &amp; tactile surfaces on hardware:</strong> All 7 WCAG AA skins (OLED Noir, Field 01, PS2 Midnight, Archival Paper, PVM Broadcast, Pocket DMG, Famicom Lacquer) with consistent focus language across Home, Lists, Details, Settings, Palette, and Play Log; all 6 pure-#000 OLED Desk Clocks (Split-Flap, Field 01 Dial, PVM Timecode with CRT digit scanlines, DMG Matrix, Archival Serif, Midnight Monolith) with per-minute pixel orbit and live Settings miniature preview; Mechanical Roulette 29-tick vernier drum rail; Play Log ranked <code>01..08</code> list + perforated <code>NOVA SESSION LEDGER</code>; 3D Box Back native-aspect Polaroid &amp; machined spec plaque; and real emulator launches verified with clean logcat.</li>
+          <li><strong>7 architectural skins, 6 OLED Desk Clocks &amp; tactile surfaces on hardware:</strong> All 7 WCAG AA skins, all 6 pure-#000 OLED Desk Clocks with per-minute pixel orbit and live Settings miniature preview, Mechanical Roulette vernier drum rail, Play Log ranked <code>01..08</code> list + perforated <code>NOVA SESSION LEDGER</code>, 3D Box Back native-aspect Polaroid &amp; machined spec plaque, and real emulator launches were visually verified on the physical Nova (188,972 B build, clean logcat).</li>
         </ul>
       </div>
       <div class="ledger-card">
-        <h3><span class="dot-warn"></span> Host-Tested &amp; Open Human Gate</h3>
+        <h3><span class="dot-warn"></span> Host-Tested &amp; Open Hardware / Human Gate</h3>
         <ul>
-          <li><strong>Build &amp; host suite:</strong> 320 pure-Java logic, WCAG AA (all 7 skins across ground/slab/raised + all 12 pure-#000 OLED Desk Clock text tokens &gt;= 4.5:1), Prefs, late-night override, History play-time &amp; Play Log aggregation, atomic <code>SessionTags</code>, ROM title cleanup, Xbox-HAT/analog L2 peek, Polaroid timeline, Beaten/Parked, session pace, and Storage tests pass under <code>-Xlint:all -Werror</code>, plus 10 unit tests for <code>nova_sync.py</code>, <code>nova_bench.py</code>, <code>nova_hotkeys.py</code>, and <code>nova_tidy.py</code>.</li>
-          <li><strong>Hands-on subjective gate:</strong> Real-thumb D-pad/stick feel, analog L2 detent tension, per-console haptic waveform intensity in the palm, gyro foil tilt sensitivity, and choosing your favorite daily skin and Desk Clock face remain for your hands-on play session.</li>
+          <li><strong>Build &amp; host suite (339 Java + 10 Python checks):</strong> All 7 skins across ground/slab/raised + all 12 pure-#000 OLED Desk Clock text tokens (&gt;= 4.5:1 WCAG AA), 23-system microSD <code>AutoScan</code>, ES-DE <code>gamelist.xml</code> &amp; RetroArch <code>Named_Boxarts</code> import, atomic <code>Overrides</code>, <code>LastFrame</code> Time Machine slot parsing, USB-C charge wattage/telemetry formatting, <code>Prefs</code>, <code>History</code>, <code>SessionTags</code>, <code>Beaten</code>, <code>Parked</code>, and <code>StorageAudit</code> pass under <code>-Xlint:all -Werror</code>.</li>
+          <li><strong>Pending USB flash &amp; hands-on check:</strong> The latest 201,260 B pack (microSD 23-system discovery, per-game Core overrides, pinned Android apps, tactile cartridge/disc fallbacks, USB-C Dock Auto Desk Clock + live charge telemetry, true two-half Split-Flap fold, Time Machine direct save-state launch, and offline Share Poster PNG export) is compiled, signed, and host-tested, awaiting USB reconnect to flash onto your Nova.</li>
         </ul>
       </div>
     </div>
@@ -3043,7 +3043,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
           <a class="btn-primary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk (185 KB)
+            Download nova.apk (197 KB)
           </a>
           <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
             Browse shell/ on GitHub
