@@ -16,6 +16,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.StatFs;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.InputDevice;
@@ -56,11 +57,18 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_TIME_TICK.equals(i.getAction())) view.invalidate(); // the header clock
-            else battery(i);
+            if (Intent.ACTION_TIME_TICK.equals(i.getAction())) {
+                syncEffectiveTheme(true);
+                view.invalidate(); // the header clock
+            } else {
+                battery(i);
+            }
         }
     };
     private static final Launcher.Readiness CHECKING = Launcher.checking();
+    private Themes.Palette preferredTheme = Themes.OBSIDIAN;
+    private boolean autoNightSkin;
+    private Parked parked;
     private String awayEdition;
     private long awaySince;
     private int repeatDx, repeatDy;
@@ -68,7 +76,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private int repeatSteps;
     private final GamepadInput gamepad = new GamepadInput(new GamepadInput.Sink() {
         @Override public void onMove(int dx, int dy) {
-            if (view != null) view.move(dx, dy);
+            if (view != null) { view.wake(); view.move(dx, dy); }
         }
         @Override public void onStartRepeat(int dx, int dy, long delayMs, boolean fromHat) {
             repeatDx = dx;
@@ -87,10 +95,16 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             if (view != null) view.clearEdge();
         }
         @Override public void onFlip() {
-            if (view != null) view.toggleFlip();
+            if (view != null) { view.wake(); view.toggleFlip(); }
+        }
+        @Override public void onFlipPeek(float fraction) {
+            if (view != null) {
+                if (fraction > 0.02f) view.wake();
+                view.setFlipPeek(fraction);
+            }
         }
         @Override public void onPalette() {
-            if (view != null) view.togglePalette();
+            if (view != null) { view.wake(); view.togglePalette(); }
         }
     });
 
@@ -110,18 +124,32 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         synth = new Synth(this);
         SharedPreferences sp = getPreferences(MODE_PRIVATE);
         synth.setEnabled(sp.getBoolean("synth", true));
+        preferredTheme = Themes.byId(sp.getString("theme", "obsidian"));
+        autoNightSkin = sp.getBoolean("auto_night_skin", false);
         view = new NovaView(this, this);
-        view.setTheme(Themes.byId(sp.getString("theme", "obsidian")), false);
+        syncEffectiveTheme(false);
         setContentView(view);
         view.requestFocus();
         sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensors != null) accelSensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
     }
 
+    private void syncEffectiveTheme(boolean animate) {
+        if (view == null) return;
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        Themes.Palette target = Themes.effective(preferredTheme, autoNightSkin, hour);
+        view.setTheme(target, animate);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         immersive();
-        if (view != null) view.requestFocus();
+        if (view != null) {
+            view.wake();
+            view.requestFocus();
+        }
+        if (parked != null) parked.reload();
+        syncEffectiveTheme(true);
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
         battery(registerReceiver(power, f));
@@ -390,7 +418,21 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public Synth synth() { return synth; }
 
     @Override public void saveThemeId(String id) {
-        getPreferences(MODE_PRIVATE).edit().putString("theme", id).apply();
+        preferredTheme = Themes.byId(id);
+        getPreferences(MODE_PRIVATE).edit().putString("theme", preferredTheme.id).apply();
+    }
+
+    @Override public boolean autoNightEnabled() { return autoNightSkin; }
+
+    @Override public void setAutoNightEnabled(boolean on) {
+        autoNightSkin = on;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("auto_night_skin", on).apply();
+        syncEffectiveTheme(true);
+    }
+
+    @Override public Parked parked() {
+        if (parked == null) parked = new Parked(new File(getExternalFilesDir(null), "parked.tsv"));
+        return parked;
     }
 
     @Override public void saveSynthEnabled(boolean on) {
@@ -425,10 +467,29 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         return out;
     }
 
+    @Override public StorageAudit.Report scanStorage() {
+        File ext = Environment.getExternalStorageDirectory();
+        long total = 0L, free = 0L;
+        try {
+            StatFs sf = new StatFs(ext.getPath());
+            total = sf.getTotalBytes();
+            free = sf.getAvailableBytes();
+        } catch (RuntimeException ignored) {
+            // Unreadable StatFs falls back to 0/0 rather than inventing bytes.
+        }
+        return StorageAudit.scan(total, free, ext, getExternalFilesDir(null),
+            stateDirs(), screenshotDirs(), CATALOGUE.isFile());
+    }
+
     // ------------------------------------------------------------------ input
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         long now = SystemClock.uptimeMillis();
+        if (view != null && view.isCurtainActive()) {
+            view.wake();
+            return true;
+        }
+        if (view != null) view.wake();
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_UP: gamepad.onDpadKeyDown(0, -1, e.getRepeatCount(), now); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: gamepad.onDpadKeyDown(0, 1, e.getRepeatCount(), now); return true;

@@ -59,15 +59,19 @@ public final class NovaView extends View {
         boolean readinessKnown();
         Synth synth();
         void saveThemeId(String id);
+        boolean autoNightEnabled();
+        void setAutoNightEnabled(boolean on);
+        Parked parked();
         void saveSynthEnabled(boolean on);
         File manualsDir();
         List<File> stateDirs();
         List<File> screenshotDirs();
+        StorageAudit.Report scanStorage();
     }
 
     static final float W = 1280, H = 960;
 
-    enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE }
+    enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE, STORAGE, HOTKEYS }
 
     /** What the on-screen keyboard edits. done() returns true to close the keyboard, false to keep the draft open. */
     interface KeyTarget {
@@ -207,7 +211,45 @@ public final class NovaView extends View {
     private long ambientAt;
     private String flipKey, launchKey;
     private long launchBloomAt;
-    private float flipTarget, flipAnim;
+    private float flipTarget, flipAnim, flipPeek;
+    private long lastInputAt = SystemClock.uptimeMillis();
+    private float curtainAlpha;
+    private static final long CURTAIN_IDLE_MS = 45_000L;
+    private final Runnable curtainCheck = this::invalidate;
+
+    public void wake() {
+        lastInputAt = SystemClock.uptimeMillis();
+        removeCallbacks(curtainCheck);
+        postDelayed(curtainCheck, CURTAIN_IDLE_MS + 250L);
+        if (curtainAlpha > 0.01f) {
+            curtainAlpha = 0f;
+            invalidate();
+        }
+    }
+
+    public boolean isCurtainActive() {
+        return curtainAlpha > 0.25f;
+    }
+
+    /** Analog Hall-effect L2 half-squeeze peeks around the physical box spine in real time. */
+    public void setFlipPeek(float fraction) {
+        float clamped = Math.max(0f, Math.min(1f, fraction));
+        if (flipTarget > 0.5f) {
+            flipPeek = 0f;
+            return;
+        }
+        if (clamped > 0.01f) {
+            Catalogue.Game g = flippableGame();
+            if (g != null) {
+                flipKey = g.editionId();
+                ensureBackLoaded(g);
+            }
+        }
+        if (Math.abs(clamped - flipPeek) > 0.005f || (clamped == 0f && flipPeek != 0f)) {
+            flipPeek = clamped;
+            invalidate();
+        }
+    }
     private float tiltX, tiltY, lastTiltDrawX, lastTiltDrawY;
     private float prevHomeScroll = Float.NaN, shelfLean;
 
@@ -560,6 +602,11 @@ public final class NovaView extends View {
             spinRoulette();
             return;
         }
+        if (s.kind == Kind.STORAGE) {
+            loadStorage(true);
+            say("Rescanning storage");
+            return;
+        }
         Catalogue.Game g = s.kind == Kind.DETAILS || s.kind == Kind.PICKER ? s.game
             : s.focus >= 0 && s.focus < nodes.size() ? nodes.get(s.focus).game : null;
         if (g == null) return;
@@ -831,6 +878,11 @@ public final class NovaView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent ev) {
+        if (isCurtainActive()) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) wake();
+            return true;
+        }
+        wake();
         int action = ev.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             boolean blocked = stale || scale <= 0 || (enterDir != 0 && SystemClock.uptimeMillis() - enteredAt < 170);
@@ -952,7 +1004,8 @@ public final class NovaView extends View {
         moving = false;
         ringWanted = false;
 
-        flipAnim = ease(flipAnim, flipTarget, 0.004f);
+        float desiredFlip = flipTarget > 0.5f ? 1f : flipPeek * 0.34f;
+        flipAnim = ease(flipAnim, desiredFlip, 0.004f);
 
         scale = Math.min(getWidth() / W, getHeight() / H);
         ox = (getWidth() - W * scale) / 2;
@@ -993,6 +1046,8 @@ public final class NovaView extends View {
             case SAVES: drawSaves(c, s); break;
             case PALETTE: drawPalette(c, s); break;
             case ROULETTE: drawRoulette(c, s, now); break;
+            case STORAGE: drawStorage(c, s); break;
+            case HOTKEYS: drawHotkeys(c, s); break;
         }
         stale = false;
         if (fixFocus(s)) {
@@ -1004,6 +1059,7 @@ public final class NovaView extends View {
 
         drawStatusCluster(c);
         drawToast(c, now);
+        drawOledCurtain(c, s, now);
         c.restore();
         if (!ringWanted) ringSnap = true;
         wasMoving = moving;
@@ -1526,9 +1582,25 @@ public final class NovaView extends View {
         float rotY = backSide ? angle - 180f : angle;
         float sinA = (float) Math.sin(Math.toRadians(angle));
 
-        // Physical extruded case spine edge while turning through 3D space.
-        if (sinA > 0.12f) {
-            float thick = 11f * sinA;
+        // Console-authentic extruded physical spine edge while turning through 3D space.
+        if (sinA > 0.08f) {
+            String sid = g.systemId();
+            float maxThick;
+            int spineColor;
+            if ("psx".equals(sid) || "dreamcast".equals(sid) || "saturn".equals(sid)) {
+                maxThick = 9.5f;
+                spineColor = theme.light ? 0xFFB8BDC4 : 0xFFDDE2E8; // jewel-case acrylic hinge
+            } else if ("ps2".equals(sid) || "gc".equals(sid) || "wii".equals(sid) || "psp".equals(sid)) {
+                maxThick = 13f;
+                spineColor = 0xFF282E38; // glossy DVD keep-case spine
+            } else if ("gbc".equals(sid) || "gb".equals(sid) || "gba".equals(sid) || "nds".equals(sid)) {
+                maxThick = 10f;
+                spineColor = 0xFF475046; // compact handheld cartridge edge
+            } else {
+                maxThick = 14f;
+                spineColor = 0xFF565B64; // matte home-console cartridge shell
+            }
+            float thick = maxThick * sinA;
             c.save();
             cam.save();
             cam.setLocation(0, 0, -16);
@@ -1538,7 +1610,7 @@ public final class NovaView extends View {
             mat.preTranslate(-rect.centerX(), -rect.centerY());
             mat.postTranslate(rect.centerX() + (backSide ? -thick : thick), rect.centerY());
             c.concat(mat);
-            p.setColor(Themes.mix(cRaised(), cInk(), 0.22f));
+            p.setColor(spineColor);
             c.drawRoundRect(rect, radius, radius, p);
             c.restore();
         }
@@ -2157,7 +2229,7 @@ public final class NovaView extends View {
         List<String> icons = new ArrayList<>();
         List<Runnable> acts = new ArrayList<>();
 
-        // 1. Live skin switcher
+        // 1. Live skin switcher + automatic 22:00 OLED Stealth shift
         titles.add("Skin: " + theme.name);
         subs.add(theme.tagline + " · A cycles");
         icons.add("@skin");
@@ -2166,6 +2238,16 @@ public final class NovaView extends View {
             setTheme(next, true);
             host.saveThemeId(next.id);
             say("Skin: " + next.name);
+        });
+        boolean nightAuto = host.autoNightEnabled();
+        titles.add("Auto night skin: " + (nightAuto ? "On" : "Off"));
+        subs.add("OLED #000 from 22:00 to 06:00");
+        icons.add("@night");
+        acts.add(() -> {
+            boolean next = !host.autoNightEnabled();
+            host.setAutoNightEnabled(next);
+            say(next ? "Auto night skin on (22:00-06:00)" : "Auto night skin off");
+            invalidate();
         });
 
         // 2. Mechanical Roulette
@@ -2202,7 +2284,26 @@ public final class NovaView extends View {
             invalidate();
         });
 
-        // 5. Core jumps
+        // 5. Storage & unified Hotkeys (Nova-specific utilities)
+        titles.add("Storage");
+        subs.add(storageReport != null
+            ? StorageAudit.formatBytes(storageReport.freeBytes) + " free · ROMs, saves & leftovers"
+            : "Capacity, ROMs, saves & old frontends");
+        icons.add("@storage");
+        acts.add(() -> {
+            stack.remove(stack.size() - 1);
+            loadStorage(false);
+            push(new Screen(Kind.STORAGE, null, null, null, null));
+        });
+        titles.add("Hotkeys");
+        subs.add("Unified Select chord across emulators");
+        icons.add("@hotkeys");
+        acts.add(() -> {
+            stack.remove(stack.size() - 1);
+            push(new Screen(Kind.HOTKEYS, null, null, null, null));
+        });
+
+        // 6. Core jumps
         titles.add("Search all games");
         subs.add("Filter by console, readiness, favourites");
         icons.add("@all");
@@ -2367,6 +2468,280 @@ public final class NovaView extends View {
 
         if (rouletteSpinning) hints(c, "B", "Cancel");
         else hints(c, "A", "Play", "X", "Spin again (or shake)", "Y", rouletteRotationOnly ? "All ready" : "Rotation", "Start", "Details", "B", "Close");
+    }
+
+    // ------------------------------------------------------------------ Storage & Hotkeys
+
+    private volatile StorageAudit.Report storageReport;
+    private volatile boolean storageLoading;
+
+    private void loadStorage(boolean force) {
+        if (storageLoading || (!force && storageReport != null)) return;
+        storageLoading = true;
+        host.background(() -> {
+            StorageAudit.Report rep = host.scanStorage();
+            post(() -> {
+                storageLoading = false;
+                if (destroyed) return;
+                storageReport = rep;
+                invalidate();
+            });
+        });
+    }
+
+    private void drawStorage(Canvas c, Screen s) {
+        header(c, "Storage");
+        StorageAudit.Report rep = storageReport;
+        if (rep == null) {
+            loadStorage(false);
+            text(c, "Measuring internal storage, ROMs, saves & frontend folders...", 64, 180, 24, cQuiet(), false, W - 128);
+            hints(c, "B", "Back");
+            return;
+        }
+
+        // Precision capacity bar (exact StatFs bytes)
+        float barX = 64, barY = 114, barW = W - 128, barH = 14;
+        float usedFrac = rep.totalBytes > 0 ? Math.max(0f, Math.min(1f, (float) rep.usedBytes / (float) rep.totalBytes)) : 0f;
+        p.setColor(cSlab());
+        c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + barH), 7, 7, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f);
+        p.setColor(cBorder());
+        c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + barH), 7, 7, p);
+        p.setStyle(Paint.Style.FILL);
+        if (usedFrac > 0.005f) {
+            p.setColor(usedFrac > 0.88f ? cWarn() : cInk());
+            c.drawRoundRect(new RectF(barX, barY, barX + Math.max(14, barW * usedFrac), barY + barH), 7, 7, p);
+        }
+
+        p.setFontFeatureSettings("tnum");
+        String capLeft = rep.totalBytes > 0
+            ? StorageAudit.formatBytes(rep.usedBytes) + " used  ·  " + StorageAudit.formatBytes(rep.freeBytes) + " free"
+            : "Internal capacity unavailable";
+        String capRight = rep.totalBytes > 0 ? StorageAudit.formatBytes(rep.totalBytes) + " total" : "";
+        text(c, capLeft, 64, 158, 21, cInk(), true, 760);
+        if (!capRight.isEmpty()) {
+            p.setTextSize(19);
+            p.setTypeface(sans);
+            text(c, capRight, W - 64 - p.measureText(capRight), 158, 19, cQuiet(), false, 300);
+        }
+        p.setFontFeatureSettings(null);
+
+        p.setColor(cBorder());
+        c.drawRect(64, 184, W - 64, 185.2f, p);
+
+        // Two-column split: left buckets (D-pad navigable), right top space-eaters & safety guidance
+        float lx = 64, lw = 460, rx = 556, rw = W - 64 - rx, topY = 212;
+        float rowH = 98, rowGap = 14;
+        for (int i = 0; i < rep.buckets.size(); i++) {
+            StorageAudit.Bucket b = rep.buckets.get(i);
+            float y = topY + i * (rowH + rowGap);
+            RectF box = new RectF(lx, y, lx + lw, y + rowH);
+            boolean on = s.focus == i;
+            final int idx = i;
+            nodes.add(new Node(new Focus.Item("st:" + b.id, box.left, box.top, box.right, box.bottom),
+                new RectF(box), () -> { s.focus = idx; invalidate(); }, null, true));
+
+            p.setColor(on ? cRaised() : cSlab());
+            c.drawRoundRect(box, 12, 12, p);
+            if (on) {
+                p.setColor(cFocus());
+                c.drawRoundRect(new RectF(box.left + 4, box.top + 14, box.left + 8, box.bottom - 14), 2, 2, p);
+            }
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(on ? 1.6f : 1.1f);
+            p.setColor(on ? cBorderStrong() : cBorder());
+            c.drawRoundRect(box, 12, 12, p);
+            p.setStyle(Paint.Style.FILL);
+
+            p.setLetterSpacing(-0.015f);
+            text(c, b.title, box.left + 22, box.top + 40, 24, on ? cInk() : cQuiet(), true, 260);
+            p.setLetterSpacing(0f);
+            text(c, b.summary, box.left + 22, box.top + 70, 17.5f, on ? cQuiet() : cFaint(), false, 260);
+
+            p.setFontFeatureSettings("tnum");
+            String sz = StorageAudit.formatBytes(b.bytes);
+            p.setTextSize(23);
+            p.setTypeface(bold);
+            text(c, sz, box.right - 20 - p.measureText(sz), box.top + 56, 23, on ? cInk() : cQuiet(), true, 160);
+            p.setFontFeatureSettings(null);
+        }
+
+        // Right detail slab for focused bucket
+        int curIdx = Math.max(0, Math.min(s.focus, rep.buckets.size() - 1));
+        StorageAudit.Bucket cur = rep.buckets.get(curIdx);
+        RectF detail = new RectF(rx, topY, rx + rw, H - 96);
+        p.setColor(cSlab());
+        c.drawRoundRect(detail, 14, 14, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f);
+        p.setColor(cBorder());
+        c.drawRoundRect(detail, 14, 14, p);
+        p.setStyle(Paint.Style.FILL);
+
+        p.setLetterSpacing(0.05f);
+        text(c, cur.title.toUpperCase(Locale.ROOT) + " BREAKDOWN", detail.left + 26, detail.top + 40, 16, cQuiet(), true, detail.width() - 52);
+        p.setLetterSpacing(0f);
+        p.setColor(cBorder());
+        c.drawRect(detail.left + 26, detail.top + 54, detail.right - 26, detail.top + 55.2f, p);
+
+        float iy = detail.top + 92;
+        if (cur.topItems.isEmpty()) {
+            text(c, "No files found in this category.", detail.left + 26, iy, 20, cQuiet(), false, detail.width() - 52);
+        } else {
+            p.setFontFeatureSettings("tnum");
+            for (int i = 0; i < Math.min(7, cur.topItems.size()); i++) {
+                StorageAudit.Entry e = cur.topItems.get(i);
+                String sz = StorageAudit.formatBytes(e.bytes);
+                String fc = e.files + (e.files == 1 ? " file" : " files");
+                p.setTextSize(19);
+                p.setTypeface(bold);
+                float sw = p.measureText(sz);
+                text(c, e.label, detail.left + 26, iy, 20, cInk(), false, detail.width() - sw - 180);
+                text(c, fc, detail.right - 26 - sw - 110, iy, 16.5f, cFaint(), false, 100);
+                text(c, sz, detail.right - 26 - sw, iy, 19, cInk(), true, sw + 4);
+                iy += 50;
+            }
+            p.setFontFeatureSettings(null);
+        }
+
+        // Bottom architectural guidance note inside detail slab
+        Parked pk = host.parked();
+        int queuedPark = pk != null ? pk.countByState(Parked.WANT_PARK) : 0;
+        int archivedPark = pk != null ? pk.countByState(Parked.ARCHIVED) : 0;
+        String guidance = cur.note;
+        if ("roms".equals(cur.id) && (queuedPark > 0 || archivedPark > 0)) {
+            guidance = queuedPark + " queued to park · " + archivedPark + " archived on Mac. Run tools/nova_tidy.py --sync-parked ~/nova-vault.";
+        }
+        p.setColor(cBorder());
+        c.drawRect(detail.left + 26, detail.bottom - 102, detail.right - 26, detail.bottom - 100.8f, p);
+        para(c, guidance, detail.left + 26, detail.bottom - 68, 17, cQuiet(), detail.width() - 52, 3);
+
+        hints(c, "Y", "Rescan", "B", "Back");
+    }
+
+    /** Pure #000 OLED burn-in care curtain after 45s idle on Home; wakes in 1 frame on any input. */
+    private void drawOledCurtain(Canvas c, Screen s, long now) {
+        boolean allow = s.kind == Kind.HOME && flipTarget < 0.5f && flipPeek < 0.02f && toastUntil <= now;
+        boolean want = allow && (now - lastInputAt) >= CURTAIN_IDLE_MS;
+        curtainAlpha = ease(curtainAlpha, want ? 1f : 0f, 0.01f);
+        if (curtainAlpha < 0.01f) return;
+
+        p.setColor(0xFF000000);
+        p.setAlpha((int) (255 * Math.min(1f, curtainAlpha * 0.98f)));
+        c.drawRect(0, 0, W, H, p);
+
+        // Gentle per-minute 14px pixel drift prevents any static OLED burn-in.
+        long min = System.currentTimeMillis() / 60000L;
+        float driftX = (float) Math.sin(min * 0.7) * 14f;
+        float driftY = (float) Math.cos(min * 0.5) * 10f;
+        int aClock = (int) (135 * curtainAlpha);
+        int aSub = (int) (95 * curtainAlpha);
+
+        p.setFontFeatureSettings("tnum");
+        p.setTextSize(88);
+        p.setTypeface(bold);
+        p.setColor(0xFFFFFFFF);
+        p.setAlpha(aClock);
+        float cw = p.measureText(clockStr);
+        c.drawText(clockStr, (W - cw) / 2f + driftX, H * 0.48f + driftY, p);
+        p.setFontFeatureSettings(null);
+
+        String sub = "Press any button to wake";
+        if (library != null) {
+            List<Catalogue.Game> row = library.continueRow(10);
+            if (!row.isEmpty()) {
+                int idx = Math.max(0, Math.min(s.rowMemo, row.size() - 1));
+                sub = row.get(idx).setTitle() + "  ·  press any button";
+            }
+        }
+        p.setTextSize(20);
+        p.setTypeface(sans);
+        p.setColor(0xFFFFFFFF);
+        p.setAlpha(aSub);
+        String fitSub = fit(sub, W - 200);
+        c.drawText(fitSub, (W - p.measureText(fitSub)) / 2f + driftX, H * 0.55f + driftY, p);
+        p.setAlpha(255);
+    }
+
+    private void drawHotkeys(Canvas c, Screen s) {
+        header(c, "Hotkeys");
+        text(c, "One implicit Select chord across RetroArch, DuckStation, NetherSX2, Dolphin & PPSSPP.",
+            64, 112, 20, cQuiet(), false, W - 128);
+        p.setColor(cBorder());
+        c.drawRect(64, 134, W - 64, 135.2f, p);
+
+        // Left column: In-game unified Select chord (7 rows)
+        float lx = 64, lw = 688, topY = 178;
+        p.setLetterSpacing(0.06f);
+        text(c, "IN-GAME  ·  HOLD SELECT + BUTTON", lx, topY, 16, cQuiet(), true, lw);
+        p.setLetterSpacing(0f);
+
+        float ry = topY + 36;
+        float rowH = 82;
+        for (int i = 0; i < Hotkeys.IN_GAME.size(); i++) {
+            Hotkeys.Binding b = Hotkeys.IN_GAME.get(i);
+            RectF row = new RectF(lx, ry, lx + lw, ry + rowH - 10);
+            p.setColor(cSlab());
+            c.drawRoundRect(row, 11, 11, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.1f);
+            p.setColor(cBorder());
+            c.drawRoundRect(row, 11, 11, p);
+            p.setStyle(Paint.Style.FILL);
+
+            float kx = keyCap(c, b.mod, row.left + 18, row.top + 43);
+            text(c, "+", kx + 8, row.top + 42, 18, cFaint(), true, 24);
+            float kx2 = keyCap(c, b.key, kx + 26, row.top + 43);
+            float ax = Math.max(kx2 + 22, row.left + 216);
+            text(c, b.action, ax, row.top + 43, 21.5f, cInk(), true, 190);
+            p.setTextSize(17);
+            p.setTypeface(sans);
+            float dw = Math.min(260, p.measureText(b.detail));
+            text(c, b.detail, row.right - 18 - dw, row.top + 42, 17, cQuiet(), false, 260);
+            ry += rowH;
+        }
+
+        // Right column: Nova Shell controls + sync note
+        float rx = 788, rw = W - 64 - rx;
+        p.setLetterSpacing(0.06f);
+        text(c, "NOVA SHELL", rx, topY, 16, cQuiet(), true, rw);
+        p.setLetterSpacing(0f);
+
+        float sy = topY + 36;
+        for (int i = 0; i < Hotkeys.SHELL.size(); i++) {
+            Hotkeys.Binding b = Hotkeys.SHELL.get(i);
+            RectF row = new RectF(rx, sy, rx + rw, sy + 76);
+            p.setColor(cSlab());
+            c.drawRoundRect(row, 11, 11, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.1f);
+            p.setColor(cBorder());
+            c.drawRoundRect(row, 11, 11, p);
+            p.setStyle(Paint.Style.FILL);
+
+            keyCap(c, b.key, row.left + 18, row.top + 45);
+            text(c, b.action, row.left + 132, row.top + 36, 20, cInk(), true, rw - 148);
+            text(c, b.detail, row.left + 132, row.top + 61, 15.5f, cQuiet(), false, rw - 148);
+            sy += 88;
+        }
+
+        // Subtle footer card on right column explaining how to sync configs cleanly
+        RectF info = new RectF(rx, sy + 14, rx + rw, H - 102);
+        p.setColor(cRaised());
+        c.drawRoundRect(info, 12, 12, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.1f);
+        p.setColor(cBorder());
+        c.drawRoundRect(info, 12, 12, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setLetterSpacing(0.05f);
+        text(c, "SYNC ACROSS EMULATORS", info.left + 20, info.top + 34, 14, cQuiet(), true, info.width() - 40);
+        p.setLetterSpacing(0f);
+        para(c, "Run tools/nova_hotkeys.py over USB to preview and apply this exact Select chord with automatic backups and revert.",
+            info.left + 20, info.top + 66, 17, cInk(), info.width() - 40, 5);
+
+        hints(c, "B", "Back");
     }
 
     // ------------------------------------------------------------------ Lists & System
@@ -2599,6 +2974,37 @@ public final class NovaView extends View {
         if (copies > 0) {
             labels.add("Save copies (" + copies + ")");
             acts.add(() -> push(new Screen(Kind.SAVES, null, g, null, null)));
+            primary.add(false);
+        }
+        if (!g.isApp() && host.parked() != null) {
+            final String pState = host.parked().stateOf(g.editionId());
+            String pLabel = Parked.ARCHIVED.equals(pState) ? "Archived on Mac"
+                : Parked.WANT_PARK.equals(pState) ? "Queued to park"
+                : "Park on Mac";
+            labels.add(pLabel);
+            acts.add(() -> {
+                if (Parked.ARCHIVED.equals(pState)) {
+                    say("Restore via tools/nova_tidy.py --restore");
+                    return;
+                }
+                long sz = 0L;
+                try {
+                    String rawSz = g.get("x-size-bytes");
+                    if (!rawSz.isEmpty()) sz = Long.parseLong(rawSz.trim());
+                    else if (!g.file().isEmpty()) {
+                        File rf = new File(g.file());
+                        if (rf.isFile()) sz = rf.length();
+                    }
+                } catch (RuntimeException ignored) {}
+                try {
+                    boolean queued = host.parked().toggleWantPark(g.editionId(), g.file(), g.setTitle(), sz);
+                    confirmSound();
+                    say(queued ? "Queued to park on Mac (run nova_tidy.py --sync-parked)" : "Removed from park queue");
+                    invalidate();
+                } catch (java.io.IOException e) {
+                    say("Could not update parked.tsv: " + e.getMessage());
+                }
+            });
             primary.add(false);
         }
 

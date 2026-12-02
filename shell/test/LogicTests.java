@@ -3,13 +3,16 @@ import info.maxwellyoung.nova.Catalogue;
 import info.maxwellyoung.nova.Focus;
 import info.maxwellyoung.nova.GamepadInput;
 import info.maxwellyoung.nova.History;
+import info.maxwellyoung.nova.Hotkeys;
 import info.maxwellyoung.nova.Json;
 import info.maxwellyoung.nova.LastFrame;
 import info.maxwellyoung.nova.Notebook;
+import info.maxwellyoung.nova.Parked;
 import info.maxwellyoung.nova.SaveCopies;
 import info.maxwellyoung.nova.LaunchSpec;
 import info.maxwellyoung.nova.Query;
 import info.maxwellyoung.nova.Shelves;
+import info.maxwellyoung.nova.StorageAudit;
 import info.maxwellyoung.nova.Themes;
 
 import java.io.File;
@@ -42,6 +45,7 @@ public final class LogicTests {
         lastFrame();
         autoScan();
         gamepadInput();
+        hotkeysAndStorage();
         String saves = System.getenv("NOVA_REAL_SAVES");
         if (saves != null && new File(saves).isDirectory()) realSaves(new File(saves));
         String real = System.getenv("NOVA_REAL_CATALOGUE");
@@ -372,6 +376,7 @@ public final class LogicTests {
             @Override public void onCancelRepeat() { log.add("cancel"); }
             @Override public void onEdgeReset() { log.add("edgeReset"); }
             @Override public void onFlip() { log.add("flip"); }
+            @Override public void onFlipPeek(float fraction) { log.add(String.format(java.util.Locale.ROOT, "peek:%.2f", fraction)); }
             @Override public void onPalette() { log.add("palette"); }
         });
 
@@ -417,6 +422,68 @@ public final class LogicTests {
             if (s.equals("palette")) pals++;
         }
         check(flips == 1 && pals == 1, "analog L2 flips once and R2 opens palette once");
+
+        // 5. Analog L2 half-squeeze emits smooth peek fraction without flipping, then resets on release.
+        log.clear();
+        gp.onMotion(0f, 0f, 0f, 0f, 0.36f, 0f, 5000L);
+        gp.onMotion(0f, 0f, 0f, 0f, 0.02f, 0f, 5040L);
+        boolean sawPeek = false, sawZero = false, flippedHalf = false;
+        for (String s : log) {
+            if (s.startsWith("peek:") && !s.equals("peek:0.00")) sawPeek = true;
+            if (s.equals("peek:0.00")) sawZero = true;
+            if (s.equals("flip")) flippedHalf = true;
+        }
+        check(sawPeek && sawZero && !flippedHalf, "L2 half-squeeze peeks smoothly and springs back without flipping");
+    }
+
+    static void hotkeysAndStorage() throws Exception {
+        // Day/night automatic OLED Stealth skin shift
+        check(Themes.effective(Themes.PAPER, true, 14) == Themes.PAPER, "daytime preserves Analogue Paper");
+        check(Themes.effective(Themes.PAPER, true, 23) == Themes.STEALTH, "23:00 auto-shifts to OLED Stealth");
+        check(Themes.effective(Themes.PAPER, true, 4) == Themes.STEALTH, "04:00 stays in OLED Stealth");
+        check(Themes.effective(Themes.PAPER, false, 23) == Themes.PAPER, "disabled auto-night keeps preferred skin");
+
+        // Atomic Park-to-Mac manifest roundtrip
+        File parkFile = new File(Files.createTempDirectory("nova-parked").toFile(), "parked.tsv");
+        Parked pk = new Parked(parkFile);
+        check(pk.toggleWantPark("ps2:ssx3", "/sdcard/ROMs/ps2/SSX 3.chd", "SSX 3", 1800000000L), "toggle queues WANT_PARK");
+        check(Parked.WANT_PARK.equals(pk.stateOf("ps2:ssx3")) && pk.countByState(Parked.WANT_PARK) == 1, "queued count is 1");
+        Parked pk2 = new Parked(parkFile);
+        check(Parked.WANT_PARK.equals(pk2.stateOf("ps2:ssx3")) && pk2.get("ps2:ssx3").bytes == 1800000000L, "parked.tsv persists atomically across reload");
+        check(!pk2.toggleWantPark("ps2:ssx3", "/sdcard/ROMs/ps2/SSX 3.chd", "SSX 3", 1800000000L), "second toggle unparks cleanly");
+        check(pk2.stateOf("ps2:ssx3") == null, "unparked item removed");
+        check(Hotkeys.IN_GAME.size() == 7, "7 unified in-game hotkeys");
+        for (Hotkeys.Binding b : Hotkeys.IN_GAME) {
+            check("Select".equals(b.mod) && !b.key.isEmpty() && !b.action.isEmpty(), "every in-game hotkey uses Select chord");
+        }
+        check(Hotkeys.SHELL.size() == 4, "4 core shell bindings");
+
+        File root = Files.createTempDirectory("nova-storage-audit").toFile();
+        File ps2 = new File(root, "ROMs/ps2");
+        File snes = new File(root, "ROMs/snes");
+        File states = new File(root, "RetroArch/states");
+        File esdeThemes = new File(root, "ES-DE/themes");
+        File esdeMedia = new File(root, "ES-DE/downloaded_media/snes/covers");
+        File pegasus = new File(root, "pegasus-frontend");
+        ps2.mkdirs(); snes.mkdirs(); states.mkdirs(); esdeThemes.mkdirs(); esdeMedia.mkdirs(); pegasus.mkdirs();
+        Files.write(new File(ps2, "ssx3.chd").toPath(), new byte[4096]);
+        Files.write(new File(snes, "ct.sfc").toPath(), new byte[1024]);
+        Files.write(new File(states, "ct.state").toPath(), new byte[512]);
+        Files.write(new File(esdeThemes, "theme.xml").toPath(), new byte[2048]);
+        Files.write(new File(esdeMedia, "ct.png").toPath(), new byte[256]);
+        Files.write(new File(pegasus, "metadata.txt").toPath(), new byte[128]);
+
+        StorageAudit.Report r = StorageAudit.scan(
+            128L * 1024 * 1024 * 1024, 60L * 1024 * 1024 * 1024,
+            root, null, Arrays.asList(states), Arrays.asList(new File(root, "ES-DE/downloaded_media")), true
+        );
+        check(r.usedBytes == 68L * 1024 * 1024 * 1024, "storage arithmetic exact");
+        check(r.buckets.size() == 4, "4 storage buckets");
+        check(r.buckets.get(0).bytes == 5120 && r.buckets.get(0).topItems.get(0).label.equals("PS2"), "ROMs sorted largest console first");
+        check(r.buckets.get(1).bytes == 512, "saves measured");
+        check(r.buckets.get(2).bytes == 256, "ES-DE downloaded_media counted as Artwork");
+        check(r.buckets.get(3).bytes == 2176 && !r.buckets.get(3).safeToArchive, "legacy bucket excludes downloaded_media and guards active Pegasus catalogue");
+        check(StorageAudit.formatBytes(135724).equals("133 KB") && StorageAudit.formatBytes(2L * 1024 * 1024 * 1024).equals("2.00 GB"), "byte formatter clean");
     }
 
     static String hex(byte[] b) {

@@ -16,11 +16,15 @@ public final class GamepadInput {
         void onCancelRepeat();
         void onEdgeReset();
         void onFlip();
+        void onFlipPeek(float fraction);
         void onPalette();
     }
 
     static final long DPAD_DEDUPE_MS = 35L;
     static final long TRIGGER_DEDUPE_MS = 80L;
+    static final float PEEK_START = 0.08f;
+    static final float TRIGGER_PRESS = 0.65f;
+    static final float TRIGGER_RELEASE = 0.25f;
 
     private final Sink sink;
 
@@ -32,6 +36,7 @@ public final class GamepadInput {
     private int lastHatDx, lastHatDy;
 
     private boolean l2AnalogDown, r2AnalogDown;
+    private float lastPeek;
     private long lastL2KeyAt = Long.MIN_VALUE / 4;
     private long lastR2KeyAt = Long.MIN_VALUE / 4;
     private long lastL2AnalogAt = Long.MIN_VALUE / 4;
@@ -81,24 +86,38 @@ public final class GamepadInput {
 
     /** Handles joystick/gamepad/dpad MotionEvent axes. */
     public void onMotion(float hatX, float hatY, float stickX, float stickY, float l2, float r2, long nowMs) {
-        // 1. Analog L2 / R2 triggers with Schmitt hysteresis.
-        if (!l2AnalogDown && l2 >= 0.65f) {
+        // 1. Analog L2 half-flip peek (0.08..0.65) + detent flip (>= 0.65) with Schmitt hysteresis.
+        if (!l2AnalogDown && l2 >= TRIGGER_PRESS) {
             l2AnalogDown = true;
+            if (lastPeek > 0f) {
+                lastPeek = 0f;
+                sink.onFlipPeek(0f);
+            }
             if (nowMs - lastL2KeyAt > TRIGGER_DEDUPE_MS) {
                 lastL2AnalogAt = nowMs;
                 sink.onFlip();
             }
-        } else if (l2AnalogDown && l2 < 0.25f) {
+        } else if (l2AnalogDown && l2 < TRIGGER_RELEASE) {
             l2AnalogDown = false;
+            if (lastPeek > 0f) {
+                lastPeek = 0f;
+                sink.onFlipPeek(0f);
+            }
+        } else if (!l2AnalogDown) {
+            float peek = l2 <= PEEK_START ? 0f : Math.min(1f, (l2 - PEEK_START) / (TRIGGER_PRESS - PEEK_START));
+            if (Math.abs(peek - lastPeek) > 0.015f || (peek == 0f && lastPeek != 0f)) {
+                lastPeek = peek;
+                sink.onFlipPeek(peek);
+            }
         }
 
-        if (!r2AnalogDown && r2 >= 0.65f) {
+        if (!r2AnalogDown && r2 >= TRIGGER_PRESS) {
             r2AnalogDown = true;
             if (nowMs - lastR2KeyAt > TRIGGER_DEDUPE_MS) {
                 lastR2AnalogAt = nowMs;
                 sink.onPalette();
             }
-        } else if (r2AnalogDown && r2 < 0.25f) {
+        } else if (r2AnalogDown && r2 < TRIGGER_RELEASE) {
             r2AnalogDown = false;
         }
 
@@ -157,6 +176,10 @@ public final class GamepadInput {
         hatDx = hatDy = 0;
         stickDx = stickDy = 0;
         l2AnalogDown = r2AnalogDown = false;
+        if (lastPeek > 0f) {
+            lastPeek = 0f;
+            sink.onFlipPeek(0f);
+        }
         sink.onCancelRepeat();
     }
 }

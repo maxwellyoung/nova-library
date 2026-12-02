@@ -88,6 +88,17 @@ public final class Themes {
         return OBSIDIAN;
     }
 
+    /** Matches Synth.java late-night curve (22:00..05:59). */
+    public static boolean isNightHour(int hourOfDay) {
+        return hourOfDay >= 22 || hourOfDay < 6;
+    }
+
+    /** Returns pure-#000 OLED Stealth during late-night hours when autoNight is enabled. */
+    public static Palette effective(Palette preferred, boolean autoNight, int hourOfDay) {
+        Palette base = preferred != null ? preferred : OBSIDIAN;
+        return autoNight && isNightHour(hourOfDay) ? STEALTH : base;
+    }
+
     /** Linear ARGB interpolation for smooth 180ms live skin morphing. */
     public static int mix(int a, int b, float t) {
         if (t <= 0f) return a;
