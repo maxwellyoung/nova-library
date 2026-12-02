@@ -1,6 +1,7 @@
 import info.maxwellyoung.nova.AutoScan;
 import info.maxwellyoung.nova.Catalogue;
 import info.maxwellyoung.nova.Focus;
+import info.maxwellyoung.nova.GamepadInput;
 import info.maxwellyoung.nova.History;
 import info.maxwellyoung.nova.Json;
 import info.maxwellyoung.nova.LastFrame;
@@ -40,6 +41,7 @@ public final class LogicTests {
         themes();
         lastFrame();
         autoScan();
+        gamepadInput();
         String saves = System.getenv("NOVA_REAL_SAVES");
         if (saves != null && new File(saves).isDirectory()) realSaves(new File(saves));
         String real = System.getenv("NOVA_REAL_CATALOGUE");
@@ -358,6 +360,63 @@ public final class LogicTests {
         check(ct.displayTitle().equals("Chrono Trigger") && ct.declaredLaunchable() && ct.boxArt().endsWith("Chrono Trigger (USA).png"), "SNES ROM ready with ES-DE cover");
         check(LaunchSpec.parse(ct.launch()).ok(), "auto-generated RetroArch route parses");
         check(ssx.displayTitle().equals("SSX 3") && !ssx.declaredLaunchable(), "PS2 ROM honestly unlaunchable when NetherSX2 not installed");
+    }
+
+    static void gamepadInput() {
+        List<String> log = new ArrayList<>();
+        GamepadInput gp = new GamepadInput(new GamepadInput.Sink() {
+            @Override public void onMove(int dx, int dy) { log.add("move:" + dx + "," + dy); }
+            @Override public void onStartRepeat(int dx, int dy, long delayMs, boolean fromHat) {
+                log.add("rep:" + dx + "," + dy + ":" + (fromHat ? "hat" : "stick"));
+            }
+            @Override public void onCancelRepeat() { log.add("cancel"); }
+            @Override public void onEdgeReset() { log.add("edgeReset"); }
+            @Override public void onFlip() { log.add("flip"); }
+            @Override public void onPalette() { log.add("palette"); }
+        });
+
+        // 1. Retroid Xbox-mode D-pad (AXIS_HAT_X = +1) moves right & schedules HAT repeat, release resets edge.
+        gp.onMotion(1f, 0f, 0f, 0f, 0f, 0f, 1000L);
+        check(log.contains("move:1,0") && log.contains("rep:1,0:hat"), "HAT right moves and schedules hat repeat");
+        // Dual KEYCODE_DPAD_RIGHT within 35 ms must dedupe (never double-step).
+        int beforeDedupe = log.size();
+        gp.onDpadKeyDown(1, 0, 0, 1015L);
+        check(log.size() == beforeDedupe, "dual KEY+HAT within dedupe window does not double-move");
+        // Key repeat (repeatCount > 0) always moves.
+        gp.onDpadKeyDown(1, 0, 1, 1020L);
+        check(log.get(log.size() - 1).equals("move:1,0"), "key repeat moves cleanly");
+        // Release HAT back to center cancels repeat and resets edge.
+        log.clear();
+        gp.onMotion(0f, 0f, 0f, 0f, 0f, 0f, 1200L);
+        check(log.contains("cancel") && log.contains("edgeReset"), "HAT release cancels repeat and resets edge");
+
+        // 2. Retro-mode KEYCODE_DPAD_DOWN followed immediately by HAT_Y=+1 dedupes cleanly.
+        log.clear();
+        gp.onDpadKeyDown(0, 1, 0, 2000L);
+        gp.onMotion(0f, 1f, 0f, 0f, 0f, 0f, 2010L);
+        int moveCount = 0;
+        for (String s : log) if (s.equals("move:0,1")) moveCount++;
+        check(moveCount == 1, "KEY then HAT within dedupe window moves exactly once");
+        gp.onMotion(0f, 0f, 0f, 0f, 0f, 0f, 2100L);
+
+        // 3. D-pad HAT has priority over simultaneous stick deflection.
+        log.clear();
+        gp.onMotion(-1f, 0f, 0.95f, 0f, 0f, 0f, 3000L);
+        check(log.contains("move:-1,0") && !log.contains("move:1,0"), "HAT left wins over right stick deflection");
+        gp.onMotion(0f, 0f, 0f, 0f, 0f, 0f, 3100L);
+
+        // 4. Analog L2/R2 triggers fire with Schmitt hysteresis and dedupe against digital L2/R2 keys.
+        log.clear();
+        gp.onMotion(0f, 0f, 0f, 0f, 0.8f, 0f, 4000L);
+        gp.onMotion(0f, 0f, 0f, 0f, 0.7f, 0f, 4020L); // still held -> no re-fire
+        check(!gp.onTriggerKeyDown(true, 4030L), "digital L2 right after analog L2 dedupes");
+        gp.onMotion(0f, 0f, 0f, 0f, 0.1f, 0.9f, 4200L); // release L2, pull R2
+        int flips = 0, pals = 0;
+        for (String s : log) {
+            if (s.equals("flip")) flips++;
+            if (s.equals("palette")) pals++;
+        }
+        check(flips == 1 && pals == 1, "analog L2 flips once and R2 opens palette once");
     }
 
     static String hex(byte[] b) {

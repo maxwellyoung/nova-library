@@ -63,7 +63,36 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private static final Launcher.Readiness CHECKING = Launcher.checking();
     private String awayEdition;
     private long awaySince;
-    private int stickDx, stickDy;
+    private int repeatDx, repeatDy;
+    private boolean repeatFromHat;
+    private int repeatSteps;
+    private final GamepadInput gamepad = new GamepadInput(new GamepadInput.Sink() {
+        @Override public void onMove(int dx, int dy) {
+            if (view != null) view.move(dx, dy);
+        }
+        @Override public void onStartRepeat(int dx, int dy, long delayMs, boolean fromHat) {
+            repeatDx = dx;
+            repeatDy = dy;
+            repeatFromHat = fromHat;
+            repeatSteps = 0;
+            ui.removeCallbacks(axisRepeat);
+            ui.postDelayed(axisRepeat, delayMs);
+        }
+        @Override public void onCancelRepeat() {
+            ui.removeCallbacks(axisRepeat);
+            repeatDx = repeatDy = 0;
+            repeatSteps = 0;
+        }
+        @Override public void onEdgeReset() {
+            if (view != null) view.clearEdge();
+        }
+        @Override public void onFlip() {
+            if (view != null) view.toggleFlip();
+        }
+        @Override public void onPalette() {
+            if (view != null) view.togglePalette();
+        }
+    });
 
     // Shoulder chord tracking (L1 + R1 opens the global Command Palette).
     private boolean l1Down, r1Down;
@@ -92,6 +121,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override protected void onResume() {
         super.onResume();
         immersive();
+        if (view != null) view.requestFocus();
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
         battery(registerReceiver(power, f));
@@ -400,10 +430,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         long now = SystemClock.uptimeMillis();
         switch (code) {
-            case KeyEvent.KEYCODE_DPAD_UP: view.move(0, -1); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: view.move(0, 1); return true;
-            case KeyEvent.KEYCODE_DPAD_LEFT: view.move(-1, 0); return true;
-            case KeyEvent.KEYCODE_DPAD_RIGHT: view.move(1, 0); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: gamepad.onDpadKeyDown(0, -1, e.getRepeatCount(), now); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: gamepad.onDpadKeyDown(0, 1, e.getRepeatCount(), now); return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT: gamepad.onDpadKeyDown(-1, 0, e.getRepeatCount(), now); return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: gamepad.onDpadKeyDown(1, 0, e.getRepeatCount(), now); return true;
             case KeyEvent.KEYCODE_BUTTON_L1:
                 if (e.getRepeatCount() == 0) {
                     l1Down = true;
@@ -429,10 +459,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                 }
                 return true;
             case KeyEvent.KEYCODE_BUTTON_L2:
-                if (e.getRepeatCount() == 0) view.toggleFlip();
+                if (e.getRepeatCount() == 0) gamepad.onTriggerKeyDown(true, now);
                 return true;
             case KeyEvent.KEYCODE_BUTTON_R2:
-                if (e.getRepeatCount() == 0) view.togglePalette();
+                if (e.getRepeatCount() == 0) gamepad.onTriggerKeyDown(false, now);
                 return true;
             case KeyEvent.KEYCODE_BUTTON_SELECT:
                 if (e.getRepeatCount() == 0) view.selectButton();
@@ -470,45 +500,38 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public boolean onKeyUp(int code, KeyEvent e) {
         if (code == KeyEvent.KEYCODE_BUTTON_L1) l1Down = false;
         if (code == KeyEvent.KEYCODE_BUTTON_R1) r1Down = false;
+        if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            gamepad.onDpadKeyUp();
+            return true;
+        }
         return super.onKeyUp(code, e);
     }
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
-        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == 0 || e.getAction() != MotionEvent.ACTION_MOVE)
+        int src = e.getSource();
+        boolean isController = (src & (InputDevice.SOURCE_JOYSTICK | InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_DPAD)) != 0;
+        if (!isController || e.getAction() != MotionEvent.ACTION_MOVE)
             return super.onGenericMotionEvent(e);
         float x = e.getAxisValue(MotionEvent.AXIS_X), y = e.getAxisValue(MotionEvent.AXIS_Y);
         float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
-        if (Math.abs(hx) > 0.5f || Math.abs(hy) > 0.5f) {
-            stopStick();
-            return true;
-        }
-        int dx = Math.abs(x) > 0.6f && Math.abs(x) > Math.abs(y) ? (int) Math.signum(x) : 0;
-        int dy = Math.abs(y) > 0.6f && Math.abs(y) >= Math.abs(x) ? (int) Math.signum(y) : 0;
-        if (dx == stickDx && dy == stickDy) return true;
-        stopStick();
-        stickDx = dx;
-        stickDy = dy;
-        if (dx != 0 || dy != 0) {
-            view.move(dx, dy);
-            stickRepeats = 0;
-            ui.postDelayed(stickRepeat, 360);
-        }
+        float l2 = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
+        float r2 = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
+        gamepad.onMotion(hx, hy, x, y, l2, r2, SystemClock.uptimeMillis());
         return true;
     }
 
-    private int stickRepeats;
-    private final Runnable stickRepeat = new Runnable() {
+    private final Runnable axisRepeat = new Runnable() {
         @Override public void run() {
-            if (stickDx == 0 && stickDy == 0) return;
-            view.move(stickDx, stickDy);
-            stickRepeats++;
-            ui.postDelayed(this, stickRepeats < 6 ? 130 : stickRepeats < 16 ? 90 : 60);
+            if (repeatDx == 0 && repeatDy == 0) return;
+            if (view != null) view.move(repeatDx, repeatDy);
+            repeatSteps++;
+            ui.postDelayed(this, GamepadInput.nextRepeatDelayMs(repeatSteps, repeatFromHat));
         }
     };
 
     private void stopStick() {
-        ui.removeCallbacks(stickRepeat);
-        stickDx = stickDy = 0;
+        gamepad.reset();
     }
 
     private void askForFiles() {

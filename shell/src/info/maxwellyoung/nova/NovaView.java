@@ -436,6 +436,10 @@ public final class NovaView extends View {
     private boolean stale;
     private int edgeDx, edgeDy;
 
+    public void clearEdge() {
+        edgeDx = edgeDy = 0;
+    }
+
     public void move(int dx, int dy) {
         if (stale) return;
         Screen s = top();
