@@ -67,6 +67,8 @@ public final class NovaView extends View {
         Prefs prefs();
         void savePrefs();
         void openHomeSettings();
+        boolean isDefaultHome();
+        String defaultHomeLabel();
         Parked parked();
         Beaten beaten();
         SessionTags sessionTags();
@@ -279,6 +281,16 @@ public final class NovaView extends View {
             curtainAlpha = 0f;
             invalidate();
         }
+    }
+
+    /** Called when Android delivers CATEGORY_HOME to Nova (Home button or Recents Clear All). */
+    public void onHomeIntent() {
+        wake();
+        while (stack.size() > 1) {
+            stack.remove(stack.size() - 1);
+        }
+        ringSnap = true;
+        invalidate();
     }
 
     /** Instant full-screen OLED Desk Clock stand mode (from Settings X or Command Palette). */
@@ -3242,7 +3254,17 @@ public final class NovaView extends View {
         List<String> icons = new ArrayList<>();
         List<Runnable> acts = new ArrayList<>();
 
-        // 1. Live skin switcher + Settings
+        // 1. Live skin switcher + Settings (+ 1-tap Default Home fix if another launcher owns Home/Clear All)
+        if (!host.isDefaultHome()) {
+            String curHome = host.defaultHomeLabel();
+            titles.add("Set Nova as Default Home");
+            subs.add("Currently " + curHome + " · stops Clear All returning there");
+            icons.add("@settings");
+            acts.add(() -> {
+                stack.remove(stack.size() - 1);
+                host.openHomeSettings();
+            });
+        }
         titles.add("Skin: " + theme.name);
         subs.add("Cycles live · " + theme.tagline);
         icons.add("@skin");
@@ -4586,7 +4608,7 @@ public final class NovaView extends View {
             pr.dockClock ? "On" : "Off",
             pr.brightnessLabel(),
             pr.batteryLabel(),
-            "Open picker"
+            host.isDefaultHome() ? "Nova (active)" : (host.defaultHomeLabel() + " -> Switch")
         };
 
         float lx = 64, lw = 568, rx = 668, rw = W - 64 - rx, topY = 108;
@@ -5041,18 +5063,24 @@ public final class NovaView extends View {
                 break;
             }
             default: { // Default Home app
+                boolean activeHome = host.isDefaultHome();
+                String curHome = host.defaultHomeLabel();
                 p.setTextSize(42);
                 p.setTypeface(heavy);
-                p.setColor(cInk());
+                p.setColor(activeHome ? cAccent() : cInk());
                 String title = "NOVA";
                 c.drawText(title, stage.centerX() - p.measureText(title) / 2f, stage.centerY() - 6, p);
-                String sub = "Android Default Home App";
+                String sub = activeHome ? "Active Android Home App" : ("Current Home: " + curHome);
                 p.setTextSize(19);
-                p.setTypeface(sans);
-                p.setColor(cQuiet());
+                p.setTypeface(activeHome ? bold : sans);
+                p.setColor(activeHome ? cInk() : cQuiet());
                 c.drawText(sub, stage.centerX() - p.measureText(sub) / 2f, stage.centerY() + 34, p);
-                caption = "Press A to open Android's Home app picker";
-                detail = "Select Nova as your default launcher so pressing the handheld Home button always returns straight to your library shelf.";
+                caption = activeHome
+                    ? "Nova is your Default Home app"
+                    : ("Press A to switch Default Home from " + curHome);
+                detail = activeHome
+                    ? "Swiping up and tapping Clear All or pressing Home always stays on Nova. Press A anytime if you want to switch back."
+                    : ("Right now Android Recents Clear All drops back to " + curHome + ". Set Nova as Default Home so Clear All and Home stay in Nova.");
                 break;
             }
         }

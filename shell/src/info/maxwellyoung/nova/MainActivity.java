@@ -58,8 +58,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private History history;
     private Library library;
     private Shelves shelves;
+    private static final int REQ_ROLE_HOME = 901;
     private Map<String, Launcher.Readiness> readiness = new HashMap<>();
     private boolean readinessKnown;
+    private boolean cachedDefaultHome;
+    private String cachedDefaultHomeLabel = "Other";
     private long catalogueStamp;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final BroadcastReceiver power = new BroadcastReceiver() {
@@ -181,6 +184,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
         prefs.brightnessPct = Prefs.normalizeBrightnessPct(sp.getInt("brightness_pct", 0));
         synth.setMode(prefs.audioMode);
+        refreshDefaultHome();
         view = new NovaView(this, this);
         syncEffectiveTheme(false);
         applyWindowBrightness();
@@ -223,8 +227,28 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasCategory(Intent.CATEGORY_HOME) && view != null) {
+            view.onHomeIntent();
+        }
+    }
+
+    @Override @SuppressWarnings("deprecation") protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_ROLE_HOME) {
+            refreshDefaultHome();
+            if (view != null) {
+                if (cachedDefaultHome) view.say("Nova set as Default Home");
+                view.invalidate();
+            }
+        }
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        refreshDefaultHome();
         immersive();
         if (view != null) {
             view.wake();
@@ -586,7 +610,45 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         applyWindowBrightness();
     }
 
-    @Override public void openHomeSettings() {
+    private void refreshDefaultHome() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(home, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            if (ri == null || ri.activityInfo == null) {
+                cachedDefaultHome = false;
+                cachedDefaultHomeLabel = "Not set";
+                return;
+            }
+            if (getPackageName().equals(ri.activityInfo.packageName)) {
+                cachedDefaultHome = true;
+                cachedDefaultHomeLabel = "Nova (active)";
+                return;
+            }
+            cachedDefaultHome = false;
+            CharSequence lbl = ri.loadLabel(getPackageManager());
+            String s = lbl != null ? lbl.toString().trim() : ri.activityInfo.packageName;
+            cachedDefaultHomeLabel = s.isEmpty() ? ri.activityInfo.packageName : s;
+        } catch (RuntimeException ignored) {
+            cachedDefaultHome = false;
+            cachedDefaultHomeLabel = "Other";
+        }
+    }
+
+    @Override public boolean isDefaultHome() { return cachedDefaultHome; }
+
+    @Override public String defaultHomeLabel() { return cachedDefaultHomeLabel; }
+
+    @Override @SuppressWarnings("deprecation") public void openHomeSettings() {
+        try {
+            android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(Context.ROLE_SERVICE);
+            if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+                    && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), REQ_ROLE_HOME);
+                return;
+            }
+        } catch (RuntimeException ignored) {
+            // Fall through to Android Home settings picker.
+        }
         try {
             startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
         } catch (RuntimeException e) {
