@@ -1696,8 +1696,16 @@ public final class NovaView extends View {
     private void drawArt(Canvas c, Catalogue.Game g, RectF rect, float radius, int decodeW, float opacity, boolean rim) {
         Bitmap b = cover(g, decodeW);
         float f = b == null ? 0 : landed();
-        if (b == null || f < 1) drawCard(c, g, rect, radius, (int) (255 * opacity * (1 - f * 0.999f)));
-        if (b != null) {
+        if (b == null) {
+            drawCard(c, g, rect, radius, (int) (255 * opacity));
+        } else {
+            if (f < 1f) {
+                // Solid matte surface behind fading artwork (never text placeholder bleed-through).
+                p.setColor(cSlab());
+                p.setAlpha((int) (255 * opacity));
+                c.drawRoundRect(rect, radius, radius, p);
+                p.setAlpha(255);
+            }
             clip.reset();
             clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
             c.save();
@@ -1710,7 +1718,7 @@ public final class NovaView extends View {
         if (rim) {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.25f);
-            p.setColor(theme.light ? 0x26000000 : 0x26FFFFFF);
+            p.setColor(theme.light ? 0x28000000 : 0x2EFFFFFF);
             c.drawRoundRect(rect, radius, radius, p);
             p.setStyle(Paint.Style.FILL);
         }
@@ -1795,7 +1803,9 @@ public final class NovaView extends View {
         }
 
         // Sequential layout using animated widths guarantees x=64 flush AND uniform 26px gaps.
-        float maxH = 342, gap = 26, top = 114, baseLine = top + maxH;
+        // Calm museum-horizon height curve preserves every console's exact physical box aspect ratio
+        // while keeping tall portrait cases and wide landscape boxes visually balanced on one shelf.
+        float maxH = 326, gap = 26, top = 114, baseLine = top + maxH;
         float[] xs = new float[row.size()], ws = new float[row.size()], hs = new float[row.size()], ls = new float[row.size()];
         float[] targetXs = new float[row.size()], targetWs = new float[row.size()];
         float acc = 0, targetAcc = 0;
@@ -1807,7 +1817,7 @@ public final class NovaView extends View {
             lift.put(wk, l);
             ls[i] = l;
             float a = aspect(g);
-            float ht = maxH * Math.min(1f, (float) Math.sqrt(1.06f / a));
+            float ht = maxH * Math.min(1f, Math.max(0.84f, (float) Math.pow(1.06f / a, 0.28)));
             float wt = ht * a;
             float baseW = ease(widths.containsKey(wk) ? widths.get(wk) : wt, wt, 0.3f);
             widths.put(wk, baseW);
@@ -1935,7 +1945,9 @@ public final class NovaView extends View {
             Launcher.Readiness rd = host.readiness(playable != null ? playable : g);
             boolean unknown = !host.readinessKnown();
 
+            p.setLetterSpacing(-0.024f);
             text(c, g.setTitle(), 64, cy, 40, onRow ? cInk() : cQuiet(), true, W - 128);
+            p.setLetterSpacing(0f);
             float mx = 64, my = cy + 38;
             p.setColor(cQuiet());
             if (PlatformMarks.draw(c, g.systemId(), mx, my - 18, 26, 20, 0f, p)) mx += 34;
@@ -1978,9 +1990,13 @@ public final class NovaView extends View {
             }
         }
 
+        // Hairline architectural rule separating the hero shelf from the Library dock.
+        p.setColor(cBorder());
+        c.drawRect(64, 666, W - 64, 667.2f, p);
+
         // Library row.
-        p.setLetterSpacing(0.05f);
-        text(c, "LIBRARY", 64, 704, 19, cQuiet(), true, 400);
+        p.setLetterSpacing(0.06f);
+        text(c, "LIBRARY", 64, 704, 18.5f, cQuiet(), true, 400);
         p.setLetterSpacing(0f);
         List<String> ids = new ArrayList<>();
         ids.add("@all");
@@ -2060,6 +2076,11 @@ public final class NovaView extends View {
 
             p.setColor(focused ? cRaised() : cSlab());
             c.drawRoundRect(box, 14, 14, p);
+            if (focused) {
+                // Subtle top-edge studio sheen on active library tile.
+                p.setColor(theme.light ? 0x22FFFFFF : 0x26FFFFFF);
+                c.drawRect(box.left + 14, box.top + 1, box.right - 14, box.top + 2.2f, p);
+            }
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.25f);
             p.setColor(focused ? cBorderStrong() : cBorder());
@@ -2067,8 +2088,12 @@ public final class NovaView extends View {
             p.setStyle(Paint.Style.FILL);
 
             drawTileGlyph(c, id, box.left + 18, box.top + 16, 24, focused ? cInk() : cQuiet());
+            p.setLetterSpacing(-0.015f);
             text(c, name, box.left + 18, box.top + 72, 23, cInk(), true, tw - 36);
+            p.setLetterSpacing(0f);
+            p.setFontFeatureSettings("tnum");
             text(c, sub, box.left + 18, box.top + 98, 17, focused ? cQuiet() : subColor, false, tw - 36);
+            p.setFontFeatureSettings(null);
         }
         if (tileLayer >= 0) {
             applyHorizontalMask(c, ty - 16, ty + th + 12, fadeTileL, fadeTileR);
@@ -2124,6 +2149,8 @@ public final class NovaView extends View {
         p.setLetterSpacing(0.06f);
         text(c, "NOVA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw - 56);
         p.setLetterSpacing(0f);
+        p.setColor(cBorder());
+        c.drawRect(px + 20, py + 58, px + pw - 20, py + 59.2f, p);
 
         List<String> titles = new ArrayList<>();
         List<String> subs = new ArrayList<>();
@@ -2166,7 +2193,7 @@ public final class NovaView extends View {
         // 4. Procedural hardware synth toggle
         boolean synthOn = host.synth() != null && host.synth().isEnabled();
         titles.add("Hardware acoustics: " + (synthOn ? "On" : "Muted"));
-        subs.add("Console-tuned PCM ticks & cartridge latch");
+        subs.add("Console-tuned 24 kHz PCM & haptics");
         icons.add("@synth");
         acts.add(() -> {
             boolean next = !(host.synth() != null && host.synth().isEnabled());
@@ -2237,9 +2264,22 @@ public final class NovaView extends View {
                 clipped, acts.get(i), null, true).sys(icons.get(i).startsWith("@") ? null : icons.get(i)));
             if (y < rowTop - rowH || y > rowTop + visible * rowH) continue;
             boolean on = s.focus == i;
+            if (on) {
+                p.setColor(cFocus());
+                c.drawRoundRect(new RectF(hb.left + 3, hb.top + 11, hb.left + 6.5f, hb.bottom - 11), 2, 2, p);
+            }
             String ic = icons.get(i);
             float tx = hb.left + 20;
-            if (!ic.startsWith("@")) {
+            if ("@skin".equals(ic)) {
+                p.setColor(cGround());
+                c.drawCircle(tx + 9, hb.centerY(), 8.5f, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.5f);
+                p.setColor(cInk());
+                c.drawCircle(tx + 9, hb.centerY(), 8.5f, p);
+                p.setStyle(Paint.Style.FILL);
+                tx += 28;
+            } else if (!ic.startsWith("@")) {
                 p.setColor(on ? cInk() : cQuiet());
                 if (PlatformMarks.draw(c, ic, tx, hb.top + 16, 26, 20, 0f, p)) tx += 34;
             }
@@ -2281,7 +2321,13 @@ public final class NovaView extends View {
         }
         Catalogue.Game cur = roulettePool.get(rouletteIdx % roulettePool.size());
         String poolLabel = (rouletteRotationOnly ? "Your rotation" : "All ready") + " · " + roulettePool.size() + " ready";
-        text(c, poolLabel, 64, 114, 19, cQuiet(), false, 600);
+        float rx = 64;
+        if (!rouletteSpinning) {
+            rx = drawDot(c, rx, 114, cOk());
+            text(c, "Locked in · " + poolLabel, rx, 114, 19, cInk(), true, 640);
+        } else {
+            text(c, "Spinning · " + poolLabel, rx, 114, 19, cQuiet(), false, 640);
+        }
 
         RectF stage = new RectF((W - 440) / 2f, 152, (W + 440) / 2f, 152 + 430);
         RectF drawn = drawCover(c, cur, stage, true, !rouletteSpinning, false);
@@ -2290,10 +2336,12 @@ public final class NovaView extends View {
         }
 
         float ty = drawn.bottom + 54;
+        p.setLetterSpacing(-0.024f);
         p.setTextSize(40);
         p.setTypeface(heavy);
         String tStr = fit(cur.setTitle(), W - 160);
         text(c, tStr, (W - p.measureText(tStr)) / 2f, ty, 40, cInk(), true, W - 160);
+        p.setLetterSpacing(0f);
 
         String sub = library.shortName(cur.systemId()) + library.lastLine(cur);
         p.setTextSize(21);

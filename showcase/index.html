@@ -510,14 +510,14 @@
   .hw-home  { left: 19.1%; top: 82.8%; width: 3.8%;  height: 7.6%; }
   .hw-back  { left: 80.7%; top: 82.8%; width: 3.8%;  height: 7.6%; }
 
-  /* ── Inside Nova OS (640x480 logical space) ── */
+  /* ── Inside Nova OS (640x480 logical space = exact 0.5x of 1280x960 NovaView.java) ── */
   .s-top {
     position: relative;
     z-index: 3;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    padding: 20px 30px 4px;
+    padding: 18px 32px 6px;
     flex-shrink: 0;
   }
   .s-title-row {
@@ -526,31 +526,37 @@
     gap: 10px;
   }
   .s-title {
-    font-size: 22px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: -0.03em;
-    color: var(--ink);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--quiet);
     transition: color 180ms ease;
   }
   .s-sub {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
     color: var(--quiet);
   }
   .s-status {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 12px;
+    font-size: 10.5px;
     color: var(--quiet);
     cursor: pointer;
-    padding: 3px 6px;
-    border-radius: 6px;
+    padding: 2px 5px;
+    border-radius: 5px;
     background: transparent;
     border: 0;
     transition: background-color 140ms ease;
+  }
+  .s-status #clockText {
+    color: var(--ink);
+    font-weight: 700;
   }
   .s-status:hover { background: var(--raised); }
   .batt {
@@ -558,12 +564,17 @@
     align-items: center;
     gap: 4px;
   }
+  .batt-bolt {
+    color: #E2BE5B;
+    font-size: 10px;
+    line-height: 1;
+  }
   .batt-shell {
-    width: 18px;
+    width: 19px;
     height: 9px;
-    border: 1.5px solid var(--quiet);
-    border-radius: 2px;
-    padding: 1px;
+    border: 1.25px solid var(--quiet);
+    border-radius: 2.5px;
+    padding: 1.5px;
     position: relative;
     display: flex;
     align-items: center;
@@ -571,39 +582,38 @@
   .batt-shell::after {
     content: "";
     position: absolute;
-    right: -3.5px;
+    right: -3px;
     top: 2px;
-    width: 2px;
+    width: 1.8px;
     height: 3.5px;
     border-radius: 0 1px 1px 0;
     background: var(--quiet);
   }
   .batt-fill {
-    width: 78%;
+    width: 100%;
     height: 100%;
-    background: var(--ok);
+    background: var(--quiet);
     border-radius: 1px;
   }
 
-  /* Cover Shelf inside 640x480: Heroic 204px uniform height, spring-driven track */
+  /* Cover Shelf inside 640x480: Exact 0.5x NovaView.java museum-horizon rail */
   .shelf-stage {
     position: relative;
     z-index: 2;
-    flex: 1;
+    height: 176px;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     overflow: hidden;
-    padding: 4px 0 2px;
-    min-height: 0;
+    padding: 8px 0 6px;
+    flex-shrink: 0;
   }
-  /* Subtle edge feather masks off-screen adjacent box borders cleanly (zero 1px hairline on OLED Stealth) */
   .shelf-stage::before,
   .shelf-stage::after {
     content: "";
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 14px;
+    width: 18px;
     pointer-events: none;
     z-index: 5;
   }
@@ -617,20 +627,20 @@
   }
   .shelf-track {
     display: flex;
-    align-items: center;
-    gap: 20px;
-    padding-left: 30px;
+    align-items: flex-end;
+    gap: 13px;
+    padding-left: 32px;
+    padding-right: 32px;
     will-change: transform;
   }
 
   .cover-slot {
     position: relative;
     flex-shrink: 0;
-    height: 204px;
     perspective: 1100px;
     cursor: pointer;
-    transform-origin: center center;
-    opacity: 0.62;
+    transform-origin: center bottom;
+    opacity: 0.70;
     transition: opacity 200ms var(--ease-out);
     will-change: transform, opacity;
   }
@@ -638,6 +648,29 @@
     opacity: 1;
     z-index: 4;
   }
+  .nova-screen[data-zone="library"] .cover-slot {
+    opacity: 0.78;
+  }
+  .nova-screen[data-zone="library"] .cover-slot.focused .box-front {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  }
+  .cover-fav-badge {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(10, 11, 13, 0.78);
+    color: var(--star);
+    font-size: 8.5px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+  }
+  .cover-slot.is-fav .cover-fav-badge { display: flex; }
 
   .box-3d {
     position: relative;
@@ -817,20 +850,21 @@
     color: var(--ok);
   }
 
-  /* Focused Info Footer inside 640x480 */
+  /* Focused Info + Architectural Stopping-Note Slip inside 640x480 */
   .s-meta {
     position: relative;
     z-index: 3;
-    padding: 2px 30px 12px;
+    padding: 6px 32px 10px;
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
     text-align: left;
     flex-shrink: 0;
   }
   .s-meta-inner {
     min-width: 0;
+    max-width: 100%;
     transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
   }
   .s-meta-inner.swapping {
@@ -838,18 +872,20 @@
     transform: translateY(3px);
   }
   .s-game-title {
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -0.025em;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.024em;
     color: var(--ink);
     line-height: 1.15;
+    transition: color 160ms ease;
   }
+  .nova-screen[data-zone="library"] .s-game-title { color: var(--quiet); }
   .s-game-meta {
     display: flex;
     align-items: center;
-    gap: 7px;
-    margin-top: 4px;
-    font-size: 13px;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 10.5px;
     color: var(--quiet);
   }
   .s-sys-icon {
@@ -857,43 +893,138 @@
     align-items: center;
     color: var(--quiet);
   }
-  .s-sys-icon svg { width: 14px; height: 14px; fill: currentColor; }
+  .s-sys-icon svg { width: 12px; height: 12px; fill: currentColor; }
   .s-ready-dot {
-    width: 7px;
-    height: 7px;
+    width: 5.5px;
+    height: 5.5px;
     border-radius: 50%;
     background: var(--ok);
     display: inline-block;
+    margin-left: 3px;
   }
   .s-note-line {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    max-width: 576px;
+    margin-top: 7px;
+    padding: 4px 10px 4px 10px;
+    border-radius: 5px;
+    background: var(--slab);
+    border: 1px solid var(--border);
+    border-left: 2.5px solid var(--star);
+    font-size: 10px;
     font-weight: 500;
-    color: var(--star);
-    margin-top: 4px;
+    color: var(--ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .s-index {
-    font-family: var(--font-mono);
+
+  /* Real Interactive LIBRARY Console Rail (exact 0.5x twin of NovaView.java Library dock) */
+  .s-library {
+    position: relative;
+    z-index: 3;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 10px 32px 6px;
+    min-height: 0;
+  }
+  .s-lib-rule {
+    height: 1px;
+    background: var(--border);
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .s-lib-kicker {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--quiet);
+    text-align: left;
+    margin-bottom: 8px;
+  }
+  .s-lib-viewport {
+    position: relative;
+    overflow: hidden;
+    margin: 0 -4px;
+    padding: 4px 4px 2px;
+  }
+  .s-lib-track {
+    display: flex;
+    gap: 8px;
+    transition: transform 200ms var(--ease-out);
+    will-change: transform;
+  }
+  .s-lib-tile {
+    flex-shrink: 0;
+    width: 96px;
+    height: 57px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: var(--slab);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    transition: transform 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease;
+  }
+  .s-lib-tile:hover {
+    background: var(--raised);
+    border-color: var(--border-strong);
+  }
+  .s-lib-tile.focused {
+    background: var(--raised);
+    border: 1.5px solid var(--focus);
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 18px rgba(0, 0, 0, 0.42);
+  }
+  .s-lib-tile.focused::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 7px;
+    right: 7px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.24);
+    pointer-events: none;
+  }
+  .s-lib-icon {
+    display: inline-flex;
+    color: var(--quiet);
+  }
+  .s-lib-tile.focused .s-lib-icon { color: var(--ink); }
+  .s-lib-icon svg { width: 12px; height: 12px; fill: currentColor; }
+  .s-lib-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .s-lib-sub {
+    font-size: 8.5px;
     font-variant-numeric: tabular-nums;
-    font-size: 13px;
-    color: var(--faint);
-    white-space: nowrap;
+    color: var(--quiet);
+    line-height: 1.1;
   }
 
-  /* Synchronized Keycap Hint Bar inside 640x480 */
+  /* Synchronized Circular Gamepad Hint Bar inside 640x480 (exact match to NovaView.java) */
   .s-hints {
     position: relative;
     z-index: 3;
-    padding: 10px 30px 14px;
-    border-top: 1px solid var(--border);
+    padding: 6px 32px 14px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 12px;
+    justify-content: flex-start;
+    gap: 14px;
+    font-size: 9.5px;
     color: var(--quiet);
     flex-shrink: 0;
   }
@@ -905,13 +1036,12 @@
   .hint-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     background: transparent;
     border: 0;
     color: var(--quiet);
     cursor: pointer;
-    padding: 3px 4px;
-    border-radius: 5px;
+    padding: 2px 0;
     transition: color 120ms ease;
   }
   .hint-btn:hover { color: var(--ink); }
@@ -919,24 +1049,116 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 21px;
-    height: 19px;
-    padding: 0 5px;
-    border-radius: 4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4.5px;
+    border-radius: 999px;
     border: 1px solid var(--border-strong);
-    background: var(--raised);
+    background: rgba(255, 255, 255, 0.07);
     color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 8px;
+    font-weight: 700;
     transition: transform 110ms var(--ease-out), background-color 110ms ease, border-color 110ms ease, box-shadow 110ms ease;
   }
   .cap.pressed {
-    transform: translateY(1.5px) scale(0.90);
+    transform: translateY(1px) scale(0.90);
     border-color: var(--ok);
     background: var(--focus);
     color: var(--ground);
-    box-shadow: 0 0 10px rgba(107, 203, 139, 0.55);
+    box-shadow: 0 0 8px rgba(107, 203, 139, 0.55);
+  }
+
+  /* In-Screen System List View (exact twin of NovaView.java drawSystem / dpad-3-system.png) */
+  .sys-view {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    background: var(--ground);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-out), visibility 0s linear 150ms;
+  }
+  .sys-view.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 150ms var(--ease-out), visibility 0s linear 0s;
+  }
+  .sys-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 24px;
+    padding: 14px 32px 12px;
+    min-height: 0;
+    text-align: left;
+  }
+  .sys-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+  }
+  .sys-row {
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  }
+  .sys-row.active {
+    background: var(--raised);
+    border-color: var(--border-strong);
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .sys-row.active::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 6px;
+    bottom: 6px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: var(--focus);
+  }
+  .sys-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sys-art {
+    width: 100%;
+    max-height: 186px;
+    object-fit: contain;
+    object-position: left top;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.50);
+    background: var(--slab);
+  }
+  .sys-meta-1 {
+    font-size: 10px;
+    color: var(--quiet);
+    margin-top: 10px;
+  }
+  .sys-meta-2 {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: var(--ink);
+    margin-top: 4px;
   }
 
   /* Inside-screen Modals (desktop inside 4:3 AMOLED; mobile portaled to body as full-viewport sheet) */
@@ -1033,7 +1255,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 3.5px 9px;
+    padding: 4px 10px;
     border-radius: 5px;
     background: transparent;
     border: 1px solid transparent;
@@ -1041,11 +1263,22 @@
     font-size: 11.5px;
     line-height: 1.22;
     color: var(--ink);
+    position: relative;
     transition: background-color 110ms ease, border-color 110ms ease;
   }
   .cmd-row:hover, .cmd-row.active {
     background: var(--raised);
     border-color: var(--border-strong);
+  }
+  .cmd-row.active::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    bottom: 4px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: var(--focus);
   }
   .cmd-row small {
     font-family: var(--font-mono);
@@ -1059,28 +1292,46 @@
   }
 
   .roulette-body {
-    padding: 18px 16px 16px;
+    padding: 12px 16px 14px;
     text-align: center;
   }
   .roulette-slot {
-    padding: 16px 12px;
+    padding: 10px 12px;
     border-radius: 9px;
-    background: var(--raised);
-    border: 1px solid var(--border-strong);
-    margin-bottom: 14px;
+    background: var(--ground);
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .roulette-art {
+    height: 112px;
+    max-width: 190px;
+    width: auto;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+    margin-bottom: 10px;
+    transition: border-color 140ms ease, box-shadow 180ms ease;
+  }
+  .roulette-art.locked {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 14px 30px rgba(0, 0, 0, 0.65);
   }
   .roulette-name {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.024em;
     color: var(--ink);
-    min-height: 24px;
+    min-height: 22px;
   }
   .roulette-sys {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--quiet);
-    margin-top: 3px;
+    margin-top: 2px;
   }
   .roulette-actions {
     display: flex;
@@ -1821,6 +2072,8 @@
     /* Hide tiny scaled in-screen hints & meta on phones; show readable full-size bar right below bezel */
     .s-hints { display: none; }
     .s-meta { display: none; }
+    .s-library { display: none; }
+    .shelf-stage { flex: 1; height: auto; align-items: center; }
     .mobile-meta-bar { display: block; }
 
     /* Mobile dialogs lift cleanly to full-viewport readable sheet with >=44px controls */
@@ -2058,17 +2311,18 @@
           <!-- Exact 4:3 Laminated AMOLED Screen Inset -->
           <div class="nova-screen-slot">
             <div class="nova-amoled" id="amoledSlot">
-              <div class="nova-screen" id="novaScreen" data-skin="obsidian" role="application" aria-label="Interactive Nova Shell screen">
+              <div class="nova-screen" id="novaScreen" data-skin="obsidian" data-zone="shelf" role="application" aria-label="Interactive Nova Shell screen">
                 <div class="ambient-wash" id="ambientWash"></div>
 
                 <div class="s-top">
                   <div class="s-title-row">
-                    <span class="s-title">Nova</span>
-                    <span class="s-sub" id="skinSub">Showcase &middot; Obsidian</span>
+                    <span class="s-title">CONTINUE</span>
+                    <span class="s-sub" id="metaIndex">1 / 8</span>
+                    <span id="skinSub" hidden>Obsidian</span>
                   </div>
                   <button class="s-status" id="statusCluster" type="button" title="Open Command Palette">
                     <span id="clockText">12:00</span>
-                    <span class="batt"><span class="batt-shell"><span class="batt-fill"></span></span>84%</span>
+                    <span class="batt"><span class="batt-bolt" aria-hidden="true">&#9889;</span>100%<span class="batt-shell"><span class="batt-fill"></span></span></span>
                   </button>
                 </div>
 
@@ -2080,33 +2334,74 @@
                   <div class="s-meta-inner" id="metaInner">
                     <div class="s-game-title" id="metaTitle">Chrono Trigger</div>
                     <div class="s-game-meta">
-                      <span class="s-ready-dot"></span>
                       <span class="s-sys-icon" id="metaIcon"></span>
-                      <span id="metaSys">Super Nintendo &middot; RetroArch (Snes9x)</span>
+                      <span id="metaSys">SNES &middot; last started today</span>
+                      <span class="s-ready-dot"></span>
+                      <span>Ready</span>
                     </div>
-                    <div class="s-note-line" id="metaNote">Note: 1000 AD Guardia Forest, heading back to Millennial Fair</div>
+                    <div class="s-note-line" id="metaNote">Stopped: 1000 AD Guardia Forest, heading back to Millennial Fair</div>
                   </div>
-                  <div class="s-index" id="metaIndex">1 / 8</div>
                 </div>
 
-                <div class="s-hints">
-                  <div class="hint-group">
+                <div class="s-library" id="librarySection">
+                  <div class="s-lib-rule"></div>
+                  <div class="s-lib-kicker">LIBRARY</div>
+                  <div class="s-lib-viewport">
+                    <div class="s-lib-track" id="libraryTrack"></div>
+                  </div>
+                </div>
+
+                <div class="s-hints" id="hintsBar">
+                  <div class="hint-group" id="hintsShelf">
                     <button class="hint-btn" data-act="play" type="button"><span class="cap" data-cap="play">A</span> Play</button>
-                    <button class="hint-btn" data-act="flip" type="button"><span class="cap" data-cap="flip">L2</span> Flip box</button>
-                    <button class="hint-btn" data-act="roulette" type="button"><span class="cap" data-cap="roulette">SEL</span> Roulette</button>
+                    <button class="hint-btn" data-act="fav" type="button"><span class="cap" data-cap="fav">Y</span> <span id="favHintLabel">Favourite</span></button>
+                    <button class="hint-btn" data-act="flip" type="button"><span class="cap" data-cap="flip">L2</span> Flip</button>
+                    <button class="hint-btn" data-act="roulette" type="button"><span class="cap" data-cap="roulette">Select</span> Roulette</button>
                     <button class="hint-btn" data-act="palette" type="button"><span class="cap" data-cap="palette">R2</span> Palette</button>
                   </div>
-                  <button class="hint-btn" data-act="skin" type="button"><span class="cap" data-cap="skin">Y</span> Skin</button>
+                  <div class="hint-group" id="hintsLib" style="display:none;">
+                    <button class="hint-btn" data-act="play" type="button"><span class="cap" data-cap="play">A</span> Open</button>
+                    <button class="hint-btn" data-act="roulette" type="button"><span class="cap" data-cap="roulette">Select</span> Roulette</button>
+                    <button class="hint-btn" data-act="palette" type="button"><span class="cap" data-cap="palette">R2</span> Palette</button>
+                  </div>
+                </div>
+
+                <!-- In-Screen System List (exact 1:1 twin of NovaView.java drawSystem) -->
+                <div class="sys-view" id="systemView" aria-hidden="true">
+                  <div class="s-top">
+                    <div class="s-title-row">
+                      <span class="s-sys-icon" id="sysViewIcon"></span>
+                      <span class="s-title" id="sysViewTitle">ALL GAMES</span>
+                    </div>
+                    <div class="s-status" style="pointer-events:none;">
+                      <span id="sysClockText">12:00</span>
+                      <span class="batt"><span class="batt-bolt" aria-hidden="true">&#9889;</span>100%<span class="batt-shell"><span class="batt-fill"></span></span></span>
+                    </div>
+                  </div>
+                  <div class="sys-body">
+                    <div class="sys-list" id="sysViewList"></div>
+                    <div class="sys-preview">
+                      <img class="sys-art" id="sysViewArt" src="" alt="">
+                      <div class="sys-meta-1" id="sysViewMeta1"></div>
+                      <div class="sys-meta-2"><span class="s-ready-dot" style="margin-left:0;"></span><span id="sysViewMeta2"></span></div>
+                    </div>
+                  </div>
+                  <div class="s-hints">
+                    <div class="hint-group">
+                      <button class="hint-btn" data-act="play" type="button"><span class="cap">A</span> Play</button>
+                      <button class="hint-btn" data-act="closeModals" type="button"><span class="cap">B</span> Back</button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <!-- Modals live outside scaled canvas so mobile sheets render at full readable scale -->
-              <div class="s-overlay" id="paletteModal" role="dialog" aria-modal="true" aria-label="Command Palette" aria-hidden="true" inert>
+              <div class="s-overlay" id="paletteModal" role="dialog" aria-modal="true" aria-label="Nova Command Palette" aria-hidden="true" inert>
                 <div class="modal-card">
                   <div class="modal-head">
-                    Command Palette
+                    NOVA COMMAND PALETTE
                     <div class="modal-head-right">
-                      <span class="modal-hint-desktop">D-Pad &middot; A select &middot; B / Esc close</span>
+                      <span class="modal-hint-desktop">D-Pad &middot; A run &middot; B close</span>
                       <button class="modal-close-mobile" data-act="closeModals" type="button">Close</button>
                     </div>
                   </div>
@@ -2117,7 +2412,7 @@
               <div class="s-overlay" id="rouletteModal" role="dialog" aria-modal="true" aria-label="Mechanical Roulette" aria-hidden="true" inert>
                 <div class="modal-card">
                   <div class="modal-head">
-                    Mechanical Roulette
+                    MECHANICAL ROULETTE
                     <div class="modal-head-right">
                       <span id="rouletteState">Spinning...</span>
                       <button class="modal-close-mobile" data-act="closeModals" type="button">Close</button>
@@ -2125,8 +2420,9 @@
                   </div>
                   <div class="roulette-body">
                     <div class="roulette-slot">
+                      <img class="roulette-art" id="rouletteArt" src="" alt="" draggable="false">
                       <div class="roulette-name" id="rouletteName">Chrono Trigger</div>
-                      <div class="roulette-sys" id="rouletteSys">Super Nintendo &middot; RetroArch</div>
+                      <div class="roulette-sys" id="rouletteSys">SNES &middot; RetroArch</div>
                     </div>
                     <div class="roulette-actions">
                       <button class="btn-secondary" id="rouletteSpinBtn" data-act="roulette" type="button">Spin again</button>
@@ -2172,7 +2468,7 @@
             <button class="hw-hit hw-sel" data-act="roulette" tabindex="-1" type="button" title="Select: Mechanical Roulette (R)"></button>
             <button class="hw-hit hw-start" data-act="palette" tabindex="-1" type="button" title="Start: Command Palette (P)"></button>
             <button class="hw-hit hw-x" data-act="flip" tabindex="-1" type="button" title="X: Flip box in 3D (L)"></button>
-            <button class="hw-hit hw-y" data-act="skin" tabindex="-1" type="button" title="Y: Cycle live skin (T)"></button>
+            <button class="hw-hit hw-y" data-act="fav" tabindex="-1" type="button" title="Y: Toggle favourite (Y)"></button>
             <button class="hw-hit hw-a" data-act="play" tabindex="-1" type="button" title="A: Launch game (Enter)"></button>
             <button class="hw-hit hw-b" data-act="closeModals" tabindex="-1" type="button" title="B: Back / close (Esc)"></button>
             <button class="hw-hit hw-lstick" data-act="next" tabindex="-1" type="button" title="Left Hall-effect stick: Browse shelf"></button>
@@ -2772,6 +3068,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   const paletteModal = document.getElementById("paletteModal");
   const paletteList = document.getElementById("paletteList");
   const rouletteModal = document.getElementById("rouletteModal");
+  const rouletteArt = document.getElementById("rouletteArt");
   const rouletteName = document.getElementById("rouletteName");
   const rouletteSys = document.getElementById("rouletteSys");
   const rouletteState = document.getElementById("rouletteState");
@@ -2782,10 +3079,28 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   const launchIntent = document.getElementById("launchIntent");
   const audioToggleBtn = document.getElementById("audioToggleBtn");
   const audioToggleLabel = document.getElementById("audioToggleLabel");
+  const libraryTrack = document.getElementById("libraryTrack");
+  const hintsShelf = document.getElementById("hintsShelf");
+  const hintsLib = document.getElementById("hintsLib");
+  const favHintLabel = document.getElementById("favHintLabel");
+  const systemView = document.getElementById("systemView");
+  const sysViewIcon = document.getElementById("sysViewIcon");
+  const sysViewTitle = document.getElementById("sysViewTitle");
+  const sysViewList = document.getElementById("sysViewList");
+  const sysViewArt = document.getElementById("sysViewArt");
+  const sysViewMeta1 = document.getElementById("sysViewMeta1");
+  const sysViewMeta2 = document.getElementById("sysViewMeta2");
+  const sysClockText = document.getElementById("sysClockText");
 
   let index = 0;
   let skinIdx = 0;
   let flipped = false;
+  let focusZone = "shelf"; // "shelf" | "library"
+  let libIdx = 0;
+  let sysOpen = false;
+  let sysGames = [];
+  let sysCursor = 0;
+  const favourites = new Set(["chrono"]);
   let paletteOpen = false;
   let rouletteOpen = false;
   let launchOpen = false;
@@ -2798,7 +3113,19 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   let returnFocusEl = null;
   let paletteActiveIdx = 0;
   const slots = [];
-  const COVER_H = 204;
+  const libTiles = [];
+  const COVER_H = 160;
+
+  const LIB_ITEMS = [
+    { id: "@all", name: "All games", sub: `${GAMES.length} ready`, icon: `<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`, filter: () => GAMES },
+    { id: "@collections", name: "Collections", sub: "Shelves · pins", icon: `<svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.7 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`, filter: () => GAMES.filter(g => favourites.has(g.id)).length ? GAMES.filter(g => favourites.has(g.id)) : GAMES.slice(0, 3) },
+    { id: "snes", name: "SNES", sub: "2 ready", icon: MARKS.snes, filter: () => GAMES.filter(g => g.sys === "snes") },
+    { id: "n64", name: "N64", sub: "1 ready", icon: MARKS.n64, filter: () => GAMES.filter(g => g.sys === "n64") },
+    { id: "psx", name: "PSX", sub: "1 ready", icon: MARKS.psx, filter: () => GAMES.filter(g => g.sys === "psx") },
+    { id: "ps2", name: "PS2", sub: "1 ready", icon: MARKS.ps2, filter: () => GAMES.filter(g => g.sys === "ps2") },
+    { id: "gbc", name: "GBC", sub: "1 ready", icon: MARKS.gbc, filter: () => GAMES.filter(g => g.sys === "gbc") },
+    { id: "dreamcast", name: "Dreamcast", sub: "1 ready", icon: MARKS.dreamcast, filter: () => GAMES.filter(g => g.sys === "dreamcast") }
+  ];
 
   // Critically-damped spring shelf physics (640x480 logical px)
   let shelfX = 0;
@@ -2855,7 +3182,9 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
 
   function updateClock() {
     const d = new Date();
-    clockText.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const s = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    clockText.textContent = s;
+    if (sysClockText) sysClockText.textContent = s;
   }
   updateClock();
   setInterval(updateClock, 30000);
@@ -2975,14 +3304,17 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     slots.length = 0;
 
     GAMES.forEach((g, i) => {
-      const w = Math.round(COVER_H * g.ratio);
+      // Exact 0.5x NovaView.java museum-horizon height curve (preserves every physical box ratio)
+      const h = Math.round(COVER_H * Math.min(1, Math.max(0.84, Math.pow(1.06 / g.ratio, 0.28))));
+      const w = Math.round(h * g.ratio);
       const c0 = g.chips[0];
       const c1 = g.chips[1];
       const asset = MEDIA[g.id] || {};
 
       const slot = document.createElement("div");
-      slot.className = "cover-slot";
+      slot.className = "cover-slot" + (favourites.has(g.id) ? " is-fav" : "");
       slot.style.width = `${w}px`;
+      slot.style.height = `${h}px`;
       slot.dataset.idx = i;
       if (g.ratio < 0.85) slot.dataset.narrow = "true";
       slot.innerHTML = `
@@ -2990,15 +3322,16 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
           <div class="box-face box-front">
             <img class="cover-img" src="${asset.box || ""}" alt="${g.title} official box art (${g.sysName})" draggable="false">
             <div class="foil-sheen"></div>
+            <span class="cover-fav-badge" aria-hidden="true">&#9733;</span>
           </div>
           <div class="box-face box-back">
             <div class="back-hdr">
               <span>${g.year} &middot; ${g.sysShort}</span>
-              <span>SAMPLE</span>
+              <span>L2 FRONT</span>
             </div>
             <div class="back-thumb">
               <img class="back-snap-img" src="${asset.snap || ""}" alt="${g.title} in-game screenshot" draggable="false">
-              <span class="back-thumb-label">SHOWCASE &middot; SLOT 00</span>
+              <span class="back-thumb-label">STATE &middot; SLOT 00</span>
             </div>
             <div class="back-note"><span class="back-note-text" data-note-el="${i}">${g.note}</span></div>
             <div class="back-chips">
@@ -3037,14 +3370,15 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
           GAMES[idx].note = chip.dataset.txt;
           slot.querySelector(`[data-note-el="${idx}"]`).textContent = chip.dataset.txt;
           if (idx === index) {
-            metaNote.textContent = `Note: ${chip.dataset.txt}`;
-            mmNote.textContent = `Note: ${chip.dataset.txt}`;
+            metaNote.textContent = `Stopped: ${chip.dataset.txt}`;
+            mmNote.textContent = `Stopped: ${chip.dataset.txt}`;
           }
           chip.classList.add("applied");
           setTimeout(() => chip.classList.remove("applied"), 360);
           Synth.confirm();
           return;
         }
+        setFocusZone("shelf", false);
         if (i === index) toggleFlip();
         else selectGame(i, true);
       });
@@ -3052,6 +3386,114 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       shelfTrack.appendChild(slot);
       slots.push(slot);
     });
+  }
+
+  function buildLibrary() {
+    if (!libraryTrack) return;
+    libraryTrack.innerHTML = "";
+    libTiles.length = 0;
+    LIB_ITEMS.forEach((item, i) => {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "s-lib-tile";
+      tile.tabIndex = -1;
+      tile.innerHTML = `
+        <span class="s-lib-icon">${item.icon || ""}</span>
+        <div>
+          <div class="s-lib-name">${item.name}</div>
+          <div class="s-lib-sub">${item.sub}</div>
+        </div>
+      `;
+      tile.addEventListener("click", () => {
+        libIdx = i;
+        setFocusZone("library", false);
+        openSystemView(item);
+      });
+      libraryTrack.appendChild(tile);
+      libTiles.push(tile);
+    });
+  }
+
+  function syncLibraryFocus() {
+    libTiles.forEach((t, i) => t.classList.toggle("focused", focusZone === "library" && i === libIdx));
+    if (!libraryTrack || !libTiles[libIdx]) return;
+    const tile = libTiles[libIdx];
+    const maxScroll = Math.max(0, libraryTrack.scrollWidth - 576);
+    const desired = Math.max(0, Math.min(maxScroll, tile.offsetLeft - 96));
+    libraryTrack.style.transform = `translate3d(${-desired}px, 0, 0)`;
+  }
+
+  function setFocusZone(zone, playSound = true) {
+    const changed = focusZone !== zone;
+    focusZone = zone;
+    screenEl.dataset.zone = zone;
+    if (hintsShelf) hintsShelf.style.display = zone === "shelf" ? "flex" : "none";
+    if (hintsLib) hintsLib.style.display = zone === "library" ? "flex" : "none";
+    syncLibraryFocus();
+    if (changed && playSound) Synth.tick(GAMES[index].sys);
+  }
+
+  function toggleFavourite() {
+    const g = GAMES[index];
+    if (favourites.has(g.id)) favourites.delete(g.id);
+    else favourites.add(g.id);
+    const isFav = favourites.has(g.id);
+    slots[index].classList.toggle("is-fav", isFav);
+    if (favHintLabel) favHintLabel.textContent = isFav ? "Unfavourite" : "Favourite";
+    Synth.confirm();
+  }
+
+  function openSystemView(item) {
+    sysGames = item.filter();
+    if (!sysGames.length) sysGames = GAMES;
+    sysCursor = 0;
+    sysOpen = true;
+    sysViewIcon.innerHTML = item.icon || "";
+    sysViewTitle.textContent = item.name.toUpperCase();
+    renderSystemView();
+    systemView.classList.add("open");
+    systemView.removeAttribute("aria-hidden");
+    Synth.confirm();
+  }
+
+  function closeSystemView(withSound = true) {
+    if (!sysOpen) return;
+    sysOpen = false;
+    systemView.classList.remove("open");
+    systemView.setAttribute("aria-hidden", "true");
+    if (withSound) Synth.back();
+  }
+
+  function renderSystemView() {
+    sysViewList.innerHTML = "";
+    sysGames.forEach((g, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sys-row" + (i === sysCursor ? " active" : "");
+      btn.textContent = g.title;
+      btn.addEventListener("click", () => {
+        if (sysCursor === i) {
+          const globalIdx = GAMES.indexOf(g);
+          closeSystemView(false);
+          setFocusZone("shelf", false);
+          if (globalIdx >= 0) selectGame(globalIdx, false);
+          triggerLaunch();
+        } else {
+          sysCursor = i;
+          renderSystemView();
+          Synth.tick(g.sys);
+        }
+      });
+      sysViewList.appendChild(btn);
+    });
+    const cur = sysGames[sysCursor] || sysGames[0];
+    if (cur) {
+      const asset = MEDIA[cur.id] || {};
+      sysViewArt.src = asset.box || "";
+      sysViewArt.alt = `${cur.title} official box art`;
+      sysViewMeta1.textContent = `${cur.sysName} · ${cur.year}`;
+      sysViewMeta2.textContent = `Ready · ${cur.emu}`;
+    }
   }
 
   function buildSkinControls() {
@@ -3266,6 +3708,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     syncBackChipTabIndex();
 
     const g = GAMES[index];
+    if (favHintLabel) favHintLabel.textContent = favourites.has(g.id) ? "Unfavourite" : "Favourite";
     if (metaSwapTimer) { clearTimeout(metaSwapTimer); metaSwapTimer = null; }
     if (changed && !REDUCED_MOTION()) {
       metaInner.classList.add("swapping");
@@ -3273,23 +3716,23 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         metaSwapTimer = null;
         metaTitle.textContent = g.title;
         metaIcon.innerHTML = MARKS[g.sys] || "";
-        metaSys.textContent = `${g.sysName} · ${g.emu}`;
-        metaNote.textContent = `Note: ${g.note}`;
+        metaSys.textContent = `${g.sysShort} · ${g.emu}`;
+        metaNote.textContent = `Stopped: ${g.note}`;
         metaInner.classList.remove("swapping");
       }, 60);
     } else {
       metaInner.classList.remove("swapping");
       metaTitle.textContent = g.title;
       metaIcon.innerHTML = MARKS[g.sys] || "";
-      metaSys.textContent = `${g.sysName} · ${g.emu}`;
-      metaNote.textContent = `Note: ${g.note}`;
+      metaSys.textContent = `${g.sysShort} · ${g.emu}`;
+      metaNote.textContent = `Stopped: ${g.note}`;
     }
 
     metaIndex.textContent = `${index + 1} / ${GAMES.length}`;
     mmTitle.textContent = g.title;
     mmIdx.textContent = `${index + 1} / ${GAMES.length}`;
     mmSys.textContent = `${g.sysName} · ${g.emu}`;
-    mmNote.textContent = `Note: ${g.note}`;
+    mmNote.textContent = `Stopped: ${g.note}`;
 
     updateWash();
     centerShelf(!playSound);
@@ -3358,7 +3801,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     const nextTheme = THEMES[(skinIdx + 1) % THEMES.length];
     const soundLabel = Synth.isEnabled() ? "Sound: On → Mute" : "Sound: Muted → On";
     const rows = [
-      { label: `Skin → ${nextTheme.name}`, hint: "Y", fn: () => { applyTheme(skinIdx + 1, true); closeModals(false); } },
+      { label: `Skin → ${nextTheme.name}`, hint: "T", fn: () => { applyTheme(skinIdx + 1, true); closeModals(false); } },
       { label: flipped ? "Flip box back to cover" : "Flip focused box in 3D", hint: "L2", fn: () => { closeModals(false); toggleFlip(); } },
       { label: "Spin Mechanical Roulette", hint: "SEL", fn: () => { openRoulette(); } },
       { label: soundLabel, hint: "M", fn: () => { toggleAudio(); closeModals(false); } },
@@ -3407,10 +3850,16 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       let winner = Math.floor(Math.random() * GAMES.length);
       if (GAMES.length > 1 && winner === index) winner = (winner + 1) % GAMES.length;
       const g = GAMES[winner];
+      const asset = MEDIA[g.id] || {};
       rouletteTarget = winner;
       rouletteSpinning = false;
+      if (rouletteArt) {
+        rouletteArt.src = asset.box || "";
+        rouletteArt.alt = `${g.title} official box art`;
+        rouletteArt.classList.add("locked");
+      }
       rouletteName.textContent = g.title;
-      rouletteSys.textContent = `${g.sysName} · ${g.emu}`;
+      rouletteSys.textContent = `${g.sysShort} · ${g.emu}`;
       rouletteState.textContent = "Locked in";
       rouletteGoBtn.disabled = false;
       rouletteGoBtn.focus({ preventScroll: true });
@@ -3419,6 +3868,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     }
 
     rouletteState.textContent = "Spinning...";
+    if (rouletteArt) rouletteArt.classList.remove("locked");
     let steps = 12 + Math.floor(Math.random() * 4);
     let cur = Math.floor(Math.random() * GAMES.length);
     if (GAMES.length > 1 && (cur + steps) % GAMES.length === index) steps += 1;
@@ -3427,8 +3877,13 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     function tickStep() {
       cur = (cur + 1) % GAMES.length;
       const g = GAMES[cur];
+      const asset = MEDIA[g.id] || {};
+      if (rouletteArt) {
+        rouletteArt.src = asset.box || "";
+        rouletteArt.alt = `${g.title} official box art`;
+      }
       rouletteName.textContent = g.title;
-      rouletteSys.textContent = `${g.sysName} · ${g.emu}`;
+      rouletteSys.textContent = `${g.sysShort} · ${g.emu}`;
       steps--;
       if (steps > 0) {
         Synth.rouletteTick();
@@ -3437,6 +3892,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       } else {
         rouletteTarget = cur;
         rouletteSpinning = false;
+        if (rouletteArt) rouletteArt.classList.add("locked");
         rouletteState.textContent = "Locked in";
         rouletteGoBtn.disabled = false;
         if (!rouletteUserMovedFocus) rouletteGoBtn.focus({ preventScroll: true });
@@ -3520,14 +3976,64 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       return;
     }
 
+    if (sysOpen) {
+      if (act === "up") {
+        sysCursor = (sysCursor - 1 + sysGames.length) % sysGames.length;
+        renderSystemView();
+        Synth.tick(sysGames[sysCursor].sys);
+        return;
+      }
+      if (act === "down") {
+        sysCursor = (sysCursor + 1) % sysGames.length;
+        renderSystemView();
+        Synth.tick(sysGames[sysCursor].sys);
+        return;
+      }
+      if (act === "play") {
+        const chosen = sysGames[sysCursor];
+        const globalIdx = GAMES.indexOf(chosen);
+        closeSystemView(false);
+        setFocusZone("shelf", false);
+        if (globalIdx >= 0) selectGame(globalIdx, false);
+        triggerLaunch();
+        return;
+      }
+      if (act === "closeModals") { closeSystemView(true); return; }
+      return;
+    }
+
     switch (act) {
       case "prev":
-      case "up":
-        closeModals(false); selectGame(index - 1, true); break;
+        closeModals(false);
+        if (focusZone === "library") {
+          libIdx = Math.max(0, libIdx - 1);
+          syncLibraryFocus();
+          Synth.tick(GAMES[index].sys);
+        } else {
+          selectGame(index - 1, true);
+        }
+        break;
       case "next":
+        closeModals(false);
+        if (focusZone === "library") {
+          libIdx = Math.min(LIB_ITEMS.length - 1, libIdx + 1);
+          syncLibraryFocus();
+          Synth.tick(GAMES[index].sys);
+        } else {
+          selectGame(index + 1, true);
+        }
+        break;
+      case "up":
+        closeModals(false);
+        if (focusZone === "library") setFocusZone("shelf", true);
+        else selectGame(index - 1, true);
+        break;
       case "down":
-        closeModals(false); selectGame(index + 1, true); break;
-      case "flip": closeModals(false); toggleFlip(); break;
+        closeModals(false);
+        if (focusZone === "shelf") setFocusZone("library", true);
+        break;
+      case "fav": closeModals(false); toggleFavourite(); break;
+      case "flip": closeModals(false); setFocusZone("shelf", false); toggleFlip(); break;
       case "skin": applyTheme(skinIdx + 1, true); break;
       case "palette":
         if (paletteOpen) closeModals(true);
@@ -3537,12 +4043,18 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       case "rouletteGo":
         if (rouletteSpinning) return;
         closeModals(false);
+        setFocusZone("shelf", false);
         selectGame(rouletteTarget, true);
         break;
-      case "play": triggerLaunch(); break;
+      case "play":
+        if (focusZone === "library") openSystemView(LIB_ITEMS[libIdx]);
+        else triggerLaunch();
+        break;
       case "closeModals":
         if (paletteOpen || rouletteOpen || launchOpen) closeModals(true);
+        else if (sysOpen) closeSystemView(true);
         else if (flipped) toggleFlip();
+        else if (focusZone === "library") setFocusZone("shelf", true);
         break;
     }
   }
@@ -3695,6 +4207,9 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
 
     if (k === "arrowleft") { e.preventDefault(); dispatchAction("prev"); }
     else if (k === "arrowright") { e.preventDefault(); dispatchAction("next"); }
+    else if (k === "arrowup" && (focusZone === "library" || sysOpen)) { e.preventDefault(); dispatchAction("up"); }
+    else if (k === "arrowdown" && (focusZone === "shelf" && !e.shiftKey && liveDemo.contains(active) || sysOpen)) { e.preventDefault(); dispatchAction("down"); }
+    else if (k === "y") { e.preventDefault(); dispatchAction("fav"); }
     else if (k === "l") { e.preventDefault(); dispatchAction("flip"); }
     else if (k === "p") { e.preventDefault(); dispatchAction("palette", null, { instant: true }); }
     else if (k === "r") { e.preventDefault(); dispatchAction("roulette"); }
@@ -3775,6 +4290,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) startGamepadPoll();
 
   buildShelf();
+  buildLibrary();
   buildSkinControls();
   applyTheme(0, false);
   selectGame(0, false);
