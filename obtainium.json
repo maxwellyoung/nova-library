@@ -1,0 +1,8 @@
+{
+  "id": "info.maxwellyoung.nova",
+  "url": "https://github.com/maxwellyoung/nova-library",
+  "author": "maxwellyoung",
+  "name": "Nova",
+  "preferredApkIndex": 0,
+  "additionalSettings": "{\"includePrereleases\":true,\"fallbackToOlderReleases\":true,\"filterReleaseTitlesByRegEx\":\"\",\"filterReleaseNotesByRegEx\":\"\",\"verifyLatestTag\":false,\"dontSortReleasesList\":false,\"useLatestAssetDateAsReleaseDate\":false,\"trackOnly\":false,\"versionExtractionRegEx\":\"\",\"matchGroupToUse\":\"\",\"versionDetection\":true,\"releaseDateAsVersion\":false,\"useVersionCodeAsOSVersion\":false,\"apkFilterRegEx\":\"nova\\\\.apk$\",\"invertAPKFilter\":false,\"autoApkFilterByArch\":false,\"appName\":\"Nova\",\"shizukuPretendToBeGooglePlay\":false,\"allowInsecure\":false,\"exemptFromBackgroundUpdates\":false,\"skipUpdateNotifications\":false,\"about\":\"Pure-native zero-bloat Android handheld launcher for Retroid Pocket 6, AYN Thor dual-screen, Retroid Pocket Nova, Odin 2, and RG Cube.\"}"
+}

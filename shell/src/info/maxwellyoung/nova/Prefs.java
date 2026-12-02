@@ -55,6 +55,31 @@ public final class Prefs {
     public boolean dockClock = false;
     public boolean showBatteryPct = true;
     public int brightnessPct = 0; // 0 = System, else 20..100%
+    public boolean swapAB = false; // false = Xbox (south=A), true = Nintendo (east=A)
+
+    public String buttonLayoutLabel() { return swapAB ? "Nintendo (B/A)" : "Xbox (A/B)"; }
+
+    /**
+     * Responsive logical width for a 960px tall design coordinate system across handheld aspect ratios:
+     * 1:1 (RG Cube / Pocket DMG) -> 960, 4:3 (Retroid Nova / Mini) -> 1280,
+     * 3:2 (Pocket Micro) -> 1440, 16:9 (Retroid Pocket 6 / AYN Thor / Odin 2) -> ~1706.7.
+     */
+    public static float logicalWidthForViewport(int pxW, int pxH) {
+        if (pxW <= 0 || pxH <= 0) return 1280f;
+        float w = 960f * (pxW / (float) pxH);
+        return Math.max(960f, Math.min(2200f, w));
+    }
+
+    public static String aspectLabel(int pxW, int pxH) {
+        if (pxW <= 0 || pxH <= 0) return "4:3";
+        float r = pxW / (float) pxH;
+        if (r < 1.12f) return "1:1";
+        if (r < 1.24f) return "8:7";
+        if (r < 1.42f) return "4:3";
+        if (r < 1.62f) return "3:2";
+        if (r < 1.92f) return "16:9";
+        return "20:9";
+    }
 
     public boolean soundEnabled() { return audioMode == AUDIO_ALL; }
 

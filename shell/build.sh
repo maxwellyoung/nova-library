@@ -26,7 +26,7 @@ rm -rf "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/test" "$BUILD"/*.apk "
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/test"
 
 log "logic tests"
-LOGIC=(Catalogue LaunchSpec Focus History Shelves Query Json SaveCopies Notebook Themes LastFrame AutoScan GamepadInput Hotkeys StorageAudit Parked Beaten Prefs SessionTags Overrides)
+LOGIC=(Catalogue LaunchSpec Focus History Shelves Query Json SaveCopies Notebook Themes LastFrame AutoScan GamepadInput Hotkeys StorageAudit Parked Beaten Prefs SessionTags Overrides ArtFetcher DualScreenMath)
 javac -encoding UTF-8 --release 11 -d "$BUILD/test" $(printf "$ROOT/src/info/maxwellyoung/nova/%s.java " "${LOGIC[@]}") "$ROOT/test/LogicTests.java"
 java -ea -cp "$BUILD/test" LogicTests
 

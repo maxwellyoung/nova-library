@@ -1,6 +1,8 @@
+import info.maxwellyoung.nova.ArtFetcher;
 import info.maxwellyoung.nova.AutoScan;
 import info.maxwellyoung.nova.Beaten;
 import info.maxwellyoung.nova.Catalogue;
+import info.maxwellyoung.nova.DualScreenMath;
 import info.maxwellyoung.nova.Focus;
 import info.maxwellyoung.nova.GamepadInput;
 import info.maxwellyoung.nova.History;
@@ -666,12 +668,13 @@ public final class LogicTests {
         st2.set("nova:ps2:ssx3", SessionTags.NONE);
         check(new SessionTags(stTmp).get("nova:ps2:ssx3") == SessionTags.NONE, "SessionTags clears cleanly");
 
-        // Pack A & B tests: 23 QCS8550 systems, microSD discovery, ES-DE gamelist.xml, RetroArch thumbnails,
+        // Pack A & B tests: 25 handheld systems, microSD discovery, ES-DE gamelist.xml, RetroArch thumbnails,
         // per-game Overrides, Time Machine save-state slot parsing, and hardware telemetry formatting.
-        check(AutoScan.SYSTEMS.length == 23, "AutoScan covers 23 handheld systems");
+        check(AutoScan.SYSTEMS.length == 25, "AutoScan covers 25 handheld systems");
         check(AutoScan.byId("switch") != null && AutoScan.byId("3ds") != null && AutoScan.byId("saturn") != null
-            && AutoScan.byId("arcade") != null && AutoScan.byId("psvita") != null && AutoScan.byId("pico8") != null,
-            "AutoScan includes Switch, 3DS, Saturn, Arcade, Vita, PICO-8");
+            && AutoScan.byId("arcade") != null && AutoScan.byId("psvita") != null && AutoScan.byId("pico8") != null
+            && AutoScan.byId("wiiu") != null && AutoScan.byId("windows") != null,
+            "AutoScan includes Switch, 3DS, Saturn, Arcade, Vita, PICO-8, Wii U, Windows");
 
         List<AutoScan.RouteOption> psxRoutes = AutoScan.routesForSystem("psx",
             pkg -> pkg.equals("com.github.stenzek.duckstation") || pkg.equals("com.retroarch.aarch64"));
@@ -736,6 +739,50 @@ public final class LogicTests {
         String tel = Prefs.formatHwTelemetry(120, 314, 84, true, 13);
         check(tel.equals("120Hz · 31°C · ⚡ 84% · 13W"), "formats live hardware telemetry: " + tel);
         check("CART".equals(Prefs.mediaPrefix("switch")) && "CART".equals(Prefs.mediaPrefix("pico8")), "Switch and PICO-8 use CART media prefix");
+
+        // Multi-handheld aspect ratio, A/B swap, Wii U / Winlator routes, zero-key ArtFetcher, and AYN Thor DualScreenMath
+        check(Math.abs(Prefs.logicalWidthForViewport(1280, 960) - 1280f) < 0.5f, "4:3 Retroid Nova logical width is 1280");
+        check(Math.abs(Prefs.logicalWidthForViewport(1920, 1080) - 1706.67f) < 1f, "16:9 Retroid Pocket 6 / AYN Thor top width is ~1706.7");
+        check(Math.abs(Prefs.logicalWidthForViewport(1240, 1080) - 1102.22f) < 1f, "8:7 AYN Thor bottom width is ~1102.2");
+        check(Math.abs(Prefs.logicalWidthForViewport(720, 720) - 960f) < 0.5f, "1:1 RG Cube / Pocket DMG width clamps to 960");
+        check(Math.abs(Prefs.logicalWidthForViewport(960, 640) - 1440f) < 0.5f, "3:2 Pocket Micro width is 1440");
+        check("16:9".equals(Prefs.aspectLabel(1920, 1080)) && "4:3".equals(Prefs.aspectLabel(1280, 960))
+            && "8:7".equals(Prefs.aspectLabel(1240, 1080)) && "1:1".equals(Prefs.aspectLabel(720, 720))
+            && "3:2".equals(Prefs.aspectLabel(960, 640)), "aspectLabel classifies all handheld ratios");
+
+        Prefs swapP = new Prefs();
+        check(!swapP.swapAB && "Xbox (A/B)".equals(swapP.buttonLayoutLabel()), "default button layout is Xbox (A/B)");
+        swapP.swapAB = true;
+        check("Nintendo (B/A)".equals(swapP.buttonLayoutLabel()), "swapped button layout is Nintendo (B/A)");
+
+        List<AutoScan.RouteOption> wiiuRoutes = AutoScan.routesForSystem("wiiu", pkg -> pkg.equals("info.cemu.cemu"));
+        check(wiiuRoutes.size() == 1 && wiiuRoutes.get(0).label.contains("Cemu"), "Wii U Cemu route detected");
+        List<AutoScan.RouteOption> winRoutes = AutoScan.routesForSystem("windows",
+            pkg -> pkg.equals("com.winlator.cmod") || pkg.equals("com.xiaoji.egggame"));
+        check(winRoutes.size() == 2 && winRoutes.get(0).label.contains("Winlator") && winRoutes.get(1).label.contains("GameHub"),
+            "Windows Winlator + GameHub routes detected");
+
+        check("Nintendo - Super Nintendo Entertainment System".equals(ArtFetcher.libretroRepo("snes")), "ArtFetcher maps snes");
+        check("Sega - Mega Drive - Genesis".equals(ArtFetcher.libretroRepo("megadrive")), "ArtFetcher maps Pegasus megadrive alias");
+        check("Sony - PlayStation 2".equals(ArtFetcher.libretroRepo("ps2")), "ArtFetcher maps ps2");
+        check("Metroid_ Zero Mission _ Classic".equals(ArtFetcher.sanitizeLibretroName("Metroid: Zero Mission & Classic")),
+            "ArtFetcher sanitizes Libretro special characters");
+        List<String> urls = ArtFetcher.candidateUrls("snes", "Chrono Trigger", "Chrono Trigger (USA)");
+        check(urls.size() >= 5 && urls.get(0).endsWith("/Named_Boxarts/Chrono%20Trigger%20(USA).png"),
+            "ArtFetcher builds ordered Libretro CDN candidate URLs");
+        byte[] goodPng = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        check(ArtFetcher.isPngBytes(goodPng) && !ArtFetcher.isPngBytes(new byte[] {1, 2, 3}), "ArtFetcher verifies PNG magic header");
+
+        check(DualScreenMath.systemGridCols(1240, 1080) == 3, "AYN Thor 1240x1080 bottom uses 3-column system grid");
+        check(DualScreenMath.systemGridCols(1920, 1080) == 4, "16:9 secondary display uses 4-column system grid");
+        check(DualScreenMath.hitTab(150, 1010, 1240, 1080) == DualScreenMath.TAB_DECK, "Thor bottom dock hits DECK tab");
+        check(DualScreenMath.hitTab(620, 1010, 1240, 1080) == DualScreenMath.TAB_SYSTEMS, "Thor bottom dock hits SYSTEMS tab");
+        check(DualScreenMath.hitTab(1090, 1010, 1240, 1080) == DualScreenMath.TAB_MONITOR, "Thor bottom dock hits MONITOR tab");
+        check(DualScreenMath.hitTab(620, 400, 1240, 1080) == -1, "mid-screen tap outside dock returns -1");
+        check(DualScreenMath.hitSystemCell(100, 150, 40, 100, 1200, 800, 3, 9, 14) == 0, "system grid hits cell 0");
+        check(Math.abs(DualScreenMath.standbyDriftX(90_000L)) <= 18.01f
+            && Math.abs(DualScreenMath.standbyDriftY(60_000L)) <= 12.01f, "dual standby OLED drift stays bounded");
     }
 
     static String hex(byte[] b) {

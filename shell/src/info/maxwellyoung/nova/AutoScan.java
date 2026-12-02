@@ -106,6 +106,12 @@ public final class AutoScan {
             new String[] {"Nintendo - Wii"},
             null, null,
             new String[] {"org.dolphinemu.dolphinemu", "org.dolphinemu.mmjr"}),
+        new SystemDef("wiiu", "Nintendo Wii U",
+            new String[] {"wiiu"},
+            new String[] {"wua", "wux", "wud", "rpx"},
+            new String[] {"Nintendo - Wii U"},
+            null, null,
+            new String[] {"info.cemu.cemu"}),
         new SystemDef("switch", "Nintendo Switch",
             new String[] {"switch", "nsw"},
             new String[] {"nsp", "xci", "nca"},
@@ -229,6 +235,12 @@ public final class AutoScan {
             new String[] {"fake08_libretro_android.so"},
             new String[] {"RetroArch (Fake-08)"},
             null),
+        new SystemDef("windows", "PC / Windows",
+            new String[] {"windows", "pc"},
+            new String[] {"lnk", "desktop", "exe", "bat"},
+            new String[] {"DOS"},
+            null, null,
+            new String[] {"com.winlator", "com.winlator.cmod", "com.xiaoji.egggame"}),
     };
 
     private AutoScan() {}
@@ -454,6 +466,18 @@ public final class AutoScan {
             case "org.vita3k.emulator":
                 return new RouteOption("Vita3K",
                     "am start -n org.vita3k.emulator/.Emulator -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
+            case "info.cemu.cemu":
+                return new RouteOption("Cemu (Wii U)",
+                    "am start -n info.cemu.cemu/.emulation.EmulationActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
+            case "com.winlator":
+                return new RouteOption("Winlator",
+                    "am start -n com.winlator/.XServerDisplayActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
+            case "com.winlator.cmod":
+                return new RouteOption("Winlator CMOD",
+                    "am start -n com.winlator.cmod/.XServerDisplayActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
+            case "com.xiaoji.egggame":
+                return new RouteOption("GameHub",
+                    "am start -n com.xiaoji.egggame/.MainActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
             default:
                 return null;
         }
@@ -547,10 +571,13 @@ public final class AutoScan {
         String[] buckets = {"covers", "box2dfront", "boxart", "miximages"};
         for (File root : mediaRoots) {
             if (root == null || !root.isDirectory()) continue;
-            // 1. ES-DE / Daijisho / local folder layout
+            // 1. Direct Nova boxart layout: <root>/<sysId>/*.png
+            indexImageDir(new File(root, sys.id), map);
+            // 2. ES-DE / Daijisho / local folder layout
             for (String dirName : sys.dirs) {
                 File sysDir = new File(root, dirName);
                 if (!sysDir.isDirectory()) continue;
+                indexImageDir(sysDir, map);
                 for (String b : buckets) {
                     indexImageDir(new File(sysDir, b), map);
                 }

@@ -66,6 +66,7 @@ public final class NovaView extends View {
         Themes.Palette preferredTheme();
         Prefs prefs();
         void savePrefs();
+        void openFileAccessSettings();
         void openHomeSettings();
         boolean isDefaultHome();
         String defaultHomeLabel();
@@ -79,10 +80,30 @@ public final class NovaView extends View {
         List<File> stateDirs();
         List<File> screenshotDirs();
         File posterDir();
+        File boxartDir();
+        boolean isFetchingArt();
+        void fetchMissingArt(List<Catalogue.Game> games);
+        void stopFetchingArt();
+        void onFocusChanged(Catalogue.Game focused, boolean curtainActive);
         StorageAudit.Report scanStorage();
     }
 
-    static final float W = 1280, H = 960;
+    static final float H = 960f;
+    private float W = 1280f;
+
+    private void updateLogicalWidth(int pxW, int pxH) {
+        float next = Prefs.logicalWidthForViewport(pxW, pxH);
+        if (Math.abs(next - W) > 0.5f) {
+            W = next;
+            statusHit.set(W - 320, 26, W - 48, 88);
+            ringSnap = true;
+        }
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (w > 0 && h > 0) updateLogicalWidth(w, h);
+    }
 
     enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE, STORAGE, HOTKEYS, SETTINGS, PLAYLOG }
 
@@ -291,6 +312,38 @@ public final class NovaView extends View {
         }
         ringSnap = true;
         invalidate();
+    }
+
+    /** Companion secondary-display hooks (AYN Thor / dual-screen). */
+    public void openSystemFromCompanion(String sysId) {
+        if (library == null || sysId == null) return;
+        wake();
+        while (stack.size() > 1) stack.remove(stack.size() - 1);
+        confirmSound();
+        push(new Screen(Kind.SYSTEM, sysId, null, null, null));
+    }
+
+    public void openRouletteFromCompanion() {
+        wake();
+        while (stack.size() > 1) stack.remove(stack.size() - 1);
+        openRoulette();
+    }
+
+    public void toggleDeskClockFromCompanion() {
+        if (isCurtainActive()) wake();
+        else enterDeskClock();
+    }
+
+    public void toggleFavouriteGame(Catalogue.Game g) {
+        if (g == null || library == null || host.shelves() == null) return;
+        try {
+            String msg = host.shelves().toggleFavourite(g.editionId(), g.setTitle());
+            confirmSound();
+            say(msg);
+            invalidate();
+        } catch (java.io.IOException e) {
+            say("Could not update favourite: " + e.getMessage());
+        }
     }
 
     /** Instant full-screen OLED Desk Clock stand mode (from Settings X or Command Palette). */
@@ -556,6 +609,13 @@ public final class NovaView extends View {
         invalidate();
     }
 
+    /** Clears negative/shape art caches after on-device box art fetching finishes. */
+    public void clearArtCache() {
+        failed.clear();
+        shape.clear();
+        invalidate();
+    }
+
     private int hwHz, hwTempTenths, hwChargeWatts;
 
     public void setBattery(int percent, boolean charging) {
@@ -658,6 +718,11 @@ public final class NovaView extends View {
     private int cAccent() { return Themes.mix(prevTheme.accent, theme.accent, themeT()); }
     private int cMatInner() { return Themes.mix(prevTheme.matInner, theme.matInner, themeT()); }
     private int cBevel() { return Themes.mix(prevTheme.bevelColor, theme.bevelColor, themeT()); }
+    private int cOnAccent() {
+        int bg = cAccent();
+        int r = (bg >> 16) & 0xFF, g = (bg >> 8) & 0xFF, b = bg & 0xFF;
+        return (r * 299 + g * 587 + b * 114) > 145000 ? 0xFF0A0B0E : 0xFFFFFFFF;
+    }
 
     private void ensureScrims(int ground) {
         if (ground == scrimGround && scrimHome != null) return;
@@ -1422,6 +1487,7 @@ public final class NovaView extends View {
         orbitX = ease(orbitX, targetOX, 0.006f);
         orbitY = ease(orbitY, targetOY, 0.006f);
 
+        if (getWidth() > 0 && getHeight() > 0) updateLogicalWidth(getWidth(), getHeight());
         scale = Math.min(getWidth() / W, getHeight() / H);
         ox = (getWidth() - W * scale) / 2;
         oy = (getHeight() - H * scale) / 2;
@@ -1437,6 +1503,7 @@ public final class NovaView extends View {
             c.scale(scale, scale);
             drawOledCurtain(c, s, now);
             c.restore();
+            syncFocusReport(s);
             wasMoving = moving;
             if (moving) postInvalidateOnAnimation();
             return;
@@ -1494,6 +1561,7 @@ public final class NovaView extends View {
         drawToast(c, now);
         drawOledCurtain(c, s, now);
         c.restore();
+        syncFocusReport(s);
         if (!ringWanted) ringSnap = true;
         wasMoving = moving;
         if (moving) postInvalidateOnAnimation();
@@ -1977,7 +2045,16 @@ public final class NovaView extends View {
 
     private File resolveArtFile(Catalogue.Game g) {
         String path = g.boxArt();
-        return path.startsWith("/") ? new File(path) : new File(library.artDir(), path);
+        if (path != null && !path.isEmpty() && library != null) {
+            File declared = path.startsWith("/") ? new File(path) : new File(library.artDir(), path);
+            if (declared.isFile()) return declared;
+        }
+        File fetched = ArtFetcher.existingCachedArt(host.boxartDir(), g);
+        if (fetched != null) return fetched;
+        if (path != null && !path.isEmpty() && library != null) {
+            return path.startsWith("/") ? new File(path) : new File(library.artDir(), path);
+        }
+        return null;
     }
 
     /** Extracts a tasteful mid-vibrant chromatic accent from a decoded cover (runs off UI thread). */
@@ -2007,19 +2084,20 @@ public final class NovaView extends View {
     }
 
     private Bitmap cover(Catalogue.Game g, int targetW) {
-        if (library == null || g.boxArt().isEmpty()) return null;
+        if (library == null || g.isApp()) return null;
         final int bucket = targetW == WASH ? 64 : Math.max(128, ((targetW + 127) / 128) * 128);
-        final String key = g.editionId() + "|" + g.boxArt() + "@" + (targetW == WASH ? "wash2" : bucket);
+        final String artTag = g.boxArt().isEmpty() ? "auto" : g.boxArt();
+        final String key = g.editionId() + "|" + artTag + "@" + (targetW == WASH ? "wash2" : bucket);
         lastKey = key;
         Bitmap b = art.get(key);
         if (b != null || failed.contains(key) || !decoding.add(key)) return b;
-        final File f = resolveArtFile(g);
         final int want = bucket;
         final boolean wash = targetW == WASH;
         decoder.execute(() -> {
+            final File f = resolveArtFile(g);
             Bitmap out = null;
             int accent = 0;
-            if (f.isFile()) {
+            if (f != null && f.isFile()) {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inJustDecodeBounds = true;
                 BitmapFactory.decodeFile(f.getPath(), o);
@@ -2059,6 +2137,24 @@ public final class NovaView extends View {
     }
 
     private String lastKey;
+    private String lastReportedFocusId = "";
+    private boolean lastReportedCurtain;
+
+    private void syncFocusReport(Screen s) {
+        boolean curt = isCurtainActive();
+        Catalogue.Game g = null;
+        if (s != null) {
+            if (s.kind == Kind.DETAILS && s.game != null) g = s.game;
+            else if (s.kind == Kind.ROULETTE && !roulettePool.isEmpty()) g = roulettePool.get(rouletteIdx % roulettePool.size());
+            else if (s.focus >= 0 && s.focus < nodes.size()) g = nodes.get(s.focus).game;
+        }
+        String gid = g != null ? g.editionId() : "";
+        if (curt != lastReportedCurtain || !gid.equals(lastReportedFocusId)) {
+            lastReportedCurtain = curt;
+            lastReportedFocusId = gid;
+            host.onFocusChanged(g, curt);
+        }
+    }
 
     private float landed() {
         Long at = landedAt.get(lastKey);
@@ -2074,13 +2170,13 @@ public final class NovaView extends View {
 
     private float rawAspect(Catalogue.Game g) {
         float[] wh = shape.get(g.editionId());
-        if (wh == null && library != null && !g.boxArt().isEmpty() && decoding.add("shape:" + g.editionId())) {
-            final File f = resolveArtFile(g);
+        if (wh == null && library != null && !g.isApp() && decoding.add("shape:" + g.editionId())) {
             final String id = g.editionId();
             decoder.execute(() -> {
+                final File f = resolveArtFile(g);
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inJustDecodeBounds = true;
-                BitmapFactory.decodeFile(f.getPath(), o);
+                if (f != null && f.isFile()) BitmapFactory.decodeFile(f.getPath(), o);
                 final float[] got = o.outWidth > 0 ? new float[] {o.outWidth, o.outHeight} : new float[] {3, 4};
                 post(() -> {
                     if (destroyed) return;
@@ -3311,6 +3407,24 @@ public final class NovaView extends View {
             stack.remove(stack.size() - 1);
             exportSharePoster();
         });
+        if (library != null) {
+            boolean fetching = host.isFetchingArt();
+            titles.add(fetching ? "Stop box art fetch" : "Fetch missing box art");
+            subs.add(fetching
+                ? "Libretro download running · press A to cancel"
+                : "Opt-in Libretro CDN pull · zero API key");
+            icons.add("@storage");
+            acts.add(() -> {
+                stack.remove(stack.size() - 1);
+                if (host.isFetchingArt()) {
+                    host.stopFetchingArt();
+                } else {
+                    List<Catalogue.Game> all = new ArrayList<>();
+                    for (String sysId : library.systems()) all.addAll(library.browse(sysId));
+                    host.fetchMissingArt(all);
+                }
+            });
+        }
 
         // 3. Flip focused cover (if Home or Details is beneath)
         if (stack.size() > 1) {
@@ -4567,6 +4681,10 @@ public final class NovaView extends View {
                 host.savePrefs();
                 break;
             case 11:
+                pr.swapAB = !pr.swapAB;
+                host.savePrefs();
+                break;
+            case 12:
                 host.openHomeSettings();
                 return;
             default:
@@ -4594,6 +4712,7 @@ public final class NovaView extends View {
             "USB-C dock clock",
             "Screen brightness",
             "Battery readout",
+            "Button layout",
             "Default Home app"
         };
         String[] values = {
@@ -4608,11 +4727,13 @@ public final class NovaView extends View {
             pr.dockClock ? "On" : "Off",
             pr.brightnessLabel(),
             pr.batteryLabel(),
+            pr.buttonLayoutLabel(),
             host.isDefaultHome() ? "Nova (active)" : (host.defaultHomeLabel() + " -> Switch")
         };
 
-        float lx = 64, lw = 568, rx = 668, rw = W - 64 - rx, topY = 108;
-        float rowH = 54, rowGap = 7;
+        float lx = 64, lw = Math.min(620f, Math.max(460f, (W - 164f) * 0.49f));
+        float rx = lx + lw + 36f, rw = W - 64f - rx, topY = 104;
+        float rowH = 50, rowGap = 6;
         float sr = Math.min(11f, theme.tileRadius);
 
         for (int i = 0; i < labels.length; i++) {
@@ -4637,14 +4758,15 @@ public final class NovaView extends View {
             }
 
             float tRes = tallyReserve(on);
-            text(c, labels[i], box.left + 22, box.top + 35, 20.5f, on ? cInk() : cQuiet(), on, 270 - tRes);
+            text(c, labels[i], box.left + 22, box.top + 33, 20f, on ? cInk() : cQuiet(), on, lw * 0.50f - tRes);
 
-            String val = (on && i < 11) ? ("◀ " + values[i] + " ▶") : values[i];
-            p.setTextSize(theme.monoMeta ? 18f * 0.92f : 18f);
+            String val = (on && i < 12) ? ("◀ " + values[i] + " ▶") : values[i];
+            p.setTextSize(theme.monoMeta ? 17.5f * 0.92f : 17.5f);
             p.setTypeface(theme.monoMeta ? (on ? monoBold : mono) : (on ? bold : sans));
-            float vw = Math.min(265, p.measureText(val));
+            float maxVw = lw * 0.48f;
+            float vw = Math.min(maxVw, p.measureText(val));
             int vc = on ? cInk() : cQuiet();
-            metaText(c, val, box.right - 20 - tRes - vw, box.top + 34, 18f, vc, on, 265);
+            metaText(c, val, box.right - 20 - tRes - vw, box.top + 32, 17.5f, vc, on, maxVw);
         }
 
         // Right column: live interactive preview slab tailored to the focused setting
@@ -5062,6 +5184,32 @@ public final class NovaView extends View {
                 detail = "Switch to Icon only for an even quieter top-right header while keeping the low-battery amber warning intact.";
                 break;
             }
+            case 11: { // Button layout (Nintendo B/A vs Xbox A/B)
+                float cx = stage.centerX(), cy = stage.centerY();
+                float rad = 26f, off = 46f;
+                String[] btns = {"Y", "X", pr.swapAB ? "A" : "B", pr.swapAB ? "B" : "A"};
+                float[] bx = {cx - off, cx, cx + off, cx};
+                float[] by = {cy, cy - off, cy, cy + off};
+                for (int bi = 0; bi < 4; bi++) {
+                    boolean confirm = "A".equals(btns[bi]);
+                    p.setColor(confirm ? cAccent() : cRaised());
+                    c.drawCircle(bx[bi], by[bi], rad, p);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1.6f);
+                    p.setColor(confirm ? cAccent() : cBorderStrong());
+                    c.drawCircle(bx[bi], by[bi], rad, p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setTextSize(22f);
+                    p.setTypeface(heavy);
+                    p.setColor(confirm ? cOnAccent() : cInk());
+                    c.drawText(btns[bi], bx[bi] - p.measureText(btns[bi]) / 2f, by[bi] + 8f, p);
+                }
+                caption = "Confirm layout: " + pr.buttonLayoutLabel();
+                detail = pr.swapAB
+                    ? "East face button confirms and South goes back. Ideal for Retroid and AYN handhelds set to Nintendo physical glyphs."
+                    : "South face button confirms and East goes back. Matches standard Android / Xbox controller layout on Retroid Pocket 6, Odin, and Thor.";
+                break;
+            }
             default: { // Default Home app
                 boolean activeHome = host.isDefaultHome();
                 String curHome = host.defaultHomeLabel();
@@ -5115,7 +5263,7 @@ public final class NovaView extends View {
         long maxMs = 1L;
         for (Long m : topMs) if (m > maxMs) maxMs = m;
 
-        float lx = 64, lw = 640, rx = 740, rw = W - 64 - rx, topY = 114;
+        float lx = 64, lw = Math.round((W - 164f) * 0.56f), rx = lx + lw + 36f, rw = W - 64f - rx, topY = 114;
         float cardR = Math.min(12f, theme.tileRadius);
         p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
         metaText(c, "MOST PLAYED", lx, topY + 14, 16, cQuiet(), true, lw);
@@ -5394,7 +5542,8 @@ public final class NovaView extends View {
             p.setTypeface(theme.monoMeta ? monoBold : bold);
             float cw = p.measureText(cs) + 28;
             float chipR = capRadius();
-            RectF cr = new RectF(764 - cw, 45, 764, 79);
+            float chipRight = W - 516f;
+            RectF cr = new RectF(chipRight - cw, 45, chipRight, 79);
             p.setColor(cRaised());
             c.drawRoundRect(cr, chipR, chipR, p);
             p.setStyle(Paint.Style.STROKE);
@@ -5436,9 +5585,18 @@ public final class NovaView extends View {
         }
     }
 
+    private float listPreviewWidth() {
+        return Math.min(500f, Math.max(296f, Math.round((W - 176f) * 0.365f)));
+    }
+
+    private float listPreviewX() {
+        return W - 64f - listPreviewWidth();
+    }
+
     private Catalogue.Game drawRows(Canvas c, Screen s, List<Row> rows, float top, int visible, int base) {
         s.listBase = base;
-        float rowH = 58, listW = 700, clipBottom = top + visible * rowH;
+        float pw = listPreviewWidth(), px = listPreviewX();
+        float rowH = 58, listW = px - 48f - 64f, clipBottom = top + visible * rowH;
         int f = s.focus - base;
         int first = (int) s.scroll;
         if (f >= 0 && f < first) first = f;
@@ -5525,12 +5683,12 @@ public final class NovaView extends View {
         Catalogue.Game focused = (!rows.isEmpty() && f >= 0) ? rows.get(fi).game : null;
         Catalogue.Game preview = focused != null ? focused : (!rows.isEmpty() ? rows.get(0).game : null);
         if (preview != null) {
-            RectF box = new RectF(812, top, 1216, top + 420);
+            RectF box = new RectF(px, top, px + pw, top + 420);
             RectF drawn = drawCover(c, preview, box, false);
             float py = drawn.bottom + 28;
             String sub = join(preview.get("developer"), preview.get("genre"));
             if (!sub.isEmpty()) {
-                metaText(c, sub, 812, py, 19, cQuiet(), false, 404);
+                metaText(c, sub, px, py, 19, cQuiet(), false, pw);
                 py += 30;
             }
 
@@ -5538,26 +5696,26 @@ public final class NovaView extends View {
             Launcher.Readiness rd = host.readiness(playable != null ? playable : preview);
             boolean unknown = !host.readinessKnown();
             if (rd.ready) {
-                float lx = drawDot(c, 812, py, cOk());
-                metaText(c, "Ready · " + rd.reason, lx, py, 20, cInk(), false, 1216 - lx);
+                float lx = drawDot(c, px, py, cOk());
+                metaText(c, "Ready · " + rd.reason, lx, py, 20, cInk(), false, (px + pw) - lx);
                 py += 30;
             } else if (unknown) {
-                metaText(c, "Checking…", 812, py, 20, cFaint(), false, 404);
+                metaText(c, "Checking…", px, py, 20, cFaint(), false, pw);
                 py += 30;
             } else {
-                float lx = drawDot(c, 812, py, cWarn());
-                metaText(c, rd.reason, lx, py, 19.5f, cWarn(), false, 1216 - lx);
+                float lx = drawDot(c, px, py, cWarn());
+                metaText(c, rd.reason, lx, py, 19.5f, cWarn(), false, (px + pw) - lx);
                 py += 30;
             }
             History.Event last = library.lastStart(preview);
             if (last != null) {
-                metaText(c, library.historyText(preview), 812, py + 2, 18.5f, cFaint(), false, 404);
+                metaText(c, library.historyText(preview), px, py + 2, 18.5f, cFaint(), false, pw);
                 py += 28;
             }
             Notebook.Note stop = host.notebook(preview.noteKey()).stopping();
             if (stop != null && py < H - 120) {
                 py += 8;
-                para(c, "Stopped: " + stop.text.replace('\n', ' '), 812, py, 19.5f, cInk(), 404, 2);
+                para(c, "Stopped: " + stop.text.replace('\n', ' '), px, py, 19.5f, cInk(), pw, 2);
             }
         }
         return focused;
@@ -5690,6 +5848,16 @@ public final class NovaView extends View {
                         say("Could not save override: " + e.getMessage());
                     }
                 });
+                primary.add(false);
+            }
+        }
+        if (!g.isApp() && ArtFetcher.libretroRepo(g.systemId()) != null) {
+            String artTag = g.boxArt().isEmpty() ? "auto" : g.boxArt();
+            String checkKey = g.editionId() + "|" + artTag + "@512";
+            boolean missingArt = g.boxArt().isEmpty() || failed.contains(checkKey);
+            if (missingArt && !host.isFetchingArt()) {
+                labels.add("Fetch art");
+                acts.add(() -> host.fetchMissingArt(Arrays.asList(g)));
                 primary.add(false);
             }
         }
@@ -5836,8 +6004,10 @@ public final class NovaView extends View {
     private void drawApps(Canvas c, Screen s) {
         header(c, "Apps");
         List<Catalogue.Game> apps = installedApps();
-        float tw = 272, th = 118, gap = 21, top = 114;
-        int cols = 4, rowsVisible = 6;
+        float gap = 21, th = 118, top = 114;
+        int cols = Math.max(3, Math.min(6, (int) ((W - 128f + gap) / (272f + gap))));
+        float tw = (W - 128f - (cols - 1) * gap) / cols;
+        int rowsVisible = 6;
         int focusRow = s.focus / cols;
         int first = (int) s.scroll;
         if (focusRow < first) first = focusRow;
@@ -5959,7 +6129,7 @@ public final class NovaView extends View {
             rows.add(collectionRow(shelf.id, shelf.name, "Yours · " + ("purpose".equals(shelf.kind) ? "Purpose" : "Feeling") + " · " + shelf.members.size()));
         drawRows(c, s, rows, sh.unreadable != null ? 224 : 114, 11, 0);
         if (sh.shelves.isEmpty())
-            para(c, "Make a shelf from a game's Details → Collections → New shelf. Shelves hold only what you put on them.", 812, 152, 21, cQuiet(), 404, 6);
+            para(c, "Make a shelf from a game's Details → Collections → New shelf. Shelves hold only what you put on them.", listPreviewX(), 152, 21, cQuiet(), listPreviewWidth(), 6);
         hints(c, "A", "Open", "B", "Back");
     }
 
@@ -6345,7 +6515,7 @@ public final class NovaView extends View {
         }
         float rowsTop = btnTop + 80;
         drawRows(c, s, rows, rowsTop, rowsTop > 220 ? 8 : 10, 1);
-        if (nb.notes.isEmpty()) para(c, "Write where you stopped, so Home can show it next time. Notes stay on this device.", 812, rowsTop + 28, 21, cQuiet(), 404, 6);
+        if (nb.notes.isEmpty()) para(c, "Write where you stopped, so Home can show it next time. Notes stay on this device.", listPreviewX(), rowsTop + 28, 21, cQuiet(), listPreviewWidth(), 6);
         hints(c, "A", s.focus == 0 ? "Write note" : "Clear / restore", "B", "Back");
     }
 
@@ -6381,8 +6551,54 @@ public final class NovaView extends View {
 
     private void drawNotice(Canvas c, Screen s) {
         header(c, "Nova");
-        float y = para(c, s.title, 64, 220, 40, cInk(), W - 128, 2);
-        para(c, s.body, 64, y + 20, 24, cQuiet(), W - 400, 12);
+        float maxW = Math.min(W - 128f, 920f);
+        float y = para(c, s.title, 64, 186, 44, cInk(), maxW, 2);
+        y = para(c, s.body, 64, y + 18, 22.5f, cQuiet(), maxW, 4);
+
+        // 3 compact onboarding pillars (responsive across 1:1, 4:3, and 16:9)
+        float cardTop = y + 34f;
+        float gap = 18f;
+        float totalW = Math.min(W - 128f, 1180f);
+        float cw = (totalW - gap * 2f) / 3f;
+        float ch = 154f;
+        float cr = Math.min(14f, theme.tileRadius);
+        String[] stepNums = {"01 · AUTO-SCAN", "02 · ZERO-KEY ART", "03 · ANY HANDHELD"};
+        String[] stepTitles = {"25 Systems + microSD", "Built-in Libretro CDN", "16:9, 4:3 & Dual-Screen"};
+        String[] stepDesc = {
+            "Reads /ROMs on internal + external SD, ES-DE gamelists, and RetroArch thumbnails.",
+            "Pull missing box art from R2 Palette anytime with zero API keys or PC setup.",
+            "Adapts to Retroid Pocket 6, AYN Thor dual AMOLED, Nova, Odin 2, and RG Cube."
+        };
+        for (int i = 0; i < 3; i++) {
+            float cx = 64f + i * (cw + gap);
+            RectF box = new RectF(cx, cardTop, cx + cw, cardTop + ch);
+            p.setColor(cSlab());
+            c.drawRoundRect(box, cr, cr, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.2f);
+            p.setColor(cBorder());
+            c.drawRoundRect(box, cr, cr, p);
+            p.setStyle(Paint.Style.FILL);
+            metaText(c, stepNums[i], cx + 18f, cardTop + 30f, 14.5f, cAccent(), true, cw - 36f);
+            text(c, stepTitles[i], cx + 18f, cardTop + 62f, 20.5f, cInk(), true, cw - 36f);
+            para(c, stepDesc[i], cx + 18f, cardTop + 92f, 16.5f, cQuiet(), cw - 36f, 3);
+        }
+
+        // Tactile primary action button (works with both A button and direct touch tap)
+        float btnTop = cardTop + ch + 34f;
+        RectF btn = new RectF(64f, btnTop, 64f + Math.min(420f, totalW), btnTop + 62f);
+        float br = Math.min(12f, theme.tileRadius);
+        nodes.add(new Node(new Focus.Item("notice:grant", btn.left, btn.top, btn.right, btn.bottom),
+            btn, () -> host.openFileAccessSettings(), null, true));
+        p.setColor(cAccent());
+        c.drawRoundRect(btn, br, br, p);
+        p.setTypeface(bold);
+        p.setTextSize(22f);
+        p.setColor(cOnAccent());
+        String cta = "Grant All Files Access";
+        c.drawText(cta, btn.centerX() - p.measureText(cta) / 2f, btn.centerY() + 8f, p);
+        focusRing(c, btn, br, true);
+        hints(c, "A", "Grant file access");
     }
 
     private void drawToast(Canvas c, long now) {

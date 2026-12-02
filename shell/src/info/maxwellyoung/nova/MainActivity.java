@@ -10,6 +10,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
@@ -20,6 +21,7 @@ import android.os.StatFs;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.format.DateFormat;
+import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -44,7 +46,7 @@ import java.util.Map;
  * preferences under its external/private folders, drives procedural acoustics/haptics and
  * foreground-only gyro tilt, and starts games through Launcher.
  */
-public final class MainActivity extends Activity implements NovaView.Host, SensorEventListener {
+public final class MainActivity extends Activity implements NovaView.Host, SensorEventListener, DualScreenPresentation.Listener {
     static final File NOVA_CATALOGUE = new File(Environment.getExternalStorageDirectory(), "Nova/metadata.txt");
     static final File CATALOGUE = new File(Environment.getExternalStorageDirectory(), "pegasus-frontend/personal-library/metadata.txt");
 
@@ -63,6 +65,21 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private boolean readinessKnown;
     private boolean cachedDefaultHome;
     private String cachedDefaultHomeLabel = "Other";
+    private final java.util.concurrent.atomic.AtomicBoolean artFetchRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean artFetchCancel = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private DisplayManager displayManager;
+    private DualScreenPresentation dualScreen;
+    private int dualDisplayId = -1;
+    private Catalogue.Game dualFocusedGame;
+    private boolean dualCurtainActive;
+    private int lastBatteryPct = -1;
+    private boolean lastCharging;
+    private int lastHwHz, lastHwTempTenths, lastHwChargeWatts;
+    private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int displayId) { refreshDualScreen(); }
+        @Override public void onDisplayRemoved(int displayId) { refreshDualScreen(); }
+        @Override public void onDisplayChanged(int displayId) { syncDualScreen(); }
+    };
     private long catalogueStamp;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final BroadcastReceiver power = new BroadcastReceiver() {
@@ -183,6 +200,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.dockClock = sp.getBoolean("dock_clock", false);
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
         prefs.brightnessPct = Prefs.normalizeBrightnessPct(sp.getInt("brightness_pct", 0));
+        prefs.swapAB = sp.getBoolean("swap_ab", false);
         synth.setMode(prefs.audioMode);
         refreshDefaultHome();
         view = new NovaView(this, this);
@@ -192,6 +210,56 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         view.requestFocus();
         sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensors != null) accelSensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+    }
+
+    private void refreshDualScreen() {
+        if (displayManager == null) return;
+        Display[] pres = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
+        Display target = null;
+        Display primary = getDisplay();
+        int primaryId = primary != null ? primary.getDisplayId() : Display.DEFAULT_DISPLAY;
+        for (Display d : pres) {
+            if (d != null && d.getDisplayId() != primaryId) {
+                target = d;
+                break;
+            }
+        }
+        if (target == null) {
+            dismissDualScreen();
+            return;
+        }
+        if (dualScreen != null && dualDisplayId == target.getDisplayId() && dualScreen.isShowing()) {
+            syncDualScreen();
+            return;
+        }
+        dismissDualScreen();
+        try {
+            dualScreen = new DualScreenPresentation(this, target, this);
+            dualDisplayId = target.getDisplayId();
+            dualScreen.show();
+            syncDualScreen();
+        } catch (RuntimeException ignored) {
+            dismissDualScreen();
+        }
+    }
+
+    private void dismissDualScreen() {
+        if (dualScreen != null) {
+            try {
+                dualScreen.release();
+                dualScreen.dismiss();
+            } catch (RuntimeException ignored) {}
+            dualScreen = null;
+        }
+        dualDisplayId = -1;
+    }
+
+    private void syncDualScreen() {
+        if (dualScreen == null || !dualScreen.isShowing()) return;
+        Themes.Palette activeTheme = view != null ? view.currentTheme() : preferredTheme;
+        dualScreen.sync(activeTheme, library, dualFocusedGame, dualCurtainActive,
+            lastBatteryPct, lastCharging, lastHwHz, lastHwTempTenths, lastHwChargeWatts);
     }
 
     private void syncEffectiveTheme(boolean animate) {
@@ -205,6 +273,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
         Themes.Palette target = Themes.effective(preferredTheme, prefs.autoNightSkin, hour, overrideActive);
         view.setTheme(target, animate);
+        syncDualScreen();
     }
 
     private void applyWindowBrightness() {
@@ -265,6 +334,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         f.addAction(Intent.ACTION_POWER_DISCONNECTED);
         battery(registerReceiver(power, f));
         syncSensorRegistration();
+        if (displayManager != null) {
+            displayManager.registerDisplayListener(displayListener, ui);
+            refreshDualScreen();
+        }
         load();
         if (library != null && history != null) {
             if (awayEdition == null) {
@@ -290,12 +363,15 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         super.onPause();
         unregisterReceiver(power);
         if (sensors != null) sensors.unregisterListener(this);
+        if (displayManager != null) displayManager.unregisterDisplayListener(displayListener);
+        dismissDualScreen();
         l1Down = r1Down = false;
         stopStick();
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        artFetchCancel.set(true);
         if (launcher != null) launcher.cancel();
         if (synth != null) synth.release();
         worker.shutdownNow();
@@ -327,7 +403,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), max = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
-        if (level >= 0 && max > 0) view.setBattery(Math.round(level * 100f / max), charging);
+        if (level >= 0 && max > 0) {
+            lastBatteryPct = Math.round(level * 100f / max);
+            lastCharging = charging;
+            view.setBattery(lastBatteryPct, charging);
+        }
         int tempTenths = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
         int voltMv = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
         int watts = 0;
@@ -342,7 +422,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         try {
             if (getDisplay() != null) hz = Math.round(getDisplay().getRefreshRate());
         } catch (RuntimeException ignored) {}
+        lastHwHz = hz;
+        lastHwTempTenths = tempTenths;
+        lastHwChargeWatts = watts;
         view.setHardwareTelemetry(hz, tempTenths, watts);
+        syncDualScreen();
     }
 
     private void immersive() {
@@ -356,9 +440,9 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private void load() {
         saveCopies = null;
         if (!Environment.isExternalStorageManager()) {
-            view.notice("Nova needs file access",
-                "Nova reads your library from " + CATALOGUE.getParent() + " and checks that each game file is there before "
-                    + "offering Play. Allow \"All files access\" for Nova in the screen that opens with A.");
+            view.notice("Welcome to Nova",
+                "Grant All Files Access once so Nova can auto-scan 25 console folders across internal storage and microSD, "
+                    + "import existing ES-DE or RetroArch box art, and verify installed emulators before Play.");
             return;
         }
         File catFile = activeCatalogue();
@@ -417,10 +501,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         List<File> volumes = AutoScan.discoverStorageRoots(ext, new File("/storage"));
         List<File> romRoots = new ArrayList<>();
         List<File> mediaRoots = new ArrayList<>();
+        mediaRoots.add(new File(ext, "Nova/boxart"));
         for (File vol : volumes) {
             romRoots.add(new File(vol, "ROMs"));
             romRoots.add(new File(vol, "Roms"));
             romRoots.add(new File(vol, "Games"));
+            mediaRoots.add(new File(vol, "Nova/boxart"));
             mediaRoots.add(new File(vol, "ES-DE/downloaded_media"));
             mediaRoots.add(new File(vol, "RetroArch/thumbnails"));
             mediaRoots.add(new File(vol, "ROMs"));
@@ -603,6 +689,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             .putBoolean("dock_clock", prefs.dockClock)
             .putBoolean("show_battery_pct", prefs.showBatteryPct)
             .putInt("brightness_pct", prefs.brightnessPct)
+            .putBoolean("swap_ab", prefs.swapAB)
             .apply();
         if (synth != null) synth.setMode(prefs.audioMode);
         syncSensorRegistration();
@@ -637,6 +724,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public boolean isDefaultHome() { return cachedDefaultHome; }
 
     @Override public String defaultHomeLabel() { return cachedDefaultHomeLabel; }
+
+    @Override public void openFileAccessSettings() {
+        askForFiles();
+    }
 
     @Override @SuppressWarnings("deprecation") public void openHomeSettings() {
         try {
@@ -688,6 +779,62 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Nova");
     }
 
+    @Override public File boxartDir() {
+        return new File(Environment.getExternalStorageDirectory(), "Nova/boxart");
+    }
+
+    @Override public boolean isFetchingArt() {
+        return artFetchRunning.get();
+    }
+
+    @Override public void stopFetchingArt() {
+        artFetchCancel.set(true);
+        if (view != null) view.say("Stopping box art fetch…");
+    }
+
+    @Override public void fetchMissingArt(List<Catalogue.Game> games) {
+        if (games == null || games.isEmpty()) {
+            if (view != null) view.say("No games to fetch box art for");
+            return;
+        }
+        if (!artFetchRunning.compareAndSet(false, true)) {
+            if (view != null) view.say("Box art fetch already running");
+            return;
+        }
+        artFetchCancel.set(false);
+        final List<Catalogue.Game> snapshot = new ArrayList<>(games);
+        final File dstRoot = boxartDir();
+        final File artRoot = library != null ? library.artDir() : Environment.getExternalStorageDirectory();
+        if (view != null) view.say("Fetching missing box art…");
+        worker.execute(() -> {
+            final int[] lastReported = {-1};
+            try {
+                ArtFetcher.Result res = ArtFetcher.fetchMissing(dstRoot, artRoot, snapshot, (done, total, fetched, title) -> {
+                    if (total > 0 && (done == 0 || done == total || done - lastReported[0] >= 3)) {
+                        lastReported[0] = done;
+                        ui.post(() -> {
+                            if (view != null) {
+                                view.say("Box art " + done + "/" + total + " · " + fetched + " fetched");
+                                if (fetched > 0) view.clearArtCache();
+                            }
+                        });
+                    }
+                }, artFetchCancel);
+                ui.post(() -> {
+                    if (view != null) {
+                        if (res.fetched > 0) view.clearArtCache();
+                        if (res.total == 0) view.say("All covers already present (" + res.skipped + ")");
+                        else if (res.cancelled) view.say("Stopped · " + res.fetched + " fetched");
+                        else view.say("Box art done · " + res.fetched + " fetched, " + res.missed + " not found");
+                    }
+                });
+            } finally {
+                artFetchRunning.set(false);
+                artFetchCancel.set(false);
+            }
+        });
+    }
+
     @Override public boolean isAppInstalled(String pkg) {
         return pkg == null || pkg.isEmpty() || (launcher != null && launcher.installed(pkg));
     }
@@ -719,6 +866,42 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         return out;
     }
 
+    @Override public void onFocusChanged(Catalogue.Game focused, boolean curtainActive) {
+        dualFocusedGame = focused;
+        dualCurtainActive = curtainActive;
+        syncDualScreen();
+    }
+
+    @Override public void onDualPlay(Catalogue.Game game) { play(game); }
+    @Override public void onDualPlayState(Catalogue.Game game, int slot, boolean autoState) { playWithState(game, slot, autoState); }
+    @Override public void onDualToggleFavourite(Catalogue.Game game) { if (view != null) view.toggleFavouriteGame(game); }
+    @Override public void onDualOpenSystem(String systemId) { if (view != null) view.openSystemFromCompanion(systemId); }
+    @Override public void onDualOpenRoulette() { if (view != null) view.openRouletteFromCompanion(); }
+    @Override public void onDualCycleSkin() {
+        Themes.Palette next = Themes.step(preferredTheme, 1);
+        saveThemeId(next.id);
+        if (view != null) view.say("Skin: " + next.name);
+    }
+    @Override public void onDualToggleSwapAB() {
+        prefs.swapAB = !prefs.swapAB;
+        savePrefs();
+        if (view != null) view.say("Buttons: " + prefs.buttonLayoutLabel());
+        syncDualScreen();
+    }
+    @Override public void onDualToggleDeskClock() { if (view != null) view.toggleDeskClockFromCompanion(); }
+    @Override public Launcher.Readiness dualReadiness(Catalogue.Game game) { return readiness(game); }
+    @Override public boolean dualIsFavourite(Catalogue.Game game) {
+        return library != null && shelves != null && game != null && library.isFavourite(game, shelves);
+    }
+    @Override public String dualStoppingNote(Catalogue.Game game) {
+        if (game == null) return "";
+        Notebook.Note n = notebook(game.noteKey()).stopping();
+        return n != null ? n.text : "";
+    }
+    @Override public List<File> dualStateDirs() { return stateDirs(); }
+    @Override public List<File> dualScreenshotDirs() { return screenshotDirs(); }
+    @Override public Prefs dualPrefs() { return prefs; }
+
     @Override public StorageAudit.Report scanStorage() {
         File ext = Environment.getExternalStorageDirectory();
         long total = 0L, free = 0L;
@@ -736,6 +919,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     // ------------------------------------------------------------------ input
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
+        if (prefs.swapAB) {
+            if (code == KeyEvent.KEYCODE_BUTTON_A) code = KeyEvent.KEYCODE_BUTTON_B;
+            else if (code == KeyEvent.KEYCODE_BUTTON_B) code = KeyEvent.KEYCODE_BUTTON_A;
+        }
         long now = SystemClock.uptimeMillis();
         if (view != null && view.isCurtainActive()) {
             if (view.isDeskClockBrowse()) {
