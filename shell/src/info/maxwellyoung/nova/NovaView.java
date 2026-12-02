@@ -323,6 +323,9 @@ public final class NovaView extends View {
     private int battery = -1;
     private boolean charging;
     private final RectF statusHit = new RectF(W - 320, 26, W - 48, 88);
+    private final RectF homeHeaderHit = new RectF(48, 26, 480, 88);
+    private int homeDeckIdx;
+    private boolean touchOrbiting;
 
     // The game Nova just came back from.
     private String returnedEdition;
@@ -450,6 +453,7 @@ public final class NovaView extends View {
         returnedEdition = edition;
         returnedDurationMs = Math.max(0L, durationMs);
         returnedFocusPending = true;
+        homeDeckIdx = 0; // always land back on Continue so the returned game is front and center
         clearFlip();
         invalidate();
     }
@@ -571,6 +575,13 @@ public final class NovaView extends View {
             stepSetting(s.focus, dx > 0 ? 1 : -1);
             return;
         }
+        if (s.kind == Kind.HOME && dy < 0 && dx == 0 && library != null) {
+            HomeDeck curDeck = activeHomeDeck();
+            if (s.focus < curDeck.games.size() && homeDecks().size() > 1) {
+                cycleHomeDeck(s);
+                return;
+            }
+        }
         List<Focus.Item> items = new ArrayList<>(nodes.size());
         for (Node n : nodes) items.add(n.item);
         int next = Focus.move(items, s.focus, dx, dy);
@@ -634,7 +645,7 @@ public final class NovaView extends View {
         Screen s = top();
         if (stale) return;
         if (s.kind == Kind.HOME && library != null && !nodes.isEmpty()) {
-            int rowSize = library.continueRow(10).size();
+            int rowSize = activeHomeDeck().games.size();
             int total = nodes.size();
             int next = s.focus;
             if (dir > 0) {
@@ -1097,9 +1108,19 @@ public final class NovaView extends View {
                 touchDownX = touchLastX = x;
                 touchDownY = y;
                 touchDragging = false;
-                touchZone = s.kind == Kind.HOME ? (y >= 100 && y <= 490 ? 1 : y >= 700 && y <= 860 ? 2 : 0) : 0;
+                touchOrbiting = flipAnim > 0.5f && (s.kind == Kind.HOME || s.kind == Kind.DETAILS);
+                touchZone = (!touchOrbiting && s.kind == Kind.HOME) ? (y >= 100 && y <= 490 ? 1 : y >= 700 && y <= 860 ? 2 : 0) : 0;
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (touchOrbiting) {
+                    if (!touchDragging && Math.hypot(x - touchDownX, y - touchDownY) > 12) touchDragging = true;
+                    if (touchDragging) {
+                        orbitTargetX = Math.max(-1f, Math.min(1f, (x - touchDownX) / 140f));
+                        orbitTargetY = Math.max(-1f, Math.min(1f, (y - touchDownY) / 140f));
+                        invalidate();
+                    }
+                    return true;
+                }
                 if (touchZone != 0) {
                     float dx = x - touchLastX;
                     if (!touchDragging && Math.abs(x - touchDownX) > 18) touchDragging = true;
@@ -1118,6 +1139,18 @@ public final class NovaView extends View {
                 }
                 return true;
             case MotionEvent.ACTION_UP:
+                if (touchOrbiting) {
+                    orbitTargetX = orbitTargetY = 0f;
+                    if (!touchDragging && Math.hypot(x - touchDownX, y - touchDownY) < 32) {
+                        handleTap(s, x, y);
+                    }
+                    touchOrbiting = false;
+                    touchActive = false;
+                    touchDragging = false;
+                    touchZone = 0;
+                    invalidate();
+                    return true;
+                }
                 if (touchDragging && s.kind == Kind.HOME) {
                     focusVisibleInZone(s, touchZone);
                     invalidate();
@@ -1129,6 +1162,11 @@ public final class NovaView extends View {
                 touchZone = 0;
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                if (touchOrbiting) {
+                    orbitTargetX = orbitTargetY = 0f;
+                    invalidate();
+                }
+                touchOrbiting = false;
                 touchActive = false;
                 touchDragging = false;
                 touchZone = 0;
@@ -1176,6 +1214,10 @@ public final class NovaView extends View {
     private void handleTap(Screen s, float x, float y) {
         if (s.kind != Kind.KEYBOARD && statusHit.contains(x, y)) {
             openSettings();
+            return;
+        }
+        if (s.kind == Kind.HOME && library != null && homeHeaderHit.contains(x, y) && homeDecks().size() > 1) {
+            cycleHomeDeck(s);
             return;
         }
         for (int i = 0; i < nodes.size(); i++) {
@@ -1288,7 +1330,7 @@ public final class NovaView extends View {
             drawScreenAmbient(c, stack.get(stack.size() - 2));
             return;
         } else if (s.kind == Kind.HOME) {
-            List<Catalogue.Game> row = library.continueRow(10);
+            List<Catalogue.Game> row = activeHomeDeck().games;
             boolean onRow = s.focus < row.size();
             int idx = row.isEmpty() ? -1 : Math.min(onRow ? s.focus : s.rowMemo, row.size() - 1);
             if (idx >= 0) g = row.get(idx);
@@ -2146,12 +2188,76 @@ public final class NovaView extends View {
 
     // ------------------------------------------------------------------ Home
 
+    private static final class HomeDeck {
+        final String title;
+        final List<Catalogue.Game> games;
+        HomeDeck(String title, List<Catalogue.Game> games) {
+            this.title = title;
+            this.games = games;
+        }
+    }
+
+    private List<Catalogue.Game> resolveDeckEntries(List<Shelves.Entry> entries) {
+        List<Catalogue.Game> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Shelves.Entry e : entries) {
+            Catalogue.Game g = library.byEdition(e.edition);
+            if (g != null && !g.isApp() && seen.add(g.noteKey())) out.add(g);
+            if (out.size() >= 12) break;
+        }
+        return out;
+    }
+
+    private List<HomeDeck> homeDecks() {
+        List<HomeDeck> decks = new ArrayList<>();
+        if (library == null) return decks;
+        decks.add(new HomeDeck(library.hasHistory() ? "Continue" : "Picked for Home", library.continueRow(10)));
+        Shelves sh = host.shelves();
+        if (sh != null && sh.unreadable == null) {
+            List<Catalogue.Game> favs = resolveDeckEntries(sh.favourites);
+            if (!favs.isEmpty()) decks.add(new HomeDeck("Favourites", favs));
+            List<Catalogue.Game> rot = resolveDeckEntries(sh.rotation);
+            if (!rot.isEmpty()) decks.add(new HomeDeck("Your rotation", rot));
+            for (Shelves.Shelf shelf : sh.shelves) {
+                List<Catalogue.Game> sg = resolveDeckEntries(shelf.members);
+                if (!sg.isEmpty()) decks.add(new HomeDeck(shelf.name, sg));
+            }
+        }
+        return decks;
+    }
+
+    private HomeDeck activeHomeDeck() {
+        List<HomeDeck> decks = homeDecks();
+        if (decks.isEmpty()) return new HomeDeck("Continue", Collections.emptyList());
+        if (homeDeckIdx < 0 || homeDeckIdx >= decks.size()) homeDeckIdx = 0;
+        return decks.get(homeDeckIdx);
+    }
+
+    private void cycleHomeDeck(Screen s) {
+        List<HomeDeck> decks = homeDecks();
+        if (decks.size() <= 1) return;
+        homeDeckIdx = (homeDeckIdx + 1) % decks.size();
+        s.focus = 0;
+        s.focusId = null;
+        s.rowMemo = 0;
+        s.followFocus = true;
+        s.scroll = 0;
+        s.scrollAnim = 0;
+        homeScrollVel = 0f;
+        edgeBounceVel = -160f;
+        clearFlip();
+        confirmSound();
+        invalidate();
+    }
+
     private void drawHome(Canvas c, Screen s) {
         if (library == null) {
             header(c, "Nova");
             return;
         }
-        List<Catalogue.Game> row = library.continueRow(10);
+        List<HomeDeck> decks = homeDecks();
+        HomeDeck deck = activeHomeDeck();
+        List<Catalogue.Game> row = deck.games;
         if (returnedFocusPending && returnedEdition != null) {
             for (int i = 0; i < row.size(); i++) {
                 if (isReturned(row.get(i))) {
@@ -2167,17 +2273,25 @@ public final class NovaView extends View {
         int captionIdx = row.isEmpty() ? -1 : Math.min(onRow ? s.focus : s.rowMemo, row.size() - 1);
         Catalogue.Game focusGame = captionIdx >= 0 ? row.get(captionIdx) : null;
 
-        String shelfTitle = library.hasHistory() ? "Continue" : "Picked for Home";
+        String shelfTitle = deck.title;
+        String shelfUpper = shelfTitle.toUpperCase(Locale.ROOT);
         p.setLetterSpacing(0.05f);
-        text(c, shelfTitle.toUpperCase(Locale.ROOT), 64, 68, 20, cQuiet(), true, 500);
+        text(c, shelfUpper, 64, 68, 20, cQuiet(), true, 500);
         p.setLetterSpacing(0f);
+        p.setTextSize(20);
+        p.setTypeface(bold);
+        float hdrX = 64 + p.measureText(shelfUpper) * 1.05f + 18;
         if (row.size() > 1 && captionIdx >= 0) {
-            p.setTextSize(20);
-            p.setTypeface(bold);
-            float tw0 = p.measureText(shelfTitle.toUpperCase(Locale.ROOT)) * 1.05f;
             p.setFontFeatureSettings("tnum");
-            text(c, (captionIdx + 1) + " / " + row.size(), 64 + tw0 + 18, 68, 19, cQuiet(), false, 120);
+            String cnt = (captionIdx + 1) + " / " + row.size();
+            text(c, cnt, hdrX, 68, 19, cQuiet(), false, 120);
+            p.setTextSize(19);
+            p.setTypeface(sans);
+            hdrX += p.measureText(cnt) + 14;
             p.setFontFeatureSettings(null);
+        }
+        if (decks.size() > 1) {
+            text(c, "▲", hdrX, 66, 13, cFaint(), true, 24);
         }
 
         // Sequential layout using animated widths guarantees x=64 flush AND uniform 26px gaps.
@@ -3027,7 +3141,7 @@ public final class NovaView extends View {
 
         String sub = "Press any button to wake";
         if (library != null) {
-            List<Catalogue.Game> row = library.continueRow(10);
+            List<Catalogue.Game> row = activeHomeDeck().games;
             if (!row.isEmpty()) {
                 int idx = Math.max(0, Math.min(s.rowMemo, row.size() - 1));
                 sub = row.get(idx).setTitle() + "  ·  press any button";

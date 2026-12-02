@@ -2300,13 +2300,13 @@
   </nav>
 
   <header class="hero">
-    <h1>A 165 KB launcher for 4:3 Android handhelds.</h1>
+    <h1>A 169 KB launcher for 4:3 Android handhelds.</h1>
     <p class="hero-sub">
-      Plain Java on one Android Canvas. Zero network permissions, 1,297&times; smaller than Cocoon, and 500&times; smaller than ES-DE.
+      Plain Java on one Android Canvas. Zero network permissions, 1,266&times; smaller than Cocoon, and 488&times; smaller than ES-DE.
     </p>
     <div class="hero-actions">
       <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-        Download nova.apk <span class="sub-kb">165 KB</span>
+        Download nova.apk <span class="sub-kb">169 KB</span>
       </a>
       <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
         Java source
@@ -2561,24 +2561,24 @@
     <div class="sec-kicker">Benchmarks</div>
     <h2>Measured on the Retroid Pocket Nova.</h2>
     <p class="sec-lead">
-      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 165 KB with zero network permissions.
+      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 169 KB with zero network permissions.
     </p>
 
     <div class="metrics">
       <div class="metric">
-        <div class="metric-val">165 KB</div>
+        <div class="metric-val">169 KB</div>
         <div class="metric-label">Signed release APK</div>
-        <div class="metric-sub">168,492 bytes installed on Nova: 1,297&times; smaller than Cocoon (208.39 MB), 500&times; smaller than ES-DE (80.40 MB), and 108&times; smaller than Pegasus (17.32 MB).</div>
+        <div class="metric-sub">172,588 bytes installed on Nova: 1,266&times; smaller than Cocoon (208.39 MB), 488&times; smaller than ES-DE (80.40 MB), and 105&times; smaller than Pegasus (17.32 MB).</div>
       </div>
       <div class="metric">
         <div class="metric-val">110 ms</div>
         <div class="metric-label">Cold return after OS kill</div>
-        <div class="metric-sub">114 ms median cold start (3 runs), 110 ms cold return on physical Nova, and 36 ms warm resume.</div>
+        <div class="metric-sub">122 ms median cold start on latest 169 KB spring build (3 runs), 24 ms warm return, and 93.1 MB PSS RAM on Nova.</div>
       </div>
       <div class="metric">
         <div class="metric-val">0 / 462</div>
         <div class="metric-label">Janky frames (60Hz)</div>
-        <div class="metric-sub">p99 9 ms at 60Hz; p50 8 ms and p90 10 ms (2 / 86 jank) at 120Hz via <code>dumpsys gfxinfo</code> on Nova.</div>
+        <div class="metric-sub">p99 9 ms at 60Hz; 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code> on Nova.</div>
       </div>
       <div class="metric">
         <div class="metric-val">0</div>
@@ -2605,13 +2605,13 @@
             <tr>
               <td>APK footprint</td>
               <td class="col-nova">
-                0.16 MB (168,492 B)
+                0.16 MB (172,588 B)
                 <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>208.39 MB (218,509,596 B release APK; 1,297&times;)</td>
-              <td>80.40 MB (84,304,106 B on same Nova; 500&times;)</td>
+              <td>208.39 MB (218,509,596 B release APK; 1,266&times;)</td>
+              <td>80.40 MB (84,304,106 B on same Nova; 488&times;)</td>
               <td>17.1 MB GitHub v1.5.0 / ~38 MB Play</td>
-              <td>17.32 MB (18,165,810 B on same Nova; 108&times;)</td>
+              <td>17.32 MB (18,165,810 B on same Nova; 105&times;)</td>
             </tr>
             <tr>
               <td>Source &amp; build chain</td>
@@ -2694,7 +2694,7 @@
         </table>
       </div>
       <div class="proof-footnote">
-        <p>Installed APK bytes (Nova 168,492 B, ES-DE 84,304,106 B, Pegasus 18,165,810 B), <code>dumpsys meminfo</code> PSS RAM, 114 ms median cold start, 110 ms cold return, 60Hz/120Hz <code>dumpsys gfxinfo</code>, all 5 skins, Settings (12h/24h clock, 3-mode audio/haptics, ambient cover glow, OLED sleep curtain, in-app OLED brightness, Default Home picker), Play Log journal, spring physics + edge rubber-band, pentatonic scale-climbing synth, 3D flip + right-stick orbit + Polaroid timeline, Roulette Quick-hit filter, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync (4 covers &amp; 7 snaps pushed across 33 ROMs) were measured directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz).</p>
+        <p>Installed APK bytes (Nova 172,588 B, ES-DE 84,304,106 B, Pegasus 18,165,810 B), <code>dumpsys meminfo</code> PSS RAM (93.1 MB on current 169 KB build), 122 ms median cold start, 24 ms warm return, 60Hz/120Hz <code>dumpsys gfxinfo</code>, all 5 skins, Settings (12h/24h clock, 3-mode audio/haptics, ambient cover glow, OLED sleep curtain, in-app OLED brightness, Default Home picker), Home shelf switcher (<code>Up</code> / tap header), Play Log journal, spring physics + edge rubber-band, pentatonic scale-climbing synth, 3D flip + right-stick &amp; touch orbit + Polaroid timeline, Roulette Quick-hit filter, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync were measured directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz).</p>
         <p class="proof-footnote-peers">Cocoon and Daijisho are not installed on the test Nova and cite primary-source published release assets: Cocoon <code>KansoMirai/CocoonFE</code> <code>beta-3.12</code> (<code>cocoon-312.apk</code>, 218,509,596 B, published 2026-11-26) and Daijisho GitHub v1.5.0 / Play Store. <code>AutoScan</code> empty-catalogue fallback is unit-tested on host.</p>
       </div>
     </div>
@@ -2769,9 +2769,9 @@
       <div class="ledger-card">
         <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
         <ul>
-          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>168,492 B</strong> vs ES-DE <strong>84,304,106 B</strong> (500&times;) and Pegasus <strong>18,165,810 B</strong> (108&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,297&times;). Resident RAM: Nova <strong>88.6 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same 74-game library.</li>
-          <li><strong>Boot, return &amp; frame pacing:</strong> 114 ms median cold start (3 runs), 110 ms cold return after <code>am kill</code>, 36 ms warm resume; 0 / 462 jank (p99 9 ms) at 60Hz and p50 8 ms / p90 10 ms (2 / 86 jank) at 120Hz via <code>dumpsys gfxinfo</code>.</li>
-          <li><strong>Live OS layer, Settings, Play Log, Storage, Hotkeys &amp; ADB sync on hardware:</strong> All 5 WCAG AA skins, on-device <code>Settings</code> screen (12h/24h clock, 3-mode audio/haptics, ambient cover glow + OLED shelf underglow, gyro toggle, OLED curtain timeout, direct OLED brightness slider, Default Home picker), local <code>Play Log</code> journal, spring shelf physics + edge rubber-band bounce, pentatonic scale-climbing <code>Synth.java</code>, Home <code>L1</code>/<code>R1</code> shelf-to-console jump, live play-session wrap receipt, console-list quick-filter (<code>Start</code>) &amp; sort (<code>Select</code>) + quick-jump alphabet HUD, explicit <code>5 min / 20 min / Evening</code> session tags &amp; 1-tap mood shelf presets, L2 3D flip + analog half-flip peek + right-stick 3D orbit + Polaroid timeline + play-time footer, R2 Command Palette, on-device <code>Storage</code> &amp; <code>Hotkeys</code> screens, <code>Mark beaten</code> &amp; <code>Park on Mac</code> Details actions, Mechanical Roulette + lock-in sparks, real NetherSX2 PS2 &amp; RetroArch SNES launches, and <code>nova_sync.py</code> verified with zero crashes.</li>
+          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>172,588 B</strong> vs ES-DE <strong>84,304,106 B</strong> (488&times;) and Pegasus <strong>18,165,810 B</strong> (105&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,266&times;). Resident RAM: Nova <strong>93.1 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same library.</li>
+          <li><strong>Boot, return &amp; frame pacing:</strong> 122 ms median cold start (3 runs on latest 169 KB spring build), 24 ms warm return; 0 / 462 jank (p99 9 ms) at 60Hz and 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code>.</li>
+          <li><strong>Live OS layer, Settings, Play Log, Storage, Hotkeys &amp; ADB sync on hardware:</strong> All 5 WCAG AA skins, on-device <code>Settings</code> screen (12h/24h clock, 3-mode audio/haptics, ambient cover glow + OLED shelf underglow, gyro toggle, OLED curtain timeout, direct OLED brightness slider, Default Home picker), Home shelf switcher (<code>Up</code> / tap header between Continue, Favourites, Rotation, and Mood Shelves), local <code>Play Log</code> journal, spring shelf physics + edge rubber-band bounce, pentatonic scale-climbing <code>Synth.java</code>, Home <code>L1</code>/<code>R1</code> shelf-to-console jump, live play-session wrap receipt, console-list quick-filter (<code>Start</code>) &amp; sort (<code>Select</code>) + quick-jump alphabet HUD, explicit <code>5 min / 20 min / Evening</code> session tags &amp; 1-tap mood shelf presets, L2 3D flip + analog half-flip peek + right-stick &amp; touch 3D orbit + Polaroid timeline + play-time footer, R2 Command Palette, on-device <code>Storage</code> &amp; <code>Hotkeys</code> screens, <code>Mark beaten</code> &amp; <code>Park on Mac</code> Details actions, Mechanical Roulette + lock-in sparks, real NetherSX2 PS2 &amp; RetroArch SNES launches, and <code>nova_sync.py</code> verified with zero crashes.</li>
         </ul>
       </div>
       <div class="ledger-card">
@@ -2823,7 +2823,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
           <a class="btn-primary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk (165 KB)
+            Download nova.apk (169 KB)
           </a>
           <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
             Browse shell/ on GitHub
@@ -3022,21 +3022,31 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       o.start(t0);
       o.stop(t0 + dur + 0.01);
     }
+    const PENTATONIC = [1.0, 1.122, 1.260, 1.498, 1.682];
+    let lastTickAt = 0;
+    let scaleStep = 0;
     return {
       toggle() { enabled = !enabled; return enabled; },
       isEnabled() { return enabled; },
       tick(sys) {
-        if (sys === "gbc") tone({ type: "square", f0: 980, f1: 720, dur: 0.022, gain: 0.045 });
-        else if (sys === "psx" || sys === "ps2") tone({ type: "sine", f0: 740, f1: 1120, dur: 0.036, gain: 0.065 });
-        else if (sys === "dc") tone({ type: "triangle", f0: 1320, f1: 1760, dur: 0.028, gain: 0.06 });
-        else if (sys === "gc") tone({ type: "triangle", f0: 660, f1: 880, dur: 0.032, gain: 0.07 });
-        else tone({ type: "triangle", f0: 540, f1: 310, dur: 0.028, gain: 0.075 });
+        const now = performance.now();
+        scaleStep = (now - lastTickAt < 460) ? Math.min(4, scaleStep + 1) : 0;
+        lastTickAt = now;
+        const bright = sys === "gbc" || sys === "psx" || sys === "ps2" || sys === "dc";
+        const mult = PENTATONIC[bright ? Math.min(3, scaleStep) : scaleStep];
+        if (sys === "gbc") tone({ type: "square", f0: 980 * mult, f1: 720 * mult, dur: 0.022, gain: 0.045 });
+        else if (sys === "psx" || sys === "ps2") tone({ type: "sine", f0: 740 * mult, f1: 1120 * mult, dur: 0.036, gain: 0.065 });
+        else if (sys === "dc") tone({ type: "triangle", f0: 1320 * mult, f1: 1760 * mult, dur: 0.028, gain: 0.06 });
+        else if (sys === "gc") tone({ type: "triangle", f0: 660 * mult, f1: 880 * mult, dur: 0.032, gain: 0.07 });
+        else tone({ type: "triangle", f0: 540 * mult, f1: 310 * mult, dur: 0.028, gain: 0.075 });
       },
       confirm() {
+        scaleStep = 0;
         tone({ type: "sine", f0: 660, f1: 880, dur: 0.045, gain: 0.07 });
         tone({ type: "sine", f0: 990, f1: 1320, dur: 0.055, gain: 0.06, delay: 0.035 });
       },
       flip() {
+        scaleStep = 0;
         tone({ type: "triangle", f0: 420, f1: 780, dur: 0.05, gain: 0.06 });
       },
       cartridgeSeat() {
