@@ -43,7 +43,12 @@ import java.util.Map;
  * foreground-only gyro tilt, and starts games through Launcher.
  */
 public final class MainActivity extends Activity implements NovaView.Host, SensorEventListener {
+    static final File NOVA_CATALOGUE = new File(Environment.getExternalStorageDirectory(), "Nova/metadata.txt");
     static final File CATALOGUE = new File(Environment.getExternalStorageDirectory(), "pegasus-frontend/personal-library/metadata.txt");
+
+    private File activeCatalogue() {
+        return NOVA_CATALOGUE.isFile() ? NOVA_CATALOGUE : CATALOGUE;
+    }
 
     private NovaView view;
     private Launcher launcher;
@@ -69,6 +74,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private Themes.Palette preferredTheme = Themes.OBSIDIAN;
     private boolean autoNightSkin;
     private Parked parked;
+    private Beaten beaten;
     private String awayEdition;
     private long awaySince;
     private int repeatDx, repeatDy;
@@ -149,6 +155,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             view.requestFocus();
         }
         if (parked != null) parked.reload();
+        if (beaten != null) beaten.reload();
         syncEffectiveTheme(true);
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
@@ -236,18 +243,19 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                     + "offering Play. Allow \"All files access\" for Nova in the screen that opens with A.");
             return;
         }
-        if (!CATALOGUE.isFile()) {
+        File catFile = activeCatalogue();
+        if (!catFile.isFile()) {
             loadAutoOrShowcase();
             return;
         }
-        long stamp = CATALOGUE.lastModified() ^ (CATALOGUE.length() << 20);
+        long stamp = catFile.lastModified() ^ (catFile.length() << 20);
         if (library != null && stamp == catalogueStamp) {
             if (view.isNotice()) view.home();
             refreshReadiness(library.catalogue());
             return;
         }
         try {
-            Catalogue cat = Catalogue.read(CATALOGUE);
+            Catalogue cat = Catalogue.read(catFile);
             File own = getExternalFilesDir(null);
             History newHistory = new History(new File(own, "history.tsv"));
             Shelves newShelves = new Shelves(new File(own, "shelves.tsv"));
@@ -260,7 +268,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             } catch (IOException pinErr) {
                 view.say("Couldn't import pins: " + pinErr.getMessage());
             }
-            Library newLibrary = new Library(cat, newHistory, newShelves, CATALOGUE.getParentFile(), launcher.installed("com.droiddeck.launcher"));
+            Library newLibrary = new Library(cat, newHistory, newShelves, catFile.getParentFile(), launcher.installed("com.droiddeck.launcher"));
             history = newHistory;
             shelves = newShelves;
             library = newLibrary;
@@ -435,6 +443,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         return parked;
     }
 
+    @Override public Beaten beaten() {
+        if (beaten == null) beaten = new Beaten(new File(getExternalFilesDir(null), "beaten.tsv"));
+        return beaten;
+    }
+
     @Override public void saveSynthEnabled(boolean on) {
         if (synth != null) synth.setEnabled(on);
         getPreferences(MODE_PRIVATE).edit().putBoolean("synth", on).apply();
@@ -478,7 +491,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             // Unreadable StatFs falls back to 0/0 rather than inventing bytes.
         }
         return StorageAudit.scan(total, free, ext, getExternalFilesDir(null),
-            stateDirs(), screenshotDirs(), CATALOGUE.isFile());
+            stateDirs(), screenshotDirs(), !NOVA_CATALOGUE.isFile() && CATALOGUE.isFile());
     }
 
     // ------------------------------------------------------------------ input

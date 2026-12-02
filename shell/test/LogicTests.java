@@ -1,4 +1,5 @@
 import info.maxwellyoung.nova.AutoScan;
+import info.maxwellyoung.nova.Beaten;
 import info.maxwellyoung.nova.Catalogue;
 import info.maxwellyoung.nova.Focus;
 import info.maxwellyoung.nova.GamepadInput;
@@ -452,6 +453,32 @@ public final class LogicTests {
         check(Parked.WANT_PARK.equals(pk2.stateOf("ps2:ssx3")) && pk2.get("ps2:ssx3").bytes == 1800000000L, "parked.tsv persists atomically across reload");
         check(!pk2.toggleWantPark("ps2:ssx3", "/sdcard/ROMs/ps2/SSX 3.chd", "SSX 3", 1800000000L), "second toggle unparks cleanly");
         check(pk2.stateOf("ps2:ssx3") == null, "unparked item removed");
+
+        // Atomic Beaten completion logbook roundtrip
+        File beatFile = new File(Files.createTempDirectory("nova-beaten").toFile(), "beaten.tsv");
+        Beaten bt = new Beaten(beatFile);
+        check(bt.toggle("snes:ct", 1733100000000L, 7200000L, "Chrono Trigger"), "toggle stamps beaten");
+        check(bt.isBeaten("snes:ct") && bt.count() == 1, "beaten count is 1");
+        Beaten bt2 = new Beaten(beatFile);
+        check(bt2.isBeaten("snes:ct") && bt2.get("snes:ct").awayMs == 7200000L, "beaten.tsv persists atomically");
+        check(!bt2.toggle("snes:ct", 1733100000000L, 0L, "Chrono Trigger") && bt2.count() == 0, "second toggle clears beaten");
+
+        // Multi-frame LastFrame.findAll timeline ordering (states before screenshots, newest first)
+        File tl = Files.createTempDirectory("nova-timeline").toFile();
+        File stDir = new File(tl, "states"), shDir = new File(tl, "shots");
+        stDir.mkdirs(); shDir.mkdirs();
+        File st1 = new File(stDir, "CT.state1.png"), st2 = new File(stDir, "CT.state2.png"), sh1 = new File(shDir, "CT-261202.png");
+        Files.write(st1.toPath(), new byte[] {1}); st1.setLastModified(1000L);
+        Files.write(st2.toPath(), new byte[] {2}); st2.setLastModified(3000L);
+        Files.write(sh1.toPath(), new byte[] {3}); sh1.setLastModified(5000L);
+        List<LastFrame.Found> timeline = LastFrame.findAll(Arrays.asList("CT"), Arrays.asList(stDir), Arrays.asList(shDir), 5);
+        check(timeline.size() == 3 && timeline.get(0).image.equals(st2) && timeline.get(1).image.equals(st1) && timeline.get(2).image.equals(sh1),
+            "findAll ranks newest state frames before screenshots");
+
+        // Session pace classifier (Quick hit vs Deep campaign)
+        Catalogue paceCat = AutoScan.showcase();
+        check(Catalogue.sessionPace(paceCat.games.get(0)) == 2, "Chrono Trigger classifies as Deep session");
+        check(Catalogue.sessionPace(paceCat.games.get(3)) == 1, "SSX 3 classifies as Quick hit");
         check(Hotkeys.IN_GAME.size() == 7, "7 unified in-game hotkeys");
         for (Hotkeys.Binding b : Hotkeys.IN_GAME) {
             check("Select".equals(b.mod) && !b.key.isEmpty() && !b.action.isEmpty(), "every in-game hotkey uses Select chord");

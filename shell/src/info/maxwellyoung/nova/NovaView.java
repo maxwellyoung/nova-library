@@ -62,6 +62,7 @@ public final class NovaView extends View {
         boolean autoNightEnabled();
         void setAutoNightEnabled(boolean on);
         Parked parked();
+        Beaten beaten();
         void saveSynthEnabled(boolean on);
         File manualsDir();
         List<File> stateDirs();
@@ -143,10 +144,10 @@ public final class NovaView extends View {
         }
     }
 
-    /** Cached real memory artifacts for the back of a flipped 3D box. */
+    /** Cached real memory artifacts (up to 5 timeline frames) for the back of a flipped 3D box. */
     private static final class BackInfo {
-        Bitmap frame;
-        String frameSource;
+        final List<Bitmap> frames = new ArrayList<>();
+        final List<String> frameSources = new ArrayList<>();
         String manual;
     }
 
@@ -212,6 +213,7 @@ public final class NovaView extends View {
     private String flipKey, launchKey;
     private long launchBloomAt;
     private float flipTarget, flipAnim, flipPeek;
+    private int backFrameIdx;
     private long lastInputAt = SystemClock.uptimeMillis();
     private float curtainAlpha;
     private static final long CURTAIN_IDLE_MS = 45_000L;
@@ -256,7 +258,7 @@ public final class NovaView extends View {
     // Mechanical Roulette state.
     private final Random rng = new Random();
     private List<Catalogue.Game> roulettePool = new ArrayList<>();
-    private boolean rouletteRotationOnly = true;
+    private int rouletteMode = 0; // 0 = All ready, 1 = Your rotation, 2 = Quick hit (10m), 3 = Deep session
     private int rouletteIdx;
     private boolean rouletteSpinning;
     private int rouletteTicksLeft;
@@ -486,6 +488,20 @@ public final class NovaView extends View {
         if (stale) return;
         Screen s = top();
         if (s.kind == Kind.ROULETTE) return;
+        // While a 3D box is flipped with multiple captured frames, D-pad Left/Right scrubs the Polaroid save timeline.
+        if (flipTarget > 0.5f && dx != 0 && dy == 0) {
+            Catalogue.Game fg = flippableGame();
+            if (fg != null) {
+                BackInfo info = backCache.get(fg.noteKey());
+                if (info != null && info.frames.size() > 1) {
+                    int n = info.frames.size();
+                    backFrameIdx = (backFrameIdx + (dx > 0 ? 1 : n - 1)) % n;
+                    tickSound(fg.systemId());
+                    invalidate();
+                    return;
+                }
+            }
+        }
         s.followFocus = true;
         if (s.kind == Kind.LIST && s.editing && dx != 0) {
             reorder(s, dx);
@@ -597,7 +613,7 @@ public final class NovaView extends View {
         if (stale || library == null) return;
         Screen s = top();
         if (s.kind == Kind.ROULETTE) {
-            rouletteRotationOnly = !rouletteRotationOnly;
+            rouletteMode = nextRouletteMode(rouletteMode);
             rebuildRoulettePool();
             spinRoulette();
             return;
@@ -624,9 +640,11 @@ public final class NovaView extends View {
         if (g == null) return;
         if (flipTarget > 0.5f) {
             flipTarget = 0f;
+            backFrameIdx = 0;
         } else {
             flipKey = g.editionId();
             flipTarget = 1f;
+            backFrameIdx = 0;
             ensureBackLoaded(g);
         }
         Synth sy = host.synth();
@@ -670,7 +688,7 @@ public final class NovaView extends View {
 
     private void openRoulette() {
         if (library == null) return;
-        rouletteRotationOnly = true;
+        rouletteMode = 1; // start on Your rotation if >=2 ready, else fall back cleanly to All ready
         rebuildRoulettePool();
         if (roulettePool.isEmpty()) {
             say("No ready games found yet.");
@@ -681,9 +699,19 @@ public final class NovaView extends View {
         spinRoulette();
     }
 
-    private void rebuildRoulettePool() {
-        List<Catalogue.Game> rot = new ArrayList<>();
+    private int nextRouletteMode(int cur) {
+        for (int step = 1; step <= 4; step++) {
+            int cand = (cur + step) % 4;
+            if (!poolForMode(cand).isEmpty()) return cand;
+        }
+        return 0;
+    }
+
+    private List<Catalogue.Game> poolForMode(int mode) {
         List<Catalogue.Game> all = new ArrayList<>();
+        List<Catalogue.Game> rot = new ArrayList<>();
+        List<Catalogue.Game> quick = new ArrayList<>();
+        List<Catalogue.Game> deep = new ArrayList<>();
         Shelves sh = host.shelves();
         Set<String> rotIds = new HashSet<>();
         for (Shelves.Entry e : sh.rotation) rotIds.add(e.edition);
@@ -691,18 +719,32 @@ public final class NovaView extends View {
             if (!library.anyReady(g, host)) continue;
             all.add(g);
             for (Catalogue.Game d : library.discs(g)) {
-                if (rotIds.contains(d.editionId())) {
-                    rot.add(g);
-                    break;
-                }
+                if (rotIds.contains(d.editionId())) { rot.add(g); break; }
             }
+            int pace = Catalogue.sessionPace(g);
+            if (pace == 1) quick.add(g);
+            else if (pace == 2) deep.add(g);
         }
-        if (rouletteRotationOnly && rot.size() >= 2) {
-            roulettePool = rot;
-        } else {
-            rouletteRotationOnly = false;
-            roulettePool = all;
+        if (mode == 1) return rot.size() >= 2 ? rot : Collections.emptyList();
+        if (mode == 2) return quick;
+        if (mode == 3) return deep;
+        return all;
+    }
+
+    private static String rouletteModeLabel(int mode) {
+        if (mode == 1) return "Your rotation";
+        if (mode == 2) return "Quick hit (10m)";
+        if (mode == 3) return "Deep session";
+        return "All ready";
+    }
+
+    private void rebuildRoulettePool() {
+        List<Catalogue.Game> chosen = poolForMode(rouletteMode);
+        if (chosen.isEmpty() && rouletteMode != 0) {
+            rouletteMode = 0;
+            chosen = poolForMode(0);
         }
+        roulettePool = chosen;
     }
 
     private void spinRoulette() {
@@ -1506,9 +1548,8 @@ public final class NovaView extends View {
         final String title = g.setTitle();
         decoder.execute(() -> {
             BackInfo info = new BackInfo();
-            LastFrame.Found found = LastFrame.find(bases, states, shots);
-            if (found != null) {
-                info.frameSource = found.source;
+            List<LastFrame.Found> foundList = LastFrame.findAll(bases, states, shots, 5);
+            for (LastFrame.Found found : foundList) {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inJustDecodeBounds = true;
                 BitmapFactory.decodeFile(found.image.getPath(), o);
@@ -1516,7 +1557,11 @@ public final class NovaView extends View {
                 while (o.outWidth / (sample * 2) >= 480) sample *= 2;
                 o = new BitmapFactory.Options();
                 o.inSampleSize = sample;
-                info.frame = BitmapFactory.decodeFile(found.image.getPath(), o);
+                Bitmap bmp = BitmapFactory.decodeFile(found.image.getPath(), o);
+                if (bmp != null) {
+                    info.frames.add(bmp);
+                    info.frameSources.add(found.source);
+                }
             }
             info.manual = LastFrame.readManual(manuals, key, romPath, title);
             post(() -> {
@@ -1672,15 +1717,19 @@ public final class NovaView extends View {
         BackInfo info = backCache.get(g.noteKey());
         if (info == null) ensureBackLoaded(g);
 
-        if (info != null && info.frame != null) {
-            // Real captured RetroArch state thumbnail or screenshot!
-            float fh = Math.min(rect.height() * 0.44f, mw * info.frame.getHeight() / Math.max(1f, info.frame.getWidth()));
+        if (info != null && !info.frames.isEmpty()) {
+            // Real captured save-state timeline or screenshot (D-pad Left/Right scrubs when >1 frame).
+            int fCount = info.frames.size();
+            int fIdx = Math.max(0, Math.min(backFrameIdx, fCount - 1));
+            Bitmap activeFrame = info.frames.get(fIdx);
+            String activeSrc = info.frameSources.get(fIdx);
+            float fh = Math.min(rect.height() * 0.44f, mw * activeFrame.getHeight() / Math.max(1f, activeFrame.getWidth()));
             RectF fr = new RectF(x, y, x + mw, y + fh);
             Path fp = new Path();
             fp.addRoundRect(fr, 8, 8, Path.Direction.CW);
             c.save();
             c.clipPath(fp);
-            c.drawBitmap(info.frame, null, fr, p);
+            c.drawBitmap(activeFrame, null, fr, p);
             c.restore();
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1f);
@@ -1688,7 +1737,15 @@ public final class NovaView extends View {
             c.drawRoundRect(fr, 8, 8, p);
             p.setStyle(Paint.Style.FILL);
             y = fr.bottom + 16;
-            text(c, info.frameSource != null ? info.frameSource : "Captured frame", x, y, 12.5f, cQuiet(), false, mw);
+            String cap = fCount > 1 ? (fIdx + 1) + " / " + fCount + " · " + activeSrc : activeSrc;
+            text(c, cap != null ? cap : "Captured frame", x, y, 12.5f, cQuiet(), false, mw - (fCount > 1 ? 56 : 0));
+            if (fCount > 1) {
+                float dx0 = rect.right - pad - (fCount - 1) * 10f - 4f;
+                for (int di = 0; di < fCount; di++) {
+                    p.setColor(di == fIdx ? cInk() : cFaint());
+                    c.drawCircle(dx0 + di * 10f, y - 4, di == fIdx ? 3f : 2f, p);
+                }
+            }
             y += 18;
         } else {
             // Honest cartridge spec card when no captured screenshot exists yet.
@@ -1716,16 +1773,22 @@ public final class NovaView extends View {
             text(c, "FIELD MANUAL", x, y + 10, 11.5f, cQuiet(), true, mw);
             y = para(c, info.manual, x, y + 28, 13.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 38 - y) / 18)));
         } else if (y < rect.bottom - 44) {
-            String empty = (info != null && info.frameSource != null)
+            String empty = (info != null && !info.frames.isEmpty())
                 ? "No stopping note yet. Press Start after play to tuck a memory slip here."
                 : "No captured state frame or stopping note yet. Press Start after play to tuck a memory slip here.";
             para(c, empty, x, y + 14, 13.5f, cFaint(), mw, 3);
         }
 
-        // Bottom integrity footer.
-        int copies = host.saveCopies().forEdition(g.editionId()).size();
-        String footer = copies > 0 ? copies + (copies == 1 ? " save copy" : " save copies") + " · " + library.historyText(g) : library.historyText(g);
-        text(c, footer, x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
+        // Bottom completion stamp or integrity footer.
+        Beaten.Stamp beatenStamp = host.beaten() != null ? host.beaten().get(g.editionId()) : null;
+        if (beatenStamp != null) {
+            float bx = drawDot(c, x, rect.bottom - 14, cOk());
+            text(c, "Beaten · " + Beaten.formatDate(beatenStamp.beatenAtMs), bx, rect.bottom - 14, 12.5f, cOk(), true, mw - 16);
+        } else {
+            int copies = host.saveCopies().forEdition(g.editionId()).size();
+            String footer = copies > 0 ? copies + (copies == 1 ? " save copy" : " save copies") + " · " + library.historyText(g) : library.historyText(g);
+            text(c, footer, x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
+        }
         c.restore();
     }
 
@@ -2292,7 +2355,7 @@ public final class NovaView extends View {
         icons.add("@storage");
         acts.add(() -> {
             stack.remove(stack.size() - 1);
-            loadStorage(false);
+            loadStorage(true);
             push(new Screen(Kind.STORAGE, null, null, null, null));
         });
         titles.add("Hotkeys");
@@ -2421,7 +2484,7 @@ public final class NovaView extends View {
             return;
         }
         Catalogue.Game cur = roulettePool.get(rouletteIdx % roulettePool.size());
-        String poolLabel = (rouletteRotationOnly ? "Your rotation" : "All ready") + " · " + roulettePool.size() + " ready";
+        String poolLabel = rouletteModeLabel(rouletteMode) + " · " + roulettePool.size() + " ready";
         float rx = 64;
         if (!rouletteSpinning) {
             rx = drawDot(c, rx, 114, cOk());
@@ -2467,7 +2530,7 @@ public final class NovaView extends View {
             drawn, this::select, this::spinRoulette, true).game(cur));
 
         if (rouletteSpinning) hints(c, "B", "Cancel");
-        else hints(c, "A", "Play", "X", "Spin again (or shake)", "Y", rouletteRotationOnly ? "All ready" : "Rotation", "Start", "Details", "B", "Close");
+        else hints(c, "A", "Play", "X", "Spin again", "Y", rouletteModeLabel(nextRouletteMode(rouletteMode)), "Start", "Details", "B", "Close");
     }
 
     // ------------------------------------------------------------------ Storage & Hotkeys
@@ -2974,6 +3037,21 @@ public final class NovaView extends View {
         if (copies > 0) {
             labels.add("Save copies (" + copies + ")");
             acts.add(() -> push(new Screen(Kind.SAVES, null, g, null, null)));
+            primary.add(false);
+        }
+        if (!g.isApp() && host.beaten() != null) {
+            final Beaten.Stamp bs = host.beaten().get(g.editionId());
+            labels.add(bs != null ? "Beaten · " + Beaten.formatDate(bs.beatenAtMs) : "Mark beaten");
+            acts.add(() -> {
+                try {
+                    boolean now = host.beaten().toggle(g.editionId(), System.currentTimeMillis(), 0L, g.setTitle());
+                    confirmSound();
+                    say(now ? "Stamped beaten in logbook" : "Removed beaten stamp");
+                    invalidate();
+                } catch (java.io.IOException e) {
+                    say("Could not update beaten.tsv: " + e.getMessage());
+                }
+            });
             primary.add(false);
         }
         if (!g.isApp() && host.parked() != null) {

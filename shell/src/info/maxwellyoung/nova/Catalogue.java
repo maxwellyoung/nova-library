@@ -167,4 +167,25 @@ public final class Catalogue {
         String out = tail == null ? head : head + ": " + tail;
         return out.replace(" : ", ": ");
     }
+
+    /** Session pace classification for Roulette filtering: 1 = quick hit (~10m), 2 = deep campaign, 0 = either. */
+    public static int sessionPace(Game g) {
+        if (g == null) return 0;
+        String text = (g.get("genre") + " " + g.title).toLowerCase(Locale.ROOT);
+        for (String q : new String[] {
+            "puzzle", "racing", "sport", "ski", "snowboard", "skate", "fight", "arcade", "rhythm",
+            "music", "shooter", "shoot 'em", "shmup", "beat 'em", "tetris", "bomberman", "f-zero",
+            "mario kart", "crazy taxi", "burnout", "ssx", "tony hawk", "fifa", "wave race", "cruis'n", "gitaroo"
+        }) {
+            if (text.contains(q)) return 1;
+        }
+        for (String d : new String[] {
+            "role-playing", "rpg", "adventure", "strategy", "tactics", "stealth", "survival",
+            "metroid", "zelda", "chrono", "final fantasy", "metal gear", "earthbound", "paper mario",
+            "hotel dusk", "snatcher", "policenauts", "castlevania", "resident evil", "silent hill"
+        }) {
+            if (text.contains(d)) return 2;
+        }
+        return 0;
+    }
 }

@@ -45,51 +45,67 @@ public final class LastFrame {
      * save states always outrank plain screenshots). Returns null if none exists.
      */
     public static Found find(List<String> basenames, List<File> stateDirs, List<File> screenshotDirs) {
+        List<Found> all = findAll(basenames, stateDirs, screenshotDirs, 1);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /**
+     * Returns up to {@code limit} newest real save-state frames and screenshots for a game
+     * (save-state frames ranked before plain screenshots, newest first inside each tier).
+     */
+    public static List<Found> findAll(List<String> basenames, List<File> stateDirs, List<File> screenshotDirs, int limit) {
+        List<Found> out = new ArrayList<>();
+        if (limit <= 0) return out;
         List<String> keys = new ArrayList<>();
         for (String b : basenames) {
             if (b != null && !b.isEmpty()) keys.add(b.toLowerCase(Locale.ROOT));
         }
-        if (keys.isEmpty()) return null;
-        Found stateBest = null;
-        if (stateDirs != null) {
-            for (File root : stateDirs) {
-                stateBest = scanDir(root, keys, true, stateBest, 1);
-            }
-        }
-        if (stateBest != null) return stateBest;
+        if (keys.isEmpty()) return out;
 
-        Found shotBest = null;
-        if (screenshotDirs != null) {
-            for (File root : screenshotDirs) {
-                shotBest = scanDir(root, keys, false, shotBest, 2);
-            }
+        List<Found> states = new ArrayList<>();
+        if (stateDirs != null) {
+            for (File root : stateDirs) collectDir(root, keys, true, states, 1);
         }
-        return shotBest;
+        states.sort((a, b) -> Long.compare(b.at, a.at));
+
+        List<Found> shots = new ArrayList<>();
+        if (screenshotDirs != null) {
+            for (File root : screenshotDirs) collectDir(root, keys, false, shots, 2);
+        }
+        shots.sort((a, b) -> Long.compare(b.at, a.at));
+
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Found f : states) {
+            if (out.size() >= limit) return out;
+            if (seen.add(f.image.getAbsolutePath().toLowerCase(Locale.ROOT))) out.add(f);
+        }
+        for (Found f : shots) {
+            if (out.size() >= limit) return out;
+            if (seen.add(f.image.getAbsolutePath().toLowerCase(Locale.ROOT))) out.add(f);
+        }
+        return out;
     }
 
-    private static Found scanDir(File dir, List<String> keys, boolean stateMode, Found best, int depth) {
-        if (dir == null || !dir.isDirectory()) return best;
+    private static void collectDir(File dir, List<String> keys, boolean stateMode, List<Found> acc, int depth) {
+        if (dir == null || !dir.isDirectory()) return;
         File[] list = dir.listFiles();
-        if (list == null) return best;
+        if (list == null) return;
         for (File f : list) {
             if (f.isDirectory()) {
                 String dn = f.getName().toLowerCase(Locale.ROOT);
                 if (!stateMode && (dn.equals("covers") || dn.equals("boxart") || dn.equals("marquees") || dn.equals("wheels") || dn.equals("titlescreens"))) {
                     continue;
                 }
-                if (depth > 0) best = scanDir(f, keys, stateMode, best, depth - 1);
+                if (depth > 0) collectDir(f, keys, stateMode, acc, depth - 1);
                 continue;
             }
             String low = f.getName().toLowerCase(Locale.ROOT);
             if (!low.endsWith(".png") && !low.endsWith(".jpg") && !low.endsWith(".jpeg") && !low.endsWith(".webp")) continue;
             if (!matches(low, keys, stateMode)) continue;
             long mod = f.lastModified();
-            if (best == null || mod > best.at) {
-                String kind = stateMode ? "Save state frame" : "Screenshot";
-                best = new Found(f, kind + " · " + day(mod), mod);
-            }
+            String kind = stateMode ? "Save state frame" : "Screenshot";
+            acc.add(new Found(f, kind + " · " + day(mod), mod));
         }
-        return best;
     }
 
     private static boolean matches(String filenameLow, List<String> keys, boolean stateMode) {
