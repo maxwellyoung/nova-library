@@ -9,6 +9,7 @@ import info.maxwellyoung.nova.Json;
 import info.maxwellyoung.nova.LastFrame;
 import info.maxwellyoung.nova.Notebook;
 import info.maxwellyoung.nova.Parked;
+import info.maxwellyoung.nova.Prefs;
 import info.maxwellyoung.nova.SaveCopies;
 import info.maxwellyoung.nova.LaunchSpec;
 import info.maxwellyoung.nova.Query;
@@ -47,6 +48,7 @@ public final class LogicTests {
         autoScan();
         gamepadInput();
         hotkeysAndStorage();
+        prefs();
         String saves = System.getenv("NOVA_REAL_SAVES");
         if (saves != null && new File(saves).isDirectory()) realSaves(new File(saves));
         String real = System.getenv("NOVA_REAL_CATALOGUE");
@@ -511,6 +513,44 @@ public final class LogicTests {
         check(r.buckets.get(2).bytes == 256, "ES-DE downloaded_media counted as Artwork");
         check(r.buckets.get(3).bytes == 2176 && !r.buckets.get(3).safeToArchive, "legacy bucket excludes downloaded_media and guards active Pegasus catalogue");
         check(StorageAudit.formatBytes(135724).equals("133 KB") && StorageAudit.formatBytes(2L * 1024 * 1024 * 1024).equals("2.00 GB"), "byte formatter clean");
+    }
+
+    static void prefs() {
+        check(Prefs.formatClock(0, 5, false).equals("12:05 AM"), "12h midnight");
+        check(Prefs.formatClock(12, 0, false).equals("12:00 PM"), "12h noon");
+        check(Prefs.formatClock(20, 52, false).equals("8:52 PM"), "12h evening");
+        check(Prefs.formatClock(9, 7, false).equals("9:07 AM"), "12h morning");
+        check(Prefs.formatClock(0, 5, true).equals("00:05"), "24h midnight");
+        check(Prefs.formatClock(20, 52, true).equals("20:52"), "24h evening");
+
+        check(Prefs.cycleAudioMode(Prefs.AUDIO_ALL, 1) == Prefs.AUDIO_HAPTICS, "audio forward");
+        check(Prefs.cycleAudioMode(Prefs.AUDIO_ALL, -1) == Prefs.AUDIO_MUTED, "audio backward wrap");
+        check(Prefs.cycleAmbientGlow(Prefs.GLOW_VIVID, 1) == Prefs.GLOW_SUBTLE, "glow forward");
+        check(Prefs.cycleAmbientGlow(Prefs.GLOW_OFF, 1) == Prefs.GLOW_VIVID, "glow wrap");
+        check(Prefs.cycleCurtainSec(45, 1) == 120, "curtain 45 -> 120");
+        check(Prefs.cycleCurtainSec(120, 1) == 0, "curtain 120 -> off");
+        check(Prefs.cycleCurtainSec(0, -1) == 120, "curtain reverse");
+
+        Prefs p = new Prefs();
+        p.clock24h = false;
+        p.audioMode = Prefs.AUDIO_HAPTICS;
+        p.curtainSec = 45;
+        check(!p.soundEnabled() && p.hapticsEnabled(), "haptics-only mode disables sound only");
+        check(p.summary().equals("12h · Haptics · 45s curtain"), "prefs summary compact");
+        p.ambientGlow = Prefs.GLOW_SUBTLE;
+        check(Math.abs(p.glowFactor() - 0.45f) < 0.01f, "subtle glow factor");
+        check(Prefs.jumpLetter("The Legend of Zelda").equals("L"), "jump letter skips leading The");
+        check(Prefs.jumpLetter("1942").equals("#"), "jump letter numeric bucket");
+        check(Prefs.jumpLetter("Chrono Trigger").equals("C"), "jump letter alpha");
+
+        check(Prefs.cycleSysFilter(Prefs.FILTER_ALL) == Prefs.FILTER_READY, "system filter cycles");
+        check(Prefs.cycleSysFilter(Prefs.FILTER_BEATEN) == Prefs.FILTER_ALL, "system filter wraps");
+        check(Prefs.sysFilterLabel(Prefs.FILTER_UNPLAYED).equals("Unplayed"), "filter label");
+        check(Prefs.sysSortLabel(Prefs.SORT_RECENT).equals("Last played"), "sort label");
+        check(Prefs.formatSessionWrap(45_000L) == null, "session wrap hidden under 1 min");
+        check(Prefs.formatSessionWrap(24L * 60_000L).equals("+24m just now"), "session wrap minutes");
+        check(Prefs.formatSessionWrap(72L * 60_000L).equals("+1h 12m just now"), "session wrap hours+minutes");
+        check(Prefs.formatSessionWrap(120L * 60_000L).equals("+2h just now"), "session wrap exact hours");
     }
 
     static String hex(byte[] b) {

@@ -82,8 +82,13 @@ public final class Themes {
     }
 
     public static Palette next(Palette cur) {
+        return step(cur, 1);
+    }
+
+    public static Palette step(Palette cur, int dir) {
+        int s = dir < 0 ? -1 : 1;
         for (int i = 0; i < ALL.length; i++) {
-            if (ALL[i] == cur) return ALL[(i + 1) % ALL.length];
+            if (ALL[i] == cur) return ALL[(i + s + ALL.length) % ALL.length];
         }
         return OBSIDIAN;
     }

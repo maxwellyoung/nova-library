@@ -30,7 +30,8 @@ final class Synth {
     private final Vibrator vibrator;
     private final Map<String, short[]> voices = new HashMap<>();
     private final Map<String, AudioTrack> tracks = new HashMap<>();
-    private boolean enabled = true;
+    private boolean soundEnabled = true;
+    private boolean hapticsEnabled = true;
     private boolean released;
 
     Synth(Context context) {
@@ -49,9 +50,18 @@ final class Synth {
         return (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
     }
 
-    boolean isEnabled() { return enabled; }
+    boolean isEnabled() { return soundEnabled || hapticsEnabled; }
 
-    void setEnabled(boolean on) { this.enabled = on; }
+    void setEnabled(boolean on) {
+        this.soundEnabled = on;
+        this.hapticsEnabled = on;
+    }
+
+    void setMode(int audioMode) {
+        int m = Prefs.clampAudioMode(audioMode);
+        this.soundEnabled = (m == Prefs.AUDIO_ALL);
+        this.hapticsEnabled = (m != Prefs.AUDIO_MUTED);
+    }
 
     private void buildVoices() {
         // Console-tuned micro-ticks (25–55 ms, subtle hardware personality).
@@ -128,14 +138,14 @@ final class Synth {
     }
 
     private boolean canMakeSound() {
-        if (released || !enabled || audio == null) return false;
+        if (released || !soundEnabled || audio == null) return false;
         int mode = audio.getRingerMode();
         if (mode == AudioManager.RINGER_MODE_SILENT) return false;
         return audio.getStreamVolume(AudioManager.STREAM_MUSIC) > 0;
     }
 
     private boolean canVibrate() {
-        if (released || vibrator == null || !vibrator.hasVibrator()) return false;
+        if (released || !hapticsEnabled || vibrator == null || !vibrator.hasVibrator()) return false;
         try {
             return Settings.System.getInt(context.getContentResolver(), "haptic_feedback_enabled", 1) != 0;
         } catch (RuntimeException e) {

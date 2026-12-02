@@ -19,6 +19,7 @@ import android.os.Looper;
 import android.os.StatFs;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.text.format.DateFormat;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -72,7 +73,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     };
     private static final Launcher.Readiness CHECKING = Launcher.checking();
     private Themes.Palette preferredTheme = Themes.OBSIDIAN;
-    private boolean autoNightSkin;
+    private final Prefs prefs = new Prefs();
     private Parked parked;
     private Beaten beaten;
     private String awayEdition;
@@ -129,9 +130,21 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         launcher = new Launcher(this);
         synth = new Synth(this);
         SharedPreferences sp = getPreferences(MODE_PRIVATE);
-        synth.setEnabled(sp.getBoolean("synth", true));
         preferredTheme = Themes.byId(sp.getString("theme", "obsidian"));
-        autoNightSkin = sp.getBoolean("auto_night_skin", false);
+        prefs.clock24h = sp.contains("clock_24h")
+            ? sp.getBoolean("clock_24h", false)
+            : DateFormat.is24HourFormat(this);
+        if (sp.contains("audio_mode")) {
+            prefs.audioMode = Prefs.clampAudioMode(sp.getInt("audio_mode", Prefs.AUDIO_ALL));
+        } else {
+            prefs.audioMode = sp.getBoolean("synth", true) ? Prefs.AUDIO_ALL : Prefs.AUDIO_MUTED;
+        }
+        prefs.autoNightSkin = sp.getBoolean("auto_night_skin", false);
+        prefs.gyroEnabled = sp.getBoolean("gyro_enabled", true);
+        prefs.ambientGlow = Prefs.clampAmbientGlow(sp.getInt("ambient_glow", Prefs.GLOW_VIVID));
+        prefs.curtainSec = Prefs.normalizeCurtainSec(sp.getInt("curtain_sec", 45));
+        prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
+        synth.setMode(prefs.audioMode);
         view = new NovaView(this, this);
         syncEffectiveTheme(false);
         setContentView(view);
@@ -143,8 +156,19 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private void syncEffectiveTheme(boolean animate) {
         if (view == null) return;
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        Themes.Palette target = Themes.effective(preferredTheme, autoNightSkin, hour);
+        Themes.Palette target = Themes.effective(preferredTheme, prefs.autoNightSkin, hour);
         view.setTheme(target, animate);
+    }
+
+    private void syncSensorRegistration() {
+        if (sensors == null || accelSensor == null) return;
+        sensors.unregisterListener(this);
+        if (prefs.gyroEnabled) {
+            sensors.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
+        } else {
+            tiltX = tiltY = 0f;
+            if (view != null) view.setTilt(0f, 0f);
+        }
     }
 
     @Override protected void onResume() {
@@ -160,9 +184,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
         battery(registerReceiver(power, f));
-        if (sensors != null && accelSensor != null) {
-            sensors.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
-        }
+        syncSensorRegistration();
         load();
         if (library != null && history != null) {
             if (awayEdition == null) {
@@ -172,12 +194,13 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             }
             if (awayEdition != null) {
                 getPreferences(MODE_PRIVATE).edit().remove("awayEdition").remove("awaySince").apply();
+                long awayMs = Math.max(0L, System.currentTimeMillis() - awaySince);
                 try {
-                    history.append(System.currentTimeMillis(), awayEdition, "nova-away", Math.max(0, System.currentTimeMillis() - awaySince));
+                    history.append(System.currentTimeMillis(), awayEdition, "nova-away", awayMs);
                 } catch (IOException ignored) {
                     // A lost away-time row loses nothing else; the launch row was already written.
                 }
-                view.returned(awayEdition);
+                view.returned(awayEdition, awayMs);
                 awayEdition = null;
             }
         }
@@ -428,14 +451,39 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public void saveThemeId(String id) {
         preferredTheme = Themes.byId(id);
         getPreferences(MODE_PRIVATE).edit().putString("theme", preferredTheme.id).apply();
+        syncEffectiveTheme(true);
     }
 
-    @Override public boolean autoNightEnabled() { return autoNightSkin; }
+    @Override public Themes.Palette preferredTheme() { return preferredTheme; }
 
-    @Override public void setAutoNightEnabled(boolean on) {
-        autoNightSkin = on;
-        getPreferences(MODE_PRIVATE).edit().putBoolean("auto_night_skin", on).apply();
+    @Override public Prefs prefs() { return prefs; }
+
+    @Override public void savePrefs() {
+        getPreferences(MODE_PRIVATE).edit()
+            .putBoolean("clock_24h", prefs.clock24h)
+            .putInt("audio_mode", prefs.audioMode)
+            .putBoolean("synth", prefs.soundEnabled())
+            .putBoolean("auto_night_skin", prefs.autoNightSkin)
+            .putBoolean("gyro_enabled", prefs.gyroEnabled)
+            .putInt("ambient_glow", prefs.ambientGlow)
+            .putInt("curtain_sec", prefs.curtainSec)
+            .putBoolean("show_battery_pct", prefs.showBatteryPct)
+            .apply();
+        if (synth != null) synth.setMode(prefs.audioMode);
+        syncSensorRegistration();
         syncEffectiveTheme(true);
+    }
+
+    @Override public void openHomeSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+        } catch (RuntimeException e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (RuntimeException ignored) {
+                view.say("Couldn't open Android Home settings");
+            }
+        }
     }
 
     @Override public Parked parked() {
@@ -446,11 +494,6 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public Beaten beaten() {
         if (beaten == null) beaten = new Beaten(new File(getExternalFilesDir(null), "beaten.tsv"));
         return beaten;
-    }
-
-    @Override public void saveSynthEnabled(boolean on) {
-        if (synth != null) synth.setEnabled(on);
-        getPreferences(MODE_PRIVATE).edit().putBoolean("synth", on).apply();
     }
 
     @Override public File manualsDir() {
