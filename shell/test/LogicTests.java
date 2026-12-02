@@ -1,0 +1,374 @@
+import info.maxwellyoung.nova.AutoScan;
+import info.maxwellyoung.nova.Catalogue;
+import info.maxwellyoung.nova.Focus;
+import info.maxwellyoung.nova.History;
+import info.maxwellyoung.nova.Json;
+import info.maxwellyoung.nova.LastFrame;
+import info.maxwellyoung.nova.Notebook;
+import info.maxwellyoung.nova.SaveCopies;
+import info.maxwellyoung.nova.LaunchSpec;
+import info.maxwellyoung.nova.Query;
+import info.maxwellyoung.nova.Shelves;
+import info.maxwellyoung.nova.Themes;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/** Plain-Java tests for the shell's logic layer (no JUnit, no Android). Run by build.sh. */
+public final class LogicTests {
+    static int passed;
+
+    static void check(boolean ok, String what) {
+        if (!ok) throw new AssertionError(what);
+        passed++;
+    }
+
+    public static void main(String[] args) throws Exception {
+        catalogue();
+        discs();
+        launch();
+        focus();
+        history();
+        shelves();
+        query();
+        json();
+        saveCopies();
+        notebook();
+        themes();
+        lastFrame();
+        autoScan();
+        String saves = System.getenv("NOVA_REAL_SAVES");
+        if (saves != null && new File(saves).isDirectory()) realSaves(new File(saves));
+        String real = System.getenv("NOVA_REAL_CATALOGUE");
+        if (real != null && new File(real).exists()) realCatalogue(new File(real));
+        System.out.println("logic tests: " + passed + " checks passed");
+    }
+
+    static void discs() {
+        Catalogue c = Catalogue.parse("game: Metal Gear Solid (USA) (Disc 2)\nx-edition-id: e:mgs2\nx-disc-set-id: s1\nx-disc-set-name: Metal Gear Solid (USA)\nx-disc-number: 2\n\n"
+            + "game: Metal Gear Solid (USA) (Disc 1)\nx-edition-id: e:mgs1\nx-disc-set-id: s1\nx-disc-set-name: Metal Gear Solid (USA)\n\n"
+            + "game: Tetris\nx-edition-id: e:tet\n");
+        Catalogue.Game d2 = c.games.get(0), d1 = c.games.get(1), t = c.games.get(2);
+        check(d2.discSet().equals("s1") && d2.discNumber() == 2, "disc set and explicit x-disc-number");
+        check(d1.discNumber() == 1, "disc number fallback from title");
+        check(d2.setTitle().equals("Metal Gear Solid"), "set title is prettified: " + d2.setTitle());
+        check(d1.noteKey().equals(d2.noteKey()) && d1.noteKey().equals("set:s1"), "discs share one noteKey");
+        check(t.discSet().isEmpty() && t.discNumber() == 0 && t.setTitle().equals("Tetris") && t.noteKey().equals("e:tet"), "single entries are their own set");
+    }
+
+    static void catalogue() {
+        String text = "collection: Personal\nshortname: p\n\n"
+            + "game: Legend of Zelda, The - A Link to the Past\nfile: /sdcard/ROMs/snes/z.zip\n"
+            + "x-edition-id: nova:snes:1\nx-system-id: snes\nx-home: true\nx-home-order: 2\nx-launchable: true\n"
+            + "description: first line\n  second line\n  .\n  fourth\n"
+            + "assets.boxFront: art/z.png\n"
+            + "launch: am start -n a.b/.C\n\n"
+            + "game: Untitled\nfiles: /x\n";
+        Catalogue c = Catalogue.parse(text);
+        check(c.games.size() == 2, "two games, collection skipped");
+        Catalogue.Game g = c.games.get(0);
+        check(g.displayTitle().equals("The Legend of Zelda: A Link to the Past"), "pretty title");
+        check(g.home() && g.declaredLaunchable() && g.homeOrder() == 2, "home fields");
+        check(g.get("description").equals("first line\nsecond line\n\nfourth"), "continuation lines: " + g.get("description"));
+        check(c.games.get(1).file().equals("/x"), "files alias");
+        check(g.boxArt().equals("art/z.png"), "mixed-case keys are found");
+        check(c.warnings.size() == 1 && c.warnings.get(0).contains("no x-edition-id"), "missing edition warned");
+        check(c.games.get(1).homeOrder() == Integer.MAX_VALUE, "missing order sorts last");
+    }
+
+    static void launch() {
+        LaunchSpec s = LaunchSpec.parse("am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture "
+            + "-e ROM \"/storage/emulated/0/ROMs/snesna/Chrono Trigger (U) [!].zip\" -e LIBRETRO /data/x.so --esn QUITFOCUS "
+            + "--activity-clear-top --activity-clear-task --activity-no-history");
+        check(s.ok(), "retroarch parses: " + s.error);
+        check(s.packageName().equals("com.retroarch.aarch64"), "package");
+        check(s.className().equals("com.retroarch.browser.retroactivity.RetroActivityFuture"), "class");
+        check(s.extras.get("ROM").equals("/storage/emulated/0/ROMs/snesna/Chrono Trigger (U) [!].zip"), "quoted extra with spaces");
+        check(s.extras.containsKey("QUITFOCUS") && s.extras.get("QUITFOCUS") == null, "--esn");
+        check(s.flags.equals(Arrays.asList("activity-clear-top", "activity-clear-task", "activity-no-history")), "flags");
+        LaunchSpec d = LaunchSpec.parse("am start -n org.dolphinemu.dolphinemu/.ui.main.MainActivity -a android.intent.action.VIEW -d 'file:///a b.iso' --ez autoStart true");
+        check(d.ok() && d.className().equals("org.dolphinemu.dolphinemu.ui.main.MainActivity"), "relative class");
+        check(d.data.equals("file:///a b.iso") && Boolean.TRUE.equals(d.extras.get("autoStart")), "data and --ez");
+        check(!LaunchSpec.parse("am start -n a/.B --weird 1").ok(), "unknown option refused");
+        check(!LaunchSpec.parse("am start -n").ok(), "missing value refused");
+        check(!LaunchSpec.parse("rm -rf /").ok(), "non-am refused");
+        check(!LaunchSpec.parse("am start -e K \"unclosed").ok(), "unclosed quote refused");
+        LaunchSpec p = LaunchSpec.parse("am start -n x/.E -d \"{file.uri}\" --grant-read-uri-permission -e boot \"{file.dir}/{file.name}\"")
+            .expand(n -> n.equals("file.uri") ? "content://f/1" : n.equals("file.dir") ? "/r/ps 2" : n.equals("file.name") ? "a b.chd" : null);
+        check(p.ok() && p.grantRead && p.data.equals("content://f/1") && p.extras.get("boot").equals("/r/ps 2/a b.chd"), "placeholders: " + p.error);
+        check(!LaunchSpec.parse("am start -n x/.E -d {file.nope}").expand(n -> null).ok(), "unknown placeholder refused");
+        LaunchSpec v = LaunchSpec.parse("am start -a android.intent.action.VIEW https://example.org/");
+        check(v.ok() && v.data.equals("https://example.org/"), "trailing uri");
+    }
+
+    static void focus() {
+        // Two rows: three tiles on top, one wide button below the middle tile.
+        List<Focus.Item> it = new ArrayList<>();
+        it.add(new Focus.Item("a", 0, 0, 100, 100));
+        it.add(new Focus.Item("b", 120, 0, 220, 100));
+        it.add(new Focus.Item("c", 240, 0, 340, 100));
+        it.add(new Focus.Item("d", 100, 140, 260, 180));
+        check(Focus.move(it, 0, 1, 0) == 1, "right to b");
+        check(Focus.move(it, 1, 1, 0) == 2, "right to c");
+        check(Focus.move(it, 2, 1, 0) == -1, "right edge stays");
+        check(Focus.move(it, 0, 0, 1) == 3, "down to d");
+        check(Focus.move(it, 3, 0, -1) == 1, "up returns to the aligned tile");
+        check(Focus.move(it, 3, 1, 0) == -1, "left/right never leaves the line");
+        check(Focus.move(new ArrayList<>(), 0, 1, 0) == -1, "empty stays");
+    }
+
+    static void history() throws Exception {
+        File dir = Files.createTempDirectory("nova-history").toFile();
+        File f = new File(dir, "history.tsv");
+        Catalogue c = Catalogue.parse("game: A\nfile: /r/a.zip\nx-edition-id: e:a\n\ngame: B\nfile: /r/b.zip\nx-edition-id: e:b\n");
+        History h = new History(f);
+        List<String[]> plays = new ArrayList<>();
+        plays.add(new String[] {"/r/a.zip", "1000", "600"});
+        plays.add(new String[] {"/r/b.zip", "2000", "60"});
+        plays.add(new String[] {"/gone.zip", "3000", "60"});
+        int[] r = h.importPegasus(plays, c);
+        check(r[0] == 2 && r[1] == 1, "imported 2, unmatched 1");
+        check(h.importPegasus(plays, c)[0] == 0, "second import adds nothing");
+        h.append(5000_000, "e:a", "nova-launch", -1);
+        check(h.recent(5).equals(Arrays.asList("e:a", "e:b")), "recent order, unique: " + h.recent(5));
+        check(h.last("e:b").source.equals("pegasus-launch") && h.last("e:b").durationMs == -1, "pegasus rows are launches with unknown duration");
+        h.append(5001_000, "e:a", "nova-away", 30_000);
+        check(h.last("e:a").source.equals("nova-away") && h.lastStart("e:a").source.equals("nova-launch"), "lastStart skips time-away rows");
+        History again = new History(f);
+        check(again.events().size() == 4 && again.lastStart("e:a").source.equals("nova-launch"), "persisted");
+        Files.write(f.toPath(), "garbage line\n1\te:x\tnova-launch\tNaN\n".getBytes(), java.nio.file.StandardOpenOption.APPEND);
+        check(new History(f).events().size() == 4, "damaged lines skipped");
+    }
+
+    static void shelves() throws Exception {
+        File dir = Files.createTempDirectory("nova-shelves").toFile();
+        File f = new File(dir, "shelves.tsv");
+        Shelves s = new Shelves(f);
+        check(s.unreadable == null, "fresh store readable");
+        check(s.toggleFavourite("e:1", "One") == null && s.isFavourite("e:1"), "favourite on");
+        check(s.toggleFavourite("e:1", "One") == null && !s.isFavourite("e:1"), "favourite off");
+        check(s.toggleFavourite("", "x") != null, "no edition id refused");
+        for (int i = 0; i < 12; i++) check(s.toggleRotation("e:" + i, "G" + i) == null, "rotation add " + i);
+        check(s.toggleRotation("e:99", "Extra") != null && s.rotation.size() == 12, "rotation limit refuses, displaces nothing");
+        check(s.move(s.rotation, 0, 1) == null && s.rotation.get(1).edition.equals("e:0"), "reorder");
+        check(s.newShelf("  Ten-minute   adrenaline ", "e:1", "One") == null, "new shelf");
+        Shelves.Shelf sh = s.shelves.get(0);
+        check(sh.name.equals("Ten-minute adrenaline") && s.onShelf(sh, "e:1"), "name collapsed, edition added");
+        check(s.newShelf("TEN-MINUTE ADRENALINE", "e:2", "Two") != null, "duplicate name refused");
+        check(s.newShelf("   ", "e:2", "Two") != null, "blank name refused");
+        check(s.deleteShelf(sh) != null, "non-empty shelf not deleted");
+        check(s.toggleOnShelf(sh, "e:1", "One") == null && s.deleteShelf(sh) == null && s.shelves.isEmpty(), "empty shelf deleted");
+        check(s.newShelf("Dreamlike", "e:3", "Three\twith tab") == null, "second shelf");
+        Shelves again = new Shelves(f);
+        check(again.rotation.size() == 12 && again.rotation.get(1).edition.equals("e:0"), "rotation persisted in order");
+        check(again.shelves.size() == 1 && again.shelves.get(0).id.equals("shelf:2"), "shelf ids never reused");
+        check(again.shelves.get(0).members.get(0).title.equals("Three with tab"), "titles cleaned");
+        Files.write(f.toPath(), "garbage\n".getBytes());
+        Shelves bad = new Shelves(f);
+        check(bad.unreadable != null && bad.toggleFavourite("e:1", "x") != null, "unreadable file refuses edits");
+        check(new String(Files.readAllBytes(f.toPath())).equals("garbage\n"), "unreadable file left untouched");
+        File seeded = new File(dir, "seed.tsv");
+        Shelves sd = new Shelves(seeded);
+        sd.seedPins(Arrays.asList("nova:snes:1"), e -> "Chrono Trigger");
+        check(sd.isPinned("nova:snes:1"), "old pins seeded once");
+        // Verify failed Shelves disk writes roll back in-memory mutations (so retries don't hit phantom duplicates).
+        File blockDir = new File(dir, "blocked-file");
+        Files.write(blockDir.toPath(), "not a dir".getBytes("UTF-8"));
+        Shelves failS = new Shelves(new File(blockDir, "shelves.tsv"));
+        boolean threwNew = false;
+        try { failS.newShelf("Tonight", "e:1", "One"); } catch (java.io.IOException e) { threwNew = true; }
+        check(threwNew && failS.shelves.isEmpty(), "failed newShelf rolls back memory");
+        boolean threwFav = false;
+        try { failS.toggleFavourite("e:1", "One"); } catch (java.io.IOException e) { threwFav = true; }
+        check(threwFav && !failS.isFavourite("e:1"), "failed toggleFavourite rolls back memory");
+        // Verify atomic setFavouriteSet removes multiple discs in one save.
+        check(s.toggleFavourite("e:d1", "MGS") == null && s.toggleFavourite("e:d2", "MGS") == null, "two legacy disc favs");
+        check(s.setFavouriteSet(Arrays.asList("e:d1", "e:d2"), "e:d1", "MGS", false) == null, "atomic set unfav");
+        check(!s.isFavourite("e:d1") && !s.isFavourite("e:d2"), "both discs removed atomically");
+    }
+
+    static void query() {
+        Catalogue c = Catalogue.parse("game: Pokémon Snap\nx-edition-id: a\nx-system-id: n64\nx-system-name: Nintendo 64\ngenre: Photography\n\n"
+            + "game: Legend of Zelda, The - Ocarina of Time\nx-edition-id: b\nx-system-id: n64\nx-system-name: Nintendo 64\n\n"
+            + "game: Chrono Trigger\nx-edition-id: c\nx-system-id: snes\nx-system-name: Super Nintendo\n");
+        Query q = new Query();
+        q.text = "pokemon";
+        check(q.run(c.games, g -> true, g -> false, g -> 0).size() == 1, "accent-insensitive search");
+        q.text = "zelda ocarina";
+        check(q.run(c.games, g -> true, g -> false, g -> 0).size() == 1, "all words must match");
+        q.text = "";
+        q.system = "n64";
+        check(q.run(c.games, g -> true, g -> false, g -> 0).size() == 2, "console filter");
+        q.system = null;
+        q.status = Query.Status.READY;
+        check(q.run(c.games, g -> g.editionId().equals("c"), g -> false, g -> 0).size() == 1, "ready filter");
+        q.status = Query.Status.ALL;
+        q.sort = Query.Sort.RECENT;
+        List<Catalogue.Game> r = q.run(c.games, g -> true, g -> false, g -> g.editionId().equals("b") ? 5 : 0);
+        check(r.get(0).editionId().equals("b"), "recent sort");
+        q.sort = Query.Sort.TITLE;
+        check(q.run(c.games, g -> true, g -> false, g -> 0).get(1).editionId().equals("a"), "title sort uses display titles");
+    }
+
+    static void json() {
+        java.util.Map<String, Object> m = Json.obj(Json.parse("{\"a\":[1,2.5,\"x\\n\\u00e9\"],\"b\":{\"c\":true,\"d\":null}}"));
+        check(Json.arr(m.get("a")).get(0).equals(1L) && Json.arr(m.get("a")).get(1).equals(2.5), "numbers");
+        check(Json.arr(m.get("a")).get(2).equals("x\né"), "escapes");
+        check(Json.obj(m.get("b")).get("c").equals(Boolean.TRUE) && Json.obj(m.get("b")).containsKey("d"), "nested");
+        for (String bad : new String[] {"{\"a\":1,\"a\":2}", "[1,]", "{} x", "\"open", "{\"a\" 1}"}) {
+            boolean refused = false;
+            try { Json.parse(bad); } catch (IllegalArgumentException e) { refused = true; }
+            check(refused, "refuses " + bad);
+        }
+    }
+
+    static void saveCopies() throws Exception {
+        File dir = Files.createTempDirectory("nova-saves").toFile();
+        File arch = new File(dir, "archives");
+        arch.mkdirs();
+        byte[] data = "save bytes".getBytes("UTF-8");
+        String sha = hex(java.security.MessageDigest.getInstance("SHA-256").digest(data));
+        Files.write(new File(arch, sha + ".nvs").toPath(), data);
+        String entry = "{\"addedAt\":\"2026-11-10T01:00:00Z\",\"bytes\":" + data.length + ",\"capturedAt\":\"2026-11-09T01:00:00Z\",\"checkpointId\":\"c1\",\"files\":1,"
+            + "\"identity\":{\"editionId\":\"e:1\",\"kind\":\"memory-card\",\"recipeId\":\"r\",\"runtime\":{\"core\":\"snes9x\",\"name\":\"RetroArch\",\"version\":\"1.20\"}},"
+            + "\"name\":\"Before the boss\",\"payloadBytes\":10,\"pinned\":true,\"sha256\":\"" + sha + "\"}";
+        Files.write(new File(dir, "catalogue.json").toPath(), ("{\"entries\":[" + entry + "],\"schemaVersion\":1,\"source\":\"verified-passport-export-v1\"}").getBytes("UTF-8"));
+        SaveCopies sc = SaveCopies.open(dir);
+        check(sc.unavailable == null && sc.forEdition("e:1").size() == 1 && sc.forEdition("e:2").isEmpty(), "edition filter: " + sc.unavailable);
+        SaveCopies.Copy c = sc.forEdition("e:1").get(0);
+        check(c.name.equals("Before the boss") && c.pinned && c.runtime.equals("RetroArch 1.20 snes9x"), "fields");
+        check(sc.check(c) == null, "intact archive matches");
+        Files.write(new File(arch, sha + ".nvs").toPath(), "save bytez".getBytes("UTF-8"));
+        check(sc.check(c) != null && sc.check(c).startsWith("Changed"), "tampered archive caught");
+        new File(arch, sha + ".nvs").delete();
+        check(sc.check(c).startsWith("Missing"), "missing archive caught");
+        check(SaveCopies.open(Files.createTempDirectory("none").toFile()).unavailable != null, "no bundle is explained");
+        Files.write(new File(dir, "catalogue.json").toPath(), "{\"schemaVersion\":2,\"entries\":[]}".getBytes("UTF-8"));
+        check(SaveCopies.open(dir).unavailable.contains("unknown schema"), "future schema refused");
+    }
+
+    static void notebook() throws Exception {
+        File dir = Files.createTempDirectory("nova-notes").toFile();
+        Notebook nb = new Notebook(dir, "e:1");
+        check(nb.stopping() == null, "empty notebook");
+        check(nb.add("  ", 1) != null, "empty note refused");
+        check(nb.add("Stopped at the\tsewer\ngate", 1000) == null && nb.add("Beat the boss", 2000) == null, "two notes");
+        check(nb.stopping().text.equals("Beat the boss"), "newest is the stopping note");
+        check(nb.toggleCleared(nb.notes.get(0)) == null && nb.stopping().text.startsWith("Stopped at"), "clear falls back, text kept");
+        Notebook again = new Notebook(dir, "e:1");
+        check(again.notes.size() == 2 && again.notes.get(0).cleared && again.notes.get(1).text.equals("Stopped at the\tsewer\ngate"), "persisted with escapes");
+        check(new Notebook(dir, "e:2").notes.isEmpty(), "other editions separate");
+        check(nb.add("x", 1) == null && new Notebook(dir, "untagged:foo").add("x", 1) != null, "untagged refused");
+        // Verify failed disk write rolls back in-memory mutation.
+        File blocker = Files.createTempDirectory("nova-nb-fail").toFile();
+        File blocked = new File(blocker, "as-file");
+        Files.write(blocked.toPath(), "not a dir".getBytes("UTF-8"));
+        Notebook failNb = new Notebook(blocked, "e:fail");
+        boolean threw = false;
+        try { failNb.add("Should rollback", 3000); } catch (java.io.IOException e) { threw = true; }
+        check(threw && failNb.notes.isEmpty() && failNb.stopping() == null, "failed write rolls back memory");
+    }
+
+    static void themes() {
+        check(Themes.ALL.length == 5, "five skins");
+        for (Themes.Palette t : Themes.ALL) {
+            check(Themes.byId(t.id) == t, "byId " + t.id);
+            double inkC = Themes.contrast(t.ink, t.ground);
+            double quietC = Themes.contrast(t.quiet, t.ground);
+            double faintC = Themes.contrast(t.faint, t.ground);
+            double faintSlabC = Themes.contrast(t.faint, t.slab);
+            check(inkC >= 10.0, t.id + " ink contrast: " + inkC);
+            check(quietC >= 5.0, t.id + " quiet contrast: " + quietC);
+            check(faintC >= 4.5, t.id + " faint on ground contrast: " + faintC);
+            check(faintSlabC >= 3.8, t.id + " faint on slab contrast: " + faintSlabC);
+        }
+        check(Themes.next(Themes.STEALTH) == Themes.OBSIDIAN, "theme cycle wraps");
+        check(Themes.mix(0xFF000000, 0xFFFFFFFF, 0f) == 0xFF000000 && Themes.mix(0xFF000000, 0xFFFFFFFF, 1f) == 0xFFFFFFFF, "mix endpoints");
+    }
+
+    static void lastFrame() throws Exception {
+        check(LastFrame.basename("/sdcard/ROMs/snes/Chrono Trigger (U) [!].zip").equals("Chrono Trigger (U) [!]"), "basename strips ext");
+        File root = Files.createTempDirectory("nova-lastframe").toFile();
+        File states = new File(root, "states/Snes9x");
+        File shots = new File(root, "screenshots");
+        File manuals = new File(root, "manuals");
+        states.mkdirs();
+        shots.mkdirs();
+        manuals.mkdirs();
+        File older = new File(states, "Chrono Trigger (U) [!].state.png");
+        File newer = new File(states, "Chrono Trigger (U) [!].state.auto.png");
+        File other = new File(states, "Super Mario World.state.auto.png");
+        Files.write(older.toPath(), new byte[] {1, 2});
+        Files.write(newer.toPath(), new byte[] {3, 4});
+        Files.write(other.toPath(), new byte[] {5, 6});
+        older.setLastModified(1_700_000_000_000L);
+        newer.setLastModified(1_700_000_060_000L);
+        LastFrame.Found found = LastFrame.find(Arrays.asList("Chrono Trigger (U) [!]"), Arrays.asList(new File(root, "states")), Arrays.asList(shots));
+        check(found != null && found.image.equals(newer) && found.source.startsWith("RetroArch state frame"), "picks newest matching core-subdir state frame");
+        check(LastFrame.find(Arrays.asList("Unplayed Game"), Arrays.asList(new File(root, "states")), Arrays.asList(shots)) == null, "honest null when none");
+        File mFile = new File(manuals, "Chrono Trigger.txt");
+        Files.write(mFile.toPath(), "Codec: 140.15\nUse Luminaire on Magus.".getBytes("UTF-8"));
+        String manual = LastFrame.readManual(manuals, "e:ct", "/r/ct.zip", "Chrono Trigger");
+        check(manual != null && manual.contains("140.15"), "reads local field manual pamphlet");
+    }
+
+    static void autoScan() throws Exception {
+        check(AutoScan.cleanRomTitle("Chrono Trigger (USA) [!]").equals("Chrono Trigger"), "cleanRomTitle strips tags");
+        check(AutoScan.cleanRomTitle("Legend of Zelda, The - A Link to the Past (USA)").equals("The Legend of Zelda: A Link to the Past"), "cleanRomTitle prettifies");
+        Catalogue demo = AutoScan.showcase();
+        check(demo.games.size() == 8 && demo.games.get(0).home() && !demo.games.get(0).declaredLaunchable(), "showcase has 8 honest demo entries");
+
+        File root = Files.createTempDirectory("nova-autoscan").toFile();
+        File roms = new File(root, "ROMs");
+        File snes = new File(roms, "snes");
+        File ps2 = new File(roms, "ps2");
+        File media = new File(root, "ES-DE/downloaded_media/snes/covers");
+        snes.mkdirs();
+        ps2.mkdirs();
+        media.mkdirs();
+        Files.write(new File(snes, "Chrono Trigger (USA).sfc").toPath(), new byte[] {1, 2, 3});
+        Files.write(new File(ps2, "SSX 3 (USA).chd").toPath(), new byte[] {4, 5, 6});
+        Files.write(new File(media, "Chrono Trigger (USA).png").toPath(), new byte[] {7, 8});
+
+        Catalogue scanned = AutoScan.scan(Arrays.asList(roms), Arrays.asList(new File(root, "ES-DE/downloaded_media")),
+            pkg -> pkg.equals("com.retroarch.aarch64"));
+        check(scanned.games.size() == 2, "autoscan found both ROMs");
+        Catalogue.Game ct = scanned.games.get(0), ssx = scanned.games.get(1);
+        check(ct.displayTitle().equals("Chrono Trigger") && ct.declaredLaunchable() && ct.boxArt().endsWith("Chrono Trigger (USA).png"), "SNES ROM ready with ES-DE cover");
+        check(LaunchSpec.parse(ct.launch()).ok(), "auto-generated RetroArch route parses");
+        check(ssx.displayTitle().equals("SSX 3") && !ssx.declaredLaunchable(), "PS2 ROM honestly unlaunchable when NetherSX2 not installed");
+    }
+
+    static String hex(byte[] b) {
+        StringBuilder s = new StringBuilder();
+        for (byte x : b) s.append(String.format("%02x", x));
+        return s.toString();
+    }
+
+    static void realSaves(File dir) {
+        SaveCopies sc = SaveCopies.open(dir);
+        int ok = 0;
+        for (SaveCopies.Copy c : sc.copies) if (sc.check(c) == null) ok++;
+        System.out.println("real save copies: " + sc.copies.size() + " listed, " + ok + " intact" + (sc.unavailable != null ? " (" + sc.unavailable + ")" : ""));
+        check(sc.unavailable == null && ok == sc.copies.size(), "real bundle reads and verifies");
+    }
+
+    static void realCatalogue(File f) throws Exception {
+        Catalogue c = Catalogue.read(f);
+        int withLaunch = 0, parsed = 0;
+        List<String> failures = new ArrayList<>();
+        for (Catalogue.Game g : c.games) {
+            if (g.launch().isEmpty()) continue;
+            withLaunch++;
+            LaunchSpec s = LaunchSpec.parse(g.launch());
+            if (s.ok()) parsed++;
+            else failures.add(g.title + ": " + s.error);
+        }
+        System.out.println("real catalogue: " + c.games.size() + " entries, " + parsed + "/" + withLaunch
+            + " launch routes understood" + (failures.isEmpty() ? "" : "; not understood: " + failures));
+        check(c.games.size() > 0, "real catalogue has entries");
+    }
+}

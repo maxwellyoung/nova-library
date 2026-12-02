@@ -1,0 +1,170 @@
+package info.maxwellyoung.nova;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Reads a Pegasus metadata file (the same personal-library/metadata.txt the Pegasus build uses),
+ * so the native shell and the old frontend share one catalogue during the move.
+ *
+ * Format: "key: value" lines; a line starting with whitespace continues the previous value
+ * (a lone "." is an empty line). "game:" starts an entry; "collection:" and its keys are skipped.
+ * Pure Java with no Android types, so it is tested on the Mac.
+ */
+public final class Catalogue {
+    public static final class Game {
+        public final Map<String, String> fields = new LinkedHashMap<>();
+        public String title = "";
+
+        /** Keys are case-insensitive, as in Pegasus; they are stored lowercased. */
+        public String get(String key) {
+            String v = fields.get(key.toLowerCase(Locale.ROOT));
+            return v == null ? "" : v;
+        }
+
+        public String editionId() { return get("x-edition-id"); }
+        public String systemId() { return get("x-system-id"); }
+        public String systemName() { return get("x-system-name").isEmpty() ? systemId() : get("x-system-name"); }
+        public String file() { return get("file"); }
+        public String launch() { return get("launch"); }
+        public String routeLabel() { return get("x-route-label"); }
+        public String appPackage() { return get("x-app-package"); }
+        public String boxArt() { return get("assets.boxFront"); }
+        public boolean home() { return "true".equals(get("x-home")); }
+        public boolean declaredLaunchable() { return "true".equals(get("x-launchable")); }
+        public boolean isApp() { return "androidapps".equals(systemId()) || "emulators".equals(systemId()); }
+
+        public int homeOrder() {
+            try { return Integer.parseInt(get("x-home-order")); } catch (NumberFormatException e) { return Integer.MAX_VALUE; }
+        }
+
+        /** Explicitly tagged multi-disc set (x-disc-set-id), or "" for a single entry. */
+        public String discSet() { return get("x-disc-set-id"); }
+
+        private static final java.util.regex.Pattern DISC_TAG = java.util.regex.Pattern.compile("\\(Disc (\\d+)\\)");
+
+        /** Disc number from x-disc-number or the "(Disc N)" title tag, or 0 when untagged. */
+        public int discNumber() {
+            try { return Integer.parseInt(get("x-disc-number")); } catch (NumberFormatException ignored) { /* fall back to the title */ }
+            java.util.regex.Matcher m = DISC_TAG.matcher(title);
+            return m.find() ? Integer.parseInt(m.group(1)) : 0;
+        }
+
+        /** What notes and "you just came back" follow: the disc set when there is one, else the edition. */
+        public String noteKey() { return discSet().isEmpty() ? editionId() : "set:" + discSet(); }
+
+        /** Title for the whole set: the set name, prettified, or this disc's title. */
+        public String setTitle() {
+            if (discSet().isEmpty() || get("x-disc-set-name").isEmpty()) return displayTitle();
+            return pretty(get("x-disc-set-name")).replaceAll("(\\s*\\([^()]*\\))+$", "");
+        }
+
+        /** Display title: No-Intro "Legend of Zelda, The - X" becomes "The Legend of Zelda: X". */
+        public String displayTitle() { return pretty(title); }
+    }
+
+    public final List<Game> games;
+    public final List<String> warnings;
+
+    private Catalogue(List<Game> games, List<String> warnings) {
+        this.games = Collections.unmodifiableList(games);
+        this.warnings = Collections.unmodifiableList(warnings);
+    }
+
+    public static Catalogue read(File file) throws IOException {
+        try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+            return parse(r);
+        }
+    }
+
+    public static Catalogue parse(String text) {
+        try {
+            return parse(new StringReader(text));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static Catalogue parse(Reader reader) throws IOException {
+        List<Game> games = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        BufferedReader in = new BufferedReader(reader);
+        Game cur = null;
+        boolean inCollection = false;
+        String lastKey = null;
+        String line;
+        int n = 0;
+        while ((line = in.readLine()) != null) {
+            n++;
+            if (line.startsWith("#")) continue;
+            if (line.isEmpty()) { lastKey = null; continue; }
+            if (Character.isWhitespace(line.charAt(0))) {
+                String part = line.trim();
+                if (lastKey == null) continue;
+                Map<String, String> target = cur != null && !inCollection ? cur.fields : null;
+                if (target == null) continue;
+                String prev = target.get(lastKey);
+                String add = ".".equals(part) ? "" : part;
+                target.put(lastKey, prev == null || prev.isEmpty() ? add : prev + "\n" + add);
+                continue;
+            }
+            int colon = line.indexOf(':');
+            if (colon <= 0) {
+                warnings.add("line " + n + ": not a key");
+                continue;
+            }
+            String key = line.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+            String value = line.substring(colon + 1).trim();
+            lastKey = key;
+            if (key.equals("collection")) {
+                inCollection = true;
+                cur = null;
+                continue;
+            }
+            if (key.equals("game")) {
+                inCollection = false;
+                cur = new Game();
+                cur.title = value;
+                games.add(cur);
+                lastKey = null;
+                continue;
+            }
+            if (inCollection || cur == null) continue;
+            if (key.equals("files")) key = "file"; // Pegasus accepts both
+            cur.fields.put(key, value);
+        }
+        for (Game g : games) {
+            if (g.editionId().isEmpty()) warnings.add("'" + g.title + "' has no x-edition-id; history cannot follow it");
+        }
+        return new Catalogue(games, warnings);
+    }
+
+    public static String pretty(String title) {
+        String head = title, tail = null;
+        int dash = title.indexOf(" - ");
+        if (dash >= 0) {
+            head = title.substring(0, dash);
+            tail = title.substring(dash + 3);
+        }
+        for (String art : new String[] {"The", "A", "An"}) {
+            if (head.endsWith(", " + art)) {
+                head = art + " " + head.substring(0, head.length() - art.length() - 2);
+                break;
+            }
+        }
+        String out = tail == null ? head : head + ": " + tail;
+        return out.replace(" : ", ": ");
+    }
+}

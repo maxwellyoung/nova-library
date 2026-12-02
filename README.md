@@ -1,5 +1,8 @@
 # Nova
 
+> **Native successor (`shell/`):** **Nova Shell** is now available in [`shell/`](shell/README.md) — a **129 KB** zero-dependency plain-Java Android handheld launcher (no Pegasus, Qt, Gradle, or Kotlin; 110 ms cold return, 0% jank, procedural 24 kHz console audio, 3D box flip, 5 live hardware skins, and zero-config `AutoScan` + Showcase Mode).
+> **Try it live in your browser:** [nova-shell-lac.vercel.app](https://nova-shell-lac.vercel.app) · **Download APK:** [Latest Release](https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk)
+
 A quiet, controller-first library for a handheld: a recent-games Home shelf, a searchable index, consoles, collections, and Settings. Covers keep their shape. Missing artwork gets a title. Play is enabled only when the catalogue marks a local route and the runtime sees its referenced file. Launch availability is separate from gameplay compatibility. Unknown progress stays unknown.
 
 Nova is a custom QML frontend **built on Pegasus Frontend**. The engine, game discovery, controller integration, launching, and much of the native application come from [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend). This repository contains the original Nova interface and a complete source patch for its optional native personal-library bridge; it is not a new native engine.

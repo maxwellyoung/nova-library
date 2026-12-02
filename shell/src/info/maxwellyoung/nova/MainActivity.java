@@ -1,0 +1,520 @@
+package info.maxwellyoung.nova;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Nova's only activity. It can be chosen as the Home app; until then it is opened like any app.
+ * Reads the shared Pegasus catalogue (read-only), keeps its own history, shelves, notes and
+ * preferences under its external/private folders, drives procedural acoustics/haptics and
+ * foreground-only gyro tilt, and starts games through Launcher.
+ */
+public final class MainActivity extends Activity implements NovaView.Host, SensorEventListener {
+    static final File CATALOGUE = new File(Environment.getExternalStorageDirectory(), "pegasus-frontend/personal-library/metadata.txt");
+
+    private NovaView view;
+    private Launcher launcher;
+    private Synth synth;
+    private History history;
+    private Library library;
+    private Shelves shelves;
+    private Map<String, Launcher.Readiness> readiness = new HashMap<>();
+    private boolean readinessKnown;
+    private long catalogueStamp;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final BroadcastReceiver power = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_TIME_TICK.equals(i.getAction())) view.invalidate(); // the header clock
+            else battery(i);
+        }
+    };
+    private static final Launcher.Readiness CHECKING = Launcher.checking();
+    private String awayEdition;
+    private long awaySince;
+    private int stickDx, stickDy;
+
+    // Shoulder chord tracking (L1 + R1 opens the global Command Palette).
+    private boolean l1Down, r1Down;
+    private long l1At, r1At;
+
+    // Foreground-only motion sensors (specular foil tilt + shake-to-roll in Roulette).
+    private SensorManager sensors;
+    private Sensor accelSensor;
+    private float tiltX, tiltY;
+    private long lastShakeAt;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        launcher = new Launcher(this);
+        synth = new Synth(this);
+        SharedPreferences sp = getPreferences(MODE_PRIVATE);
+        synth.setEnabled(sp.getBoolean("synth", true));
+        view = new NovaView(this, this);
+        view.setTheme(Themes.byId(sp.getString("theme", "obsidian")), false);
+        setContentView(view);
+        view.requestFocus();
+        sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensors != null) accelSensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        immersive();
+        IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+        f.addAction(Intent.ACTION_TIME_TICK);
+        battery(registerReceiver(power, f));
+        if (sensors != null && accelSensor != null) {
+            sensors.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
+        }
+        load();
+        if (library != null && history != null) {
+            if (awayEdition == null) {
+                SharedPreferences sp = getPreferences(MODE_PRIVATE);
+                awayEdition = sp.getString("awayEdition", null);
+                awaySince = sp.getLong("awaySince", 0);
+            }
+            if (awayEdition != null) {
+                getPreferences(MODE_PRIVATE).edit().remove("awayEdition").remove("awaySince").apply();
+                try {
+                    history.append(System.currentTimeMillis(), awayEdition, "nova-away", Math.max(0, System.currentTimeMillis() - awaySince));
+                } catch (IOException ignored) {
+                    // A lost away-time row loses nothing else; the launch row was already written.
+                }
+                view.returned(awayEdition);
+                awayEdition = null;
+            }
+        }
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        unregisterReceiver(power);
+        if (sensors != null) sensors.unregisterListener(this);
+        l1Down = r1Down = false;
+        stopStick();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        if (launcher != null) launcher.cancel();
+        if (synth != null) synth.release();
+        worker.shutdownNow();
+        if (view != null) view.shutdown();
+    }
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_ACCELEROMETER || view == null) return;
+        // Landscape handheld: ax = pitch (forward/back), ay = roll (left/right).
+        float ax = event.values[0], ay = event.values[1], az = event.values[2];
+        float nx = Math.max(-1f, Math.min(1f, ay / 6.5f));
+        float ny = Math.max(-1f, Math.min(1f, (ax - 3.5f) / 6.5f));
+        tiltX += (nx - tiltX) * 0.14f;
+        tiltY += (ny - tiltY) * 0.14f;
+        view.setTilt(tiltX, tiltY);
+
+        float mag = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+        long now = SystemClock.uptimeMillis();
+        if (mag > 18.0f && now - lastShakeAt > 900) {
+            lastShakeAt = now;
+            view.onShake();
+        }
+    }
+
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+    private void battery(Intent i) {
+        if (i == null) return;
+        int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), max = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        if (level >= 0 && max > 0) view.setBattery(Math.round(level * 100f / max),
+            status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
+    }
+
+    private void immersive() {
+        WindowInsetsController c = getWindow().getInsetsController();
+        if (c != null) {
+            c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
+    }
+
+    private void load() {
+        saveCopies = null;
+        if (!Environment.isExternalStorageManager()) {
+            view.notice("Nova needs file access",
+                "Nova reads your library from " + CATALOGUE.getParent() + " and checks that each game file is there before "
+                    + "offering Play. Allow \"All files access\" for Nova in the screen that opens with A.");
+            return;
+        }
+        if (!CATALOGUE.isFile()) {
+            loadAutoOrShowcase();
+            return;
+        }
+        long stamp = CATALOGUE.lastModified() ^ (CATALOGUE.length() << 20);
+        if (library != null && stamp == catalogueStamp) {
+            if (view.isNotice()) view.home();
+            refreshReadiness(library.catalogue());
+            return;
+        }
+        try {
+            Catalogue cat = Catalogue.read(CATALOGUE);
+            File own = getExternalFilesDir(null);
+            History newHistory = new History(new File(own, "history.tsv"));
+            Shelves newShelves = new Shelves(new File(own, "shelves.tsv"));
+            final Catalogue seedFrom = cat;
+            try {
+                newShelves.seedPins(readLines(new File(own, "pins.txt")), id -> {
+                    for (Catalogue.Game g : seedFrom.games) if (g.editionId().equals(id)) return g.displayTitle();
+                    return id;
+                });
+            } catch (IOException pinErr) {
+                view.say("Couldn't import pins: " + pinErr.getMessage());
+            }
+            Library newLibrary = new Library(cat, newHistory, newShelves, CATALOGUE.getParentFile(), launcher.installed("com.droiddeck.launcher"));
+            history = newHistory;
+            shelves = newShelves;
+            library = newLibrary;
+            catalogueStamp = stamp;
+            importPegasus(own, cat);
+            readiness = new HashMap<>();
+            readinessKnown = false;
+            view.setLibrary(library);
+            refreshReadiness(cat);
+            if (libraryShown && !view.isNotice()) return;
+            libraryShown = true;
+            view.home();
+        } catch (IOException e) {
+            view.notice("The library couldn't be read", e.getMessage() + "\nNothing was changed.");
+        }
+    }
+
+    private boolean libraryShown;
+
+    /** Zero-config fallback when no Pegasus metadata.txt exists: auto-scans /sdcard/ROMs or opens Showcase Mode. */
+    private void loadAutoOrShowcase() {
+        if (library != null && catalogueStamp == -1L) {
+            if (view.isNotice()) view.home();
+            refreshReadiness(library.catalogue());
+            return;
+        }
+        File ext = Environment.getExternalStorageDirectory();
+        List<File> romRoots = java.util.Arrays.asList(new File(ext, "ROMs"), new File(ext, "Roms"), new File(ext, "Games"));
+        List<File> mediaRoots = java.util.Arrays.asList(new File(ext, "ES-DE/downloaded_media"), new File(ext, "ROMs"));
+        Catalogue cat = AutoScan.scan(romRoots, mediaRoots, pkg -> launcher.installed(pkg));
+        boolean isShowcase = cat.games.isEmpty();
+        if (isShowcase) cat = AutoScan.showcase();
+        File own = getExternalFilesDir(null);
+        history = new History(new File(own, "history.tsv"));
+        shelves = new Shelves(new File(own, "shelves.tsv"));
+        library = new Library(cat, history, shelves, ext, launcher.installed("com.droiddeck.launcher"));
+        catalogueStamp = -1L;
+        readiness = new HashMap<>();
+        readinessKnown = false;
+        view.setLibrary(library);
+        refreshReadiness(cat);
+        if (isShowcase) view.say("Showcase Mode · add ROMs to /sdcard/ROMs");
+        if (libraryShown && !view.isNotice()) return;
+        libraryShown = true;
+        view.home();
+    }
+
+    private void importPegasus(File own, Catalogue cat) {
+        File in = new File(own, "import/pegasus-plays.tsv");
+        if (!in.isFile()) return;
+        List<String[]> plays = new ArrayList<>();
+        for (String line : readLines(in)) {
+            String[] p = line.split("\t");
+            if (p.length == 3) plays.add(p);
+        }
+        try {
+            int[] r = history.importPegasus(plays, cat);
+            File done = new File(own, "import/pegasus-plays.imported.tsv");
+            if (in.renameTo(done)) view.say("Imported " + r[0] + " Pegasus plays" + (r[1] > 0 ? " (" + r[1] + " unmatched)" : ""));
+        } catch (IOException | NumberFormatException e) {
+            view.say("Pegasus history import failed: " + e.getMessage());
+        }
+    }
+
+    private static List<String> readLines(File f) {
+        List<String> out = new ArrayList<>();
+        if (!f.isFile()) return out;
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) if (!line.trim().isEmpty()) out.add(line.trim());
+        } catch (IOException ignored) {
+            // Missing pins or import files mean "none".
+        }
+        return out;
+    }
+
+    private void refreshReadiness(final Catalogue cat) {
+        worker.execute(() -> {
+            final Map<String, Launcher.Readiness> fresh = new HashMap<>();
+            for (Catalogue.Game g : cat.games) fresh.put(key(g), launcher.check(g));
+            ui.post(() -> {
+                if (isDestroyed() || isFinishing() || library == null || library.catalogue() != cat) return;
+                readiness = fresh;
+                readinessKnown = true;
+                view.invalidate();
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ Host
+
+    @Override public boolean readinessKnown() { return readinessKnown; }
+
+    @Override public Launcher.Readiness readiness(Catalogue.Game g) {
+        Launcher.Readiness r = readiness.get(key(g));
+        return r != null ? r : CHECKING;
+    }
+
+    private static String key(Catalogue.Game g) {
+        return g.editionId().isEmpty() ? "untagged\t" + g.file() + "\t" + g.title : g.editionId();
+    }
+
+    @Override public void play(final Catalogue.Game g) {
+        Launcher.Readiness r = launcher.check(g);
+        readiness.put(key(g), r);
+        launcher.start(r, this, err -> {
+            if (err != null) {
+                view.say(err);
+                return;
+            }
+            if (synth != null) synth.launch();
+            try {
+                if (history != null) history.append(System.currentTimeMillis(), g.editionId(), "nova-launch", -1);
+            } catch (IOException ignored) {
+                // The game still starts; only its history row is lost.
+            }
+            if (!g.isApp()) {
+                awayEdition = g.editionId();
+                awaySince = System.currentTimeMillis();
+                getPreferences(MODE_PRIVATE).edit().putString("awayEdition", awayEdition).putLong("awaySince", awaySince).apply();
+            }
+        });
+    }
+
+    private final Map<String, Notebook> notebooks = new HashMap<>();
+    private SaveCopies saveCopies;
+    private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    @Override public Notebook notebook(String edition) {
+        Notebook nb = notebooks.get(edition);
+        if (nb == null) {
+            nb = new Notebook(new File(getExternalFilesDir(null), "notes"), edition);
+            notebooks.put(edition, nb);
+        }
+        return nb;
+    }
+
+    @Override public SaveCopies saveCopies() {
+        if (saveCopies == null) saveCopies = SaveCopies.open(new File(getExternalFilesDir(null), "save-copies-v1"));
+        return saveCopies;
+    }
+
+    @Override public void background(Runnable work) { worker.execute(work); }
+
+    @Override public Shelves shelves() {
+        if (shelves == null) shelves = new Shelves(new File(getExternalFilesDir(null), "shelves.tsv"));
+        return shelves;
+    }
+
+    @Override public void openPackage(String pkg) {
+        String err = launcher.openPackage(pkg, this);
+        if (err != null) view.say(err);
+    }
+
+    @Override public Synth synth() { return synth; }
+
+    @Override public void saveThemeId(String id) {
+        getPreferences(MODE_PRIVATE).edit().putString("theme", id).apply();
+    }
+
+    @Override public void saveSynthEnabled(boolean on) {
+        if (synth != null) synth.setEnabled(on);
+        getPreferences(MODE_PRIVATE).edit().putBoolean("synth", on).apply();
+    }
+
+    @Override public File manualsDir() {
+        return new File(getExternalFilesDir(null), "manuals");
+    }
+
+    @Override public List<File> stateDirs() {
+        File ext = Environment.getExternalStorageDirectory();
+        List<File> out = new ArrayList<>();
+        out.add(new File(ext, "RetroArch/states"));
+        out.add(new File(ext, "Android/data/com.retroarch.aarch64/files/states"));
+        return out;
+    }
+
+    @Override public List<File> screenshotDirs() {
+        File ext = Environment.getExternalStorageDirectory();
+        List<File> out = new ArrayList<>();
+        out.add(new File(ext, "RetroArch/screenshots"));
+        out.add(new File(ext, "Pictures/Screenshots"));
+        return out;
+    }
+
+    // ------------------------------------------------------------------ input
+
+    @Override public boolean onKeyDown(int code, KeyEvent e) {
+        long now = SystemClock.uptimeMillis();
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP: view.move(0, -1); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: view.move(0, 1); return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT: view.move(-1, 0); return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: view.move(1, 0); return true;
+            case KeyEvent.KEYCODE_BUTTON_L1:
+                if (e.getRepeatCount() == 0) {
+                    l1Down = true;
+                    l1At = now;
+                    if (r1Down && now - r1At < 350) {
+                        view.togglePalette();
+                        return true;
+                    }
+                    if (view.typing()) view.toggleShift();
+                    else view.page(-1);
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_R1:
+                if (e.getRepeatCount() == 0) {
+                    r1Down = true;
+                    r1At = now;
+                    if (l1Down && now - l1At < 350) {
+                        view.togglePalette();
+                        return true;
+                    }
+                    if (view.typing()) view.type(' ');
+                    else view.page(1);
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_L2:
+                if (e.getRepeatCount() == 0) view.toggleFlip();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_R2:
+                if (e.getRepeatCount() == 0) view.togglePalette();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_SELECT:
+                if (e.getRepeatCount() == 0) view.selectButton();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+                if (e.getRepeatCount() == 0) {
+                    if (!Environment.isExternalStorageManager()) askForFiles();
+                    else view.select();
+                }
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_X:
+                if (view.typing()) view.type('\b');
+                else if (e.getRepeatCount() == 0 && !view.toggleEdit()) view.details();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_Y:
+                if (view.typing()) view.type(' ');
+                else if (e.getRepeatCount() == 0) view.favourite();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_START: if (e.getRepeatCount() == 0) view.start(); return true;
+            case KeyEvent.KEYCODE_DEL: if (view.typing()) { view.type('\b'); return true; } return super.onKeyDown(code, e);
+            case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_ESCAPE:
+                if (e.getRepeatCount() == 0) view.back();
+                return true;
+            default:
+                int ch = e.getUnicodeChar();
+                if (ch > 0 && view.typing() && view.type((char) ch)) return true;
+                return super.onKeyDown(code, e);
+        }
+    }
+
+    @Override public boolean onKeyUp(int code, KeyEvent e) {
+        if (code == KeyEvent.KEYCODE_BUTTON_L1) l1Down = false;
+        if (code == KeyEvent.KEYCODE_BUTTON_R1) r1Down = false;
+        return super.onKeyUp(code, e);
+    }
+
+    @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == 0 || e.getAction() != MotionEvent.ACTION_MOVE)
+            return super.onGenericMotionEvent(e);
+        float x = e.getAxisValue(MotionEvent.AXIS_X), y = e.getAxisValue(MotionEvent.AXIS_Y);
+        float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
+        if (Math.abs(hx) > 0.5f || Math.abs(hy) > 0.5f) {
+            stopStick();
+            return true;
+        }
+        int dx = Math.abs(x) > 0.6f && Math.abs(x) > Math.abs(y) ? (int) Math.signum(x) : 0;
+        int dy = Math.abs(y) > 0.6f && Math.abs(y) >= Math.abs(x) ? (int) Math.signum(y) : 0;
+        if (dx == stickDx && dy == stickDy) return true;
+        stopStick();
+        stickDx = dx;
+        stickDy = dy;
+        if (dx != 0 || dy != 0) {
+            view.move(dx, dy);
+            stickRepeats = 0;
+            ui.postDelayed(stickRepeat, 360);
+        }
+        return true;
+    }
+
+    private int stickRepeats;
+    private final Runnable stickRepeat = new Runnable() {
+        @Override public void run() {
+            if (stickDx == 0 && stickDy == 0) return;
+            view.move(stickDx, stickDy);
+            stickRepeats++;
+            ui.postDelayed(this, stickRepeats < 6 ? 130 : stickRepeats < 16 ? 90 : 60);
+        }
+    };
+
+    private void stopStick() {
+        ui.removeCallbacks(stickRepeat);
+        stickDx = stickDy = 0;
+    }
+
+    private void askForFiles() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException e) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) immersive();
+        else stopStick();
+    }
+}

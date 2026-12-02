@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Shell — 129 KB Zero-Dependency Android Handheld Launcher</title>
+<meta name="description" content="A 129 KB plain-Java Android handheld launcher. Zero Gradle, Kotlin, or third-party dependencies. 110 ms cold return, 0% jank, procedural console audio, 3D box flip, and 5 live hardware skins.">
+<meta property="og:title" content="Nova Shell — 129 KB Zero-Dependency Handheld Launcher">
+<meta property="og:description" content="Try the live 4:3 handheld demo in your browser. 5 live hardware skins, WebAudio console synth, 3D box flip, Mechanical Roulette, and Command Palette.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --ground: #0A0B0D;
+    --ink: #F0F1F2;
+    --quiet: #A8ACB2;
+    --faint: #82878F;
+    --slab: #17191C;
+    --raised: #23262B;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --focus: #F4F5F6;
+    --ok: #6BCB8B;
+    --warn: #E5AC5D;
+    --star: #F0C66B;
+    --accent: #F4F5F6;
+    --page-bg: #07080A;
+    --page-panel: #111317;
+    --page-ink: #F0F1F2;
+    --page-muted: #9A9FA8;
+    --page-faint: #6E747E;
+    --page-border: rgba(255, 255, 255, 0.1);
+    --cover-aura: rgba(120, 170, 255, 0.22);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    background: var(--page-bg);
+    color: var(--page-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 620px at 50% -10%, var(--cover-aura), transparent 68%),
+      var(--page-bg);
+    transition: background 280ms ease;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Top Nav ─────────────────────────────────────────────────────────── */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--page-border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-size: 15px;
+  }
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 10px var(--ok);
+  }
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--page-muted);
+    padding: 2px 7px;
+    border: 1px solid var(--page-border);
+    border-radius: 999px;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 13px;
+    color: var(--page-muted);
+  }
+  .nav-links a:hover { color: var(--page-ink); }
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: var(--page-ink);
+    color: #090A0C;
+    font-weight: 600;
+    font-size: 13px;
+    transition: transform 140ms ease, opacity 140ms ease;
+  }
+  .nav-cta:hover { transform: translateY(-1px); opacity: 0.92; color: #090A0C; }
+
+  /* ── Hero ────────────────────────────────────────────────────────────── */
+  .hero {
+    padding: 48px 0 28px;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--page-muted);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--page-border);
+    background: rgba(255, 255, 255, 0.02);
+    margin-bottom: 20px;
+  }
+  .eyebrow b { color: var(--ok); font-weight: 600; }
+  h1 {
+    font-size: clamp(34px, 5.4vw, 60px);
+    font-weight: 650;
+    letter-spacing: -0.038em;
+    line-height: 1.04;
+    max-width: 820px;
+    margin: 0 auto 16px;
+  }
+  .hero-sub {
+    font-size: clamp(15px, 1.9vw, 18px);
+    line-height: 1.55;
+    color: var(--page-muted);
+    max-width: 660px;
+    margin: 0 auto 26px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 34px;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    background: #F4F5F6;
+    color: #090A0C;
+    font-weight: 600;
+    font-size: 14px;
+    border: 1px solid rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    color: var(--page-ink);
+    font-weight: 500;
+    font-size: 14px;
+    border: 1px solid var(--page-border);
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.08); border-color: var(--border-strong); }
+
+  /* ── Handheld Shell ──────────────────────────────────────────────────── */
+  .stage-wrap {
+    margin: 0 auto 18px;
+    max-width: 980px;
+  }
+
+  .handheld {
+    position: relative;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) 92px;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 18px;
+    border-radius: 34px;
+    background:
+      linear-gradient(160deg, #1E2126 0%, #121418 52%, #0C0D10 100%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.72),
+      0 2px 0 rgba(255, 255, 255, 0.08) inset,
+      0 -6px 18px rgba(0, 0, 0, 0.65) inset;
+    user-select: none;
+  }
+
+  .shoulders {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 54px;
+    margin-bottom: -8px;
+    position: relative;
+    z-index: 1;
+  }
+  .shoulder-group {
+    display: flex;
+    gap: 8px;
+  }
+  .shoulder-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: #B4B9C2;
+    background: linear-gradient(180deg, #272B31, #191C21);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-bottom: none;
+    border-radius: 10px 10px 2px 2px;
+    padding: 6px 18px 9px;
+    cursor: pointer;
+    transition: transform 90ms ease, background 120ms ease, color 120ms ease;
+  }
+  .shoulder-btn:hover { color: #FFF; background: linear-gradient(180deg, #323740, #1F2329); }
+  .shoulder-btn:active, .shoulder-btn.lit {
+    transform: translateY(2px);
+    color: #FFF;
+    background: #3A404B;
+  }
+
+  .flank {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+    padding: 18px 0;
+  }
+  .led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #6BCB8B;
+    box-shadow: 0 0 8px rgba(107, 203, 139, 0.85);
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 24px);
+    grid-template-rows: repeat(3, 24px);
+    gap: 0;
+  }
+  .dpad button {
+    border: none;
+    background: #23272E;
+    color: #9AA0AA;
+    font-size: 10px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.08) inset;
+    transition: background 90ms ease, transform 80ms ease;
+  }
+  .dpad button:hover { background: #2D323B; color: #FFF; }
+  .dpad button:active, .dpad button.lit { background: #414854; color: #FFF; transform: scale(0.94); }
+  .dpad .u { grid-column: 2; grid-row: 1; border-radius: 5px 5px 0 0; }
+  .dpad .l { grid-column: 1; grid-row: 2; border-radius: 5px 0 0 5px; }
+  .dpad .c { grid-column: 2; grid-row: 2; background: #1D2026; pointer-events: none; box-shadow: none; }
+  .dpad .r { grid-column: 3; grid-row: 2; border-radius: 0 5px 5px 0; }
+  .dpad .d { grid-column: 2; grid-row: 3; border-radius: 0 0 5px 5px; }
+
+  .face-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 24px);
+    grid-template-rows: repeat(3, 24px);
+    gap: 2px;
+  }
+  .face-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: radial-gradient(circle at 35% 30%, #30353E, #1B1E24);
+    color: #D0D4DC;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.65);
+    transition: transform 80ms ease, background 90ms ease, border-color 90ms ease;
+  }
+  .face-btn:hover { border-color: rgba(255,255,255,0.3); color: #FFF; }
+  .face-btn:active, .face-btn.lit { transform: scale(0.9); background: #444B57; color: #FFF; }
+  .face-btn.x { grid-column: 2; grid-row: 1; }
+  .face-btn.y { grid-column: 1; grid-row: 2; }
+  .face-btn.a { grid-column: 3; grid-row: 2; }
+  .face-btn.b { grid-column: 2; grid-row: 3; }
+
+  .pill-hw {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8A909B;
+    background: #1C1F25;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 5px 9px;
+    cursor: pointer;
+    transition: all 100ms ease;
+  }
+  .pill-hw:hover, .pill-hw.lit { color: #FFF; background: #2D323B; border-color: rgba(255,255,255,0.28); }
+
+  /* ── 4:3 Nova Screen ─────────────────────────────────────────────────── */
+  .screen-bezel {
+    background: #040506;
+    padding: 9px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.8) inset;
+  }
+
+  .nova-screen {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    transition: background-color 180ms ease, color 180ms ease;
+    isolation: isolate;
+  }
+
+  /* Procedural surface textures matching NovaView.java */
+  .nova-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .nova-screen[data-skin="dmg"]::before {
+    opacity: 0.22;
+    background-image:
+      linear-gradient(to right, rgba(0,0,0,0.42) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0,0,0,0.42) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+  .nova-screen[data-skin="paper"]::before,
+  .nova-screen[data-skin="famicom"]::before {
+    opacity: 0.35;
+    background-image: radial-gradient(rgba(0,0,0,0.06) 0.65px, transparent 0.65px);
+    background-size: 6px 6px;
+  }
+
+  /* Ambient cover wash */
+  .ambient-wash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    transition: background 260ms ease, opacity 180ms ease;
+  }
+
+  /* Top bar inside 4:3 screen */
+  .s-header {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4.5% 5% 1.8%;
+  }
+  .s-brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .s-title {
+    font-size: clamp(14px, 2.2vw, 22px);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .s-sub {
+    font-size: clamp(10px, 1.3vw, 13px);
+    color: var(--faint);
+    font-family: var(--font-mono);
+  }
+  .s-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--quiet);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(10px, 1.3vw, 12px);
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .s-status:hover {
+    background: var(--slab);
+    border-color: var(--border);
+    color: var(--ink);
+  }
+  .s-bat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .s-bat-icon {
+    width: 15px;
+    height: 8px;
+    border: 1.3px solid currentColor;
+    border-radius: 2px;
+    padding: 1px;
+    position: relative;
+  }
+  .s-bat-icon::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: 1.5px;
+    width: 2px;
+    height: 3.5px;
+    background: currentColor;
+    border-radius: 0 1px 1px 0;
+  }
+  .s-bat-fill {
+    display: block;
+    width: 82%;
+    height: 100%;
+    background: var(--ok);
+    border-radius: 1px;
+  }
+
+  /* Shelf stage */
+  .s-shelf-zone {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    padding: 0 5%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4.5%, #000 94%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 4.5%, #000 94%, transparent 100%);
+  }
+
+  .s-track {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    padding: 16px 0;
+  }
+
+  /* Cover slot + 3D perspective box flip */
+  .cover-slot {
+    position: relative;
+    flex: 0 0 auto;
+    perspective: 1100px;
+    cursor: pointer;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    opacity: 0.62;
+  }
+  .cover-slot.focused {
+    opacity: 1;
+    z-index: 4;
+    transform: translateY(-7px) scale(1.06);
+  }
+  .cover-slot.blooming {
+    transform: translateY(-10px) scale(1.13);
+    transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .box-3d {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cover-slot.flipped .box-3d {
+    transform: rotateY(180deg);
+  }
+
+  .box-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+
+  .box-front {
+    border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px;
+  }
+  .cover-slot.focused .box-front {
+    border: 2px solid var(--focus);
+    box-shadow:
+      0 18px 38px rgba(0, 0, 0, 0.58),
+      0 0 28px var(--slot-aura, rgba(255,255,255,0.16));
+  }
+
+  /* Specular foil sheen driven by pointer */
+  .foil-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      125deg,
+      transparent 28%,
+      rgba(255, 255, 255, 0.22) 48%,
+      rgba(255, 255, 255, 0.04) 55%,
+      transparent 72%
+    );
+    background-size: 220% 220%;
+    background-position: var(--fx, 50%) var(--fy, 50%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .cover-slot.focused .foil-sheen { opacity: 0.7; }
+
+  /* Subtle extruded spine edge visible during flip */
+  .box-spine {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    right: -6px;
+    width: 12px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.18), rgba(0,0,0,0.65));
+    transform: rotateY(90deg) translateZ(0px);
+    backface-visibility: visible;
+    pointer-events: none;
+  }
+
+  /* Back of Box — Living Memory Cartridge */
+  .box-back {
+    transform: rotateY(180deg);
+    background: var(--slab);
+    border: 2px solid var(--focus);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.56);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--ink);
+  }
+  .back-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+  }
+  .back-frame {
+    width: 100%;
+    height: 44%;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+    background: #08090B;
+    flex-shrink: 0;
+  }
+  .back-frame canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .back-frame-tag {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(0,0,0,0.72);
+    color: #E2E5EB;
+  }
+  .back-note {
+    font-size: 9.5px;
+    line-height: 1.32;
+    color: var(--ink);
+    background: var(--raised);
+    border-left: 2px solid var(--star);
+    border-radius: 3px;
+    padding: 4px 6px;
+    flex: 1;
+    overflow: hidden;
+  }
+  .back-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .back-chip {
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    color: var(--quiet);
+    cursor: pointer;
+    transition: all 100ms ease;
+  }
+  .back-chip:hover { color: var(--ink); border-color: var(--focus); }
+
+  /* Cover art internals (bespoke typographic plates) */
+  .art-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 2;
+  }
+  .art-sys-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.05em;
+    color: rgba(255,255,255,0.92);
+    text-transform: uppercase;
+  }
+  .art-sys-badge svg { width: 11px; height: 11px; fill: currentColor; }
+  .art-year {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: rgba(255,255,255,0.72);
+  }
+  .art-emblem {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .art-bottom {
+    position: relative;
+    z-index: 2;
+    text-align: left;
+  }
+  .art-title {
+    font-size: clamp(11px, 1.5vw, 15px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    color: #FFFFFF;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.65);
+  }
+  .art-dev {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: rgba(255,255,255,0.76);
+    margin-top: 2px;
+  }
+
+  /* Focused Info Footer inside 4:3 screen */
+  .s-meta {
+    position: relative;
+    z-index: 3;
+    padding: 0 5% 2.6%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+  }
+  .s-game-title {
+    font-size: clamp(15px, 2.2vw, 21px);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+  .s-game-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: clamp(10px, 1.25vw, 12px);
+    color: var(--quiet);
+  }
+  .s-ready-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    display: inline-block;
+  }
+  .s-note-line {
+    font-family: var(--font-mono);
+    font-size: clamp(9.5px, 1.15vw, 11px);
+    color: var(--star);
+    margin-top: 4px;
+    max-width: 440px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .s-index {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(10px, 1.2vw, 12px);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  /* Keycap Hint Bar inside 4:3 screen */
+  .s-hints {
+    position: relative;
+    z-index: 3;
+    padding: 2.1% 5% 3.2%;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: clamp(9.5px, 1.15vw, 11.5px);
+    color: var(--quiet);
+  }
+  .hint-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hint-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: none;
+    color: var(--quiet);
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+  .hint-btn:hover { color: var(--ink); }
+  .cap {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--raised);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  /* Inside-Screen Overlays (Command Palette, Roulette, Launch Intent) */
+  .s-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: rgba(5, 6, 8, 0.72);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 6%;
+  }
+  .s-overlay.open { display: flex; animation: fadeIn 150ms ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+  .modal-card {
+    width: min(440px, 100%);
+    background: var(--slab);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+    text-align: left;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .modal-head span { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); font-weight: 400; }
+  .modal-list { padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .cmd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-size: 12.5px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 100ms ease;
+  }
+  .cmd-row:hover, .cmd-row.active { background: var(--raised); }
+  .cmd-row small { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+
+  .roulette-body {
+    padding: 20px 18px;
+    text-align: center;
+  }
+  .roulette-drum {
+    padding: 16px 14px;
+    border-radius: 10px;
+    background: var(--raised);
+    border: 1px solid var(--border-strong);
+    margin: 12px 0 14px;
+  }
+  .roulette-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .roulette-sys {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--quiet);
+    margin-top: 4px;
+  }
+  .launch-body { padding: 16px 18px; }
+  .intent-box {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--ground);
+    border: 1px solid var(--border);
+    color: var(--ok);
+    overflow-x: auto;
+    margin: 10px 0 12px;
+    word-break: break-all;
+  }
+
+  /* ── Controls Bar Below Handheld ─────────────────────────────────────── */
+  .skin-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .skin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--page-border);
+    color: var(--page-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  .skin-pill:hover { border-color: var(--border-strong); color: var(--page-ink); }
+  .skin-pill.active {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.34);
+    color: #FFF;
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.28);
+  }
+  .kbd-strip {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--page-faint);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+  .kbd-strip kbd {
+    color: var(--page-muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--page-border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 10.5px;
+  }
+
+  /* ── Sections ────────────────────────────────────────────────────────── */
+  section {
+    padding: 58px 0;
+    border-top: 1px solid var(--page-border);
+  }
+  .sec-kicker {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--page-faint);
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-size: clamp(24px, 3.2vw, 34px);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+  }
+  .sec-lead {
+    color: var(--page-muted);
+    font-size: 15.5px;
+    line-height: 1.6;
+    max-width: 680px;
+    margin-bottom: 30px;
+  }
+
+  /* Numbers Strip */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .metric {
+    background: var(--page-panel);
+    border: 1px solid var(--page-border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    color: #FFF;
+  }
+  .metric-val.ok { color: var(--ok); }
+  .metric-label {
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 6px;
+    color: var(--page-ink);
+  }
+  .metric-sub {
+    font-size: 12px;
+    color: var(--page-faint);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* Footprint Comparison */
+  .compare-box {
+    margin-top: 26px;
+    background: var(--page-panel);
+    border: 1px solid var(--page-border);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .compare-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .compare-title span { font-family: var(--font-mono); font-size: 11.5px; color: var(--page-faint); font-weight: 400; }
+  .bar-list { display: flex; flex-direction: column; gap: 12px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 90px;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+  }
+  .bar-name { font-weight: 500; color: var(--page-muted); }
+  .bar-row.nova .bar-name { color: #FFF; font-weight: 650; }
+  .bar-track {
+    height: 10px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #3A404B;
+  }
+  .bar-row.nova .bar-fill {
+    background: var(--ok);
+    min-width: 5px;
+    box-shadow: 0 0 14px rgba(107, 203, 139, 0.7);
+  }
+  .bar-num {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    text-align: right;
+    color: var(--page-muted);
+  }
+  .bar-row.nova .bar-num { color: var(--ok); font-weight: 650; }
+
+  /* Feature Grid */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .feat {
+    background: var(--page-panel);
+    border: 1px solid var(--page-border);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .feat-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ok);
+    letter-spacing: 0.03em;
+  }
+  .feat h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  .feat p { font-size: 13.5px; line-height: 1.55; color: var(--page-muted); }
+
+  /* Honesty Ledger */
+  .ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .ledger-card {
+    background: var(--page-panel);
+    border: 1px solid var(--page-border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .ledger-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot-ok, .dot-warn {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot-ok { background: var(--ok); }
+  .dot-warn { background: var(--warn); }
+  .ledger-card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--page-muted);
+  }
+  .ledger-card li strong { color: var(--page-ink); font-weight: 550; }
+
+  /* Install Block */
+  .install-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .code-panel {
+    background: #0B0D10;
+    border: 1px solid var(--page-border);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--page-faint);
+  }
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--page-border);
+    color: var(--page-ink);
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.12); }
+  pre {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #DCE0E8;
+    overflow-x: auto;
+  }
+  pre .c { color: #6E7685; }
+
+  footer {
+    padding: 32px 0 48px;
+    border-top: 1px solid var(--page-border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--page-faint);
+  }
+  footer a:hover { color: var(--page-ink); }
+
+  /* Responsive */
+  @media (max-width: 860px) {
+    .handheld {
+      grid-template-columns: 1fr;
+      padding: 12px;
+      border-radius: 22px;
+    }
+    .flank, .shoulders { display: none; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .feat-grid { grid-template-columns: 1fr; }
+    .ledger, .install-grid { grid-template-columns: 1fr; }
+    .nav-links a:not(.nav-cta) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#">
+      <span class="brand-dot" aria-hidden="true"></span>
+      Nova Shell
+      <span class="brand-tag">129 KB APK</span>
+    </a>
+    <div class="nav-links">
+      <a href="#numbers">Benchmarks</a>
+      <a href="#features">Architecture</a>
+      <a href="#honesty">Verification</a>
+      <a href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-cta" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">Download APK</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow"><b>0 DEPS</b> · Plain Java · Single Canvas · 4:3 Native</div>
+    <h1>A 129 KB handheld launcher built like hardware.</h1>
+    <p class="hero-sub">
+      No Gradle. No Kotlin. No Qt. No third-party libraries. Every screen drawn on one Android Canvas,
+      with procedural 24 kHz console audio, 3D extruded box flips, and 5 live hardware skins.
+      Try it live right here.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
+        Download nova.apk <span style="opacity:.6;font-family:var(--font-mono);font-size:12px;">129 KB</span>
+      </a>
+      <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
+        Read the Java source
+      </a>
+      <button class="btn-secondary" id="audioToggleBtn" type="button">
+        Sound: On
+      </button>
+    </div>
+
+    <!-- Interactive 4:3 Handheld Stage -->
+    <div class="stage-wrap">
+      <div class="shoulders" aria-hidden="true">
+        <div class="shoulder-group">
+          <button class="shoulder-btn" data-act="prev" title="Previous (L1)">L1</button>
+          <button class="shoulder-btn" data-act="flip" title="3D Box Flip (L2)">L2 · Flip</button>
+        </div>
+        <div class="shoulder-group">
+          <button class="shoulder-btn" data-act="palette" title="Command Palette (R2)">R2 · Palette</button>
+          <button class="shoulder-btn" data-act="next" title="Next (R1)">R1</button>
+        </div>
+      </div>
+
+      <div class="handheld" aria-label="Interactive Nova Shell 4:3 handheld demo">
+        <!-- Left Hardware Flank -->
+        <div class="flank">
+          <span class="led" title="Nova active"></span>
+          <div class="dpad" aria-label="D-pad">
+            <button class="u" data-act="skin" title="Cycle skin">▲</button>
+            <button class="l" data-act="prev" title="Left">◀</button>
+            <span class="c"></span>
+            <button class="r" data-act="next" title="Right">▶</button>
+            <button class="d" data-act="flip" title="Flip box">▼</button>
+          </div>
+          <button class="pill-hw" data-act="roulette" title="Mechanical Roulette (Select)">Select</button>
+        </div>
+
+        <!-- 4:3 Nova Canvas Screen -->
+        <div class="screen-bezel">
+          <div class="nova-screen" id="novaScreen" data-skin="obsidian">
+            <div class="ambient-wash" id="ambientWash"></div>
+
+            <div class="s-header">
+              <div class="s-brand">
+                <span class="s-title">Nova</span>
+                <span class="s-sub" id="skinSub">Showcase · Obsidian</span>
+              </div>
+              <button class="s-status" id="statusCluster" type="button" title="Open Command Palette (P / R2)">
+                <span id="clockText">21:42</span>
+                <span class="s-bat">
+                  <span class="s-bat-icon"><span class="s-bat-fill"></span></span>
+                  <span>84%</span>
+                </span>
+              </button>
+            </div>
+
+            <div class="s-shelf-zone" id="shelfZone">
+              <div class="s-track" id="shelfTrack"></div>
+            </div>
+
+            <div class="s-meta">
+              <div style="min-width:0;">
+                <div class="s-game-title" id="metaTitle">Chrono Trigger</div>
+                <div class="s-game-meta" id="metaLine"></div>
+                <div class="s-note-line" id="metaNote"></div>
+              </div>
+              <div class="s-index" id="metaIndex">1 / 8</div>
+            </div>
+
+            <div class="s-hints">
+              <div class="hint-group">
+                <button class="hint-btn" data-act="play" type="button"><span class="cap">A</span> Play</button>
+                <button class="hint-btn" data-act="flip" type="button"><span class="cap">L2</span> Flip box</button>
+                <button class="hint-btn" data-act="roulette" type="button"><span class="cap">SEL</span> Roulette</button>
+                <button class="hint-btn" data-act="palette" type="button"><span class="cap">R2</span> Palette</button>
+              </div>
+              <div class="hint-group">
+                <button class="hint-btn" data-act="skin" type="button"><span class="cap">T</span> Next skin</button>
+              </div>
+            </div>
+
+            <!-- Omarchy Command Palette -->
+            <div class="s-overlay" id="paletteModal" role="dialog" aria-label="Command Palette">
+              <div class="modal-card">
+                <div class="modal-head">
+                  Command Palette
+                  <span>ESC to close</span>
+                </div>
+                <div class="modal-list" id="paletteList"></div>
+              </div>
+            </div>
+
+            <!-- Mechanical Roulette -->
+            <div class="s-overlay" id="rouletteModal" role="dialog" aria-label="Mechanical Roulette">
+              <div class="modal-card">
+                <div class="modal-head">
+                  Mechanical Roulette
+                  <span id="rouletteState">Spinning…</span>
+                </div>
+                <div class="roulette-body">
+                  <div class="roulette-drum">
+                    <div class="roulette-name" id="rouletteName">—</div>
+                    <div class="roulette-sys" id="rouletteSys">—</div>
+                  </div>
+                  <div style="display:flex;gap:8px;justify-content:center;">
+                    <button class="btn-secondary" style="padding:7px 14px;font-size:12px;" data-act="rouletteSpin" type="button">Spin again</button>
+                    <button class="btn-primary" style="padding:7px 14px;font-size:12px;" data-act="rouletteGo" type="button">Focus winner</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Launch Intent Preview -->
+            <div class="s-overlay" id="launchModal" role="dialog" aria-label="Launch Intent">
+              <div class="modal-card">
+                <div class="modal-head">
+                  Cartridge Seated
+                  <span id="launchEmu">RetroArch</span>
+                </div>
+                <div class="launch-body">
+                  <div style="font-size:13px;color:var(--quiet);line-height:1.45;">
+                    On Android hardware, Nova verifies the ROM file and emulator resolve, fires the two-stage haptic thump, and hands off via this exact intent:
+                  </div>
+                  <div class="intent-box" id="launchIntent"></div>
+                  <div style="display:flex;justify-content:flex-end;">
+                    <button class="btn-primary" style="padding:7px 14px;font-size:12px;" data-act="closeModals" type="button">Return to shelf</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right Hardware Flank -->
+        <div class="flank">
+          <span style="font-family:var(--font-mono);font-size:9px;color:#5D636E;letter-spacing:0.12em;">NOVA</span>
+          <div class="face-pad" aria-label="Face buttons">
+            <button class="face-btn x" data-act="flip" title="Flip (X / L2)">X</button>
+            <button class="face-btn y" data-act="skin" title="Skin (Y / T)">Y</button>
+            <button class="face-btn a" data-act="play" title="Play (A / Enter)">A</button>
+            <button class="face-btn b" data-act="closeModals" title="Back (B / Esc)">B</button>
+          </div>
+          <button class="pill-hw" data-act="palette" title="Command Palette (Start / R2)">Start</button>
+        </div>
+      </div>
+
+      <!-- Live Skin Switcher -->
+      <div class="skin-bar" id="skinBar" role="tablist" aria-label="Hardware skins"></div>
+      <div class="kbd-strip">
+        <span><kbd>←</kbd> <kbd>→</kbd> Browse</span>
+        <span><kbd>L</kbd> 3D Box Flip</span>
+        <span><kbd>R</kbd> Roulette</span>
+        <span><kbd>P</kbd> Command Palette</span>
+        <span><kbd>T</kbd> Morph Skin</span>
+        <span><kbd>Enter</kbd> Cartridge Launch</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Benchmarks & Size -->
+  <section id="numbers">
+    <div class="sec-kicker">Measured, Not Claimed</div>
+    <h2>Smaller than a single box-art PNG.</h2>
+    <p class="sec-lead">
+      Nova Shell compiles directly with <code>javac</code>, <code>d8</code>, <code>aapt2</code>, and <code>apksigner</code>.
+      No game engine, no Compose runtime, no Qt shared libraries, no bundled fonts, and zero audio files.
+    </p>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-val ok">129 KB</div>
+        <div class="metric-label">Signed release APK</div>
+        <div class="metric-sub">131,628 bytes total — includes 22 vector console marks, PCM synth, 5 themes & AutoScan.</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">110 ms</div>
+        <div class="metric-label">Cold return after kill</div>
+        <div class="metric-sub">Measured on physical Retroid Nova after <code>am kill</code> while PS2 ran in NetherSX2.</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val ok">0.00%</div>
+        <div class="metric-label">Janky frames (p99 9 ms)</div>
+        <div class="metric-sub">462 consecutive fast D-pad navigation frames measured via <code>dumpsys gfxinfo</code>.</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">147</div>
+        <div class="metric-label">Host logic & WCAG checks</div>
+        <div class="metric-sub">Pure-Java engine tested on every build under <code>-Xlint:all -Werror</code>.</div>
+      </div>
+    </div>
+
+    <div class="compare-box">
+      <div class="compare-title">
+        APK Footprint vs Popular Android Handheld Frontends
+        <span>approximate installed APK size</span>
+      </div>
+      <div class="bar-list">
+        <div class="bar-row nova">
+          <div class="bar-name">Nova Shell</div>
+          <div class="bar-track"><div class="bar-fill" style="width: 0.4%;"></div></div>
+          <div class="bar-num">0.13 MB</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-name">Pegasus Frontend</div>
+          <div class="bar-track"><div class="bar-fill" style="width: 44%;"></div></div>
+          <div class="bar-num">~40 MB</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-name">Daijisho</div>
+          <div class="bar-track"><div class="bar-fill" style="width: 50%;"></div></div>
+          <div class="bar-num">~45 MB</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-name">ES-DE (Android)</div>
+          <div class="bar-track"><div class="bar-fill" style="width: 100%;"></div></div>
+          <div class="bar-num">~90 MB</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture & 100x Features -->
+  <section id="features">
+    <div class="sec-kicker">Architecture</div>
+    <h2>Built like a dedicated console OS.</h2>
+    <p class="sec-lead">
+      Every interaction is designed around physical thumbs, honest state, and sub-frame responsiveness on 4:3 screens.
+    </p>
+
+    <div class="feat-grid">
+      <div class="feat">
+        <span class="feat-tag">AutoScan.java</span>
+        <h3>Zero-Config Drop-In Discovery</h3>
+        <p>Works out of the box on Retroid, Odin, and Anbernic handhelds. Scans <code>/sdcard/ROMs</code> across 14 consoles, links existing ES-DE box art, wires installed emulators automatically, or opens an 8-game Showcase Mode if empty.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-tag">Synth.java</span>
+        <h3>Procedural 24 kHz Console Acoustics</h3>
+        <p>Zero MP3 or OGG files. Synthesises tiny PCM buffers at boot tuned per platform (SNES wood pluck, PSX crystal chime, GBC 2-bit square blip, Dreamcast VMU chirp), plus a two-stage mechanical cartridge-seat thump and automatic 22:00–06:00 late-night softening.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-tag">LastFrame.java · L2</span>
+        <h3>3D Living Memory Cartridge</h3>
+        <p>Press <code>L2</code> to rotate the focused cover 180° in 3D perspective with case spine depth. Reads real RetroArch save-state thumbnails off the UI thread, shows your stopping note slip, and displays local plain-text field manuals.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-tag">Themes.java</span>
+        <h3>5 WCAG-Checked Live Hardware Skins</h3>
+        <p>Instant 180 ms ARGB morph across Obsidian, Analogue Paper, DMG Olive (with procedural 4×4 LCD dot-matrix grid), Famicom Cream (archival paper grain), and OLED Stealth — every contrast pair verified at build time.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-tag">NovaView.java</span>
+        <h3>Omarchy Palette & Mechanical Roulette</h3>
+        <p>Press <code>L1+R1</code> or <code>R2</code> from anywhere to morph skins, mute acoustics, or jump straight to a console. Press <code>Select</code> on Home (or shake the handheld) to spin a weighted Mechanical Roulette wheel over ready games.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-tag">Shelves.java · Notebook.java</span>
+        <h3>Crash-Safe Storage & Honesty Rules</h3>
+        <p>Every save writes to a temp file, calls <code>fsync()</code>, renames atomically, and rolls back in-memory state on I/O failure. Play is offered only when the ROM exists and the target emulator actually resolves. Unknown stays unknown.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Honesty & Verification -->
+  <section id="honesty">
+    <div class="sec-kicker">Radical Honesty</div>
+    <h2>What’s verified on hardware vs host-tested.</h2>
+    <p class="sec-lead">
+      No fabricated benchmarks, no hidden caveats. Here is the exact verification boundary of the current release.
+    </p>
+
+    <div class="ledger">
+      <div class="ledger-card">
+        <h3><span class="dot-ok"></span> Verified on Physical Retroid Nova (Round 5)</h3>
+        <ul>
+          <li><strong>Cold boot & return:</strong> 112 ms fresh start; 110 ms cold return after <code>am kill</code> while PS2 <em>SSX 3</em> ran via NetherSX2 <code>{file.uri}</code> (0 crashes).</li>
+          <li><strong>Frame pacing:</strong> 0 janky frames across 462 fast D-pad frames (<code>p99 = 9 ms</code> via <code>dumpsys gfxinfo</code>).</li>
+          <li><strong>Real launches & receipts:</strong> RetroArch SNES (62.8 fps) and NetherSX2 PS2 verified with honest <code>nova-launch</code> / <code>nova-away</code> logs.</li>
+          <li><strong>Core workflows:</strong> Home touch swipe, D-pad/stick browsing, Search, Collections, Stopping Notes, and default Home activity verified via ADB.</li>
+        </ul>
+      </div>
+      <div class="ledger-card">
+        <h3><span class="dot-warn"></span> Built & Unit-Tested (Awaiting Next Physical Flash)</h3>
+        <ul>
+          <li><strong>100x Hardware OS layer:</strong> <code>Synth.java</code>, <code>Themes.java</code>, <code>LastFrame.java</code>, <code>AutoScan.java</code>, 3D box flip, gyro foil sheen, Roulette, and Command Palette all compile cleanly under <code>-Xlint:all -Werror</code> with 147 logic & WCAG tests passing.</li>
+          <li><strong>Hands-on physical gate:</strong> Real-thumb button/stick feel, physical A/B ergonomics, haptic motor strength on Retroid hardware, and pocket sleep/wake remain open until the next on-device session.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install & Build -->
+  <section id="install">
+    <div class="sec-kicker">Get Started</div>
+    <h2>Install in 10 seconds or build from source.</h2>
+    <p class="sec-lead">
+      Drop the 129 KB APK onto any Android handheld. If you already have ROMs in <code>/sdcard/ROMs</code> or ES-DE covers, Nova picks them up automatically — otherwise it launches straight into Showcase Mode.
+    </p>
+
+    <div class="install-grid">
+      <div class="code-panel">
+        <div>
+          <div class="code-head">
+            <span>ADB Install (Any Android Handheld)</span>
+            <button class="copy-btn" data-copy="installCmd" type="button">Copy</button>
+          </div>
+          <pre id="installCmd"><span class="c"># 1. Download the 129 KB signed APK from GitHub Releases</span>
+adb install -r nova.apk
+
+<span class="c"># 2. Grant read-only ROM / cover access</span>
+adb shell appops set info.maxwellyoung.nova MANAGE_EXTERNAL_STORAGE allow
+
+<span class="c"># 3. Optional: build from scratch with zero Gradle (JDK + Android SDK)</span>
+git clone -b native-shell https://github.com/maxwellyoung/nova-library.git
+cd nova-library/shell &amp;&amp; bash build.sh</pre>
+        </div>
+      </div>
+
+      <div class="code-panel" style="background: var(--page-panel);">
+        <div>
+          <div class="code-head">
+            <span>Release Artifact</span>
+            <span>v0.1.0-nova-shell</span>
+          </div>
+          <p style="font-size:13.5px;color:var(--page-muted);line-height:1.6;margin-bottom:18px;">
+            Zero network permissions, zero telemetry, zero ads. Installs alongside Pegasus, ES-DE, or Daijisho without touching your existing setup.
+          </p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <a class="btn-primary" style="justify-content:center;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
+            Download nova.apk (129 KB)
+          </a>
+          <a class="btn-secondary" style="justify-content:center;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
+            Browse shell/ on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Nova Shell · Plain Java on Android Canvas · Open Source</span>
+    <span>
+      <a href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">Repository</a> ·
+      <a href="https://github.com/maxwellyoung/nova-library/releases" target="_blank" rel="noopener">Releases</a> ·
+      <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">shell/README.md</a>
+    </span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // ── Exact 5 Palettes ported 1:1 from shell/src/info/maxwellyoung/nova/Themes.java ──
+  const THEMES = [
+    {
+      id: "obsidian", name: "Obsidian", tagline: "Dark gallery glass", light: false, swatch: "#17191C",
+      ground: "#0A0B0D", ink: "#F0F1F2", quiet: "#A8ACB2", faint: "#82878F",
+      slab: "#17191C", raised: "#23262B", border: "rgba(255,255,255,0.12)", borderStrong: "rgba(255,255,255,0.22)",
+      focus: "#F4F5F6", ok: "#6BCB8B", warn: "#E5AC5D", star: "#F0C66B"
+    },
+    {
+      id: "paper", name: "Analogue Paper", tagline: "Warm archival daylight", light: true, swatch: "#F2EFE9",
+      ground: "#F2EFE9", ink: "#161719", quiet: "#53565C", faint: "#64686F",
+      slab: "#E6E2D9", raised: "#DAD5CA", border: "rgba(0,0,0,0.13)", borderStrong: "rgba(0,0,0,0.27)",
+      focus: "#161719", ok: "#1E7E46", warn: "#B06312", star: "#B87B14"
+    },
+    {
+      id: "dmg", name: "DMG Olive", tagline: "Dot-matrix phosphor night", light: false, swatch: "#2A3626",
+      ground: "#141A12", ink: "#D9E3BE", quiet: "#9EB084", faint: "#809268",
+      slab: "#1E271B", raised: "#2A3626", border: "rgba(217,227,190,0.15)", borderStrong: "rgba(217,227,190,0.29)",
+      focus: "#E3EDC8", ok: "#8CD47E", warn: "#D9B266", star: "#E6CA6E"
+    },
+    {
+      id: "famicom", name: "Famicom Cream", tagline: "Warm ivory & burgundy", light: true, swatch: "#7D1E2E",
+      ground: "#F4EDE0", ink: "#23191B", quiet: "#614C50", faint: "#6E595D",
+      slab: "#E8DEC9", raised: "#DCD0B8", border: "rgba(35,25,27,0.15)", borderStrong: "rgba(125,30,46,0.32)",
+      focus: "#7D1E2E", ok: "#227644", warn: "#9E5116", star: "#A6741A"
+    },
+    {
+      id: "stealth", name: "OLED Stealth", tagline: "True pitch black", light: false, swatch: "#000000",
+      ground: "#000000", ink: "#EAECEF", quiet: "#9DA2AA", faint: "#7D828A",
+      slab: "#0E1012", raised: "#1A1D21", border: "rgba(255,255,255,0.10)", borderStrong: "rgba(255,255,255,0.20)",
+      focus: "#FFFFFF", ok: "#5EC281", warn: "#E0A454", star: "#EAC066"
+    }
+  ];
+
+  // ── Monochrome Console SVG Marks (minimal iconic paths) ──
+  const MARKS = {
+    snes: '<svg viewBox="0 0 24 24"><path d="M5.6 6.4h12.8c2.9 0 5.2 2.4 5.2 5.9 0 2.9-2.3 5.3-5.2 5.3-1.2 0-2.4-.4-3.3-1.1H8.9c-.9.7-2 1.1-3.3 1.1C2.7 17.6.4 15.3.4 12.4.4 8.8 2.7 6.4 5.6 6.4zm-.4 4.1v1.1H4.1v1.2h1.1v1.1h1.2v-1.1h1.1v-1.2H6.4v-1.1H5.2zm13.4-.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.3 1.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.5 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.2 1.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>',
+    psx: '<svg viewBox="0 0 24 24"><path d="M9 2.6v17.5l3.9 1.3V6.7c0-.7.3-1.2.8-1 .6.2.8.8.8 1.5v5.9c2.4 1.2 4.3 0 4.3-3.2 0-3.2-1.1-4.7-4.4-5.8C13.1 3.7 10.6 2.9 9 2.6zm4.6 16.2l6.3-2.3c.7-.2.8-.6.2-.8-.6-.2-1.6-.1-2.3.1l-4.2 1.5V15c1-.4 2.1-.6 3.2-.7 1.7-.2 3.8 0 5.4.6 1.8.6 2 1.5 1.6 2.1-.5.6-1.6 1-1.6 1l-8.6 3.1v-2.3zM1.8 18.6C-.1 18-.4 16.9.5 16.3c.8-.6 2.1-1.1 2.1-1.1l5.6-2v2.3l-4 1.5c-.7.3-.8.6-.2.8.6.2 1.6.2 2.3-.1l1.9-.7v2.1c-2 .4-4.2.3-6.4-.5z"/></svg>',
+    ps2: '<svg viewBox="0 0 24 24"><path d="M0 9.9h7.5v2.2H.3v1.9H0v-2.2h7.2v-1.6H0v-.3zm7.5 3.9h3.8V9.9h4.1v.3h-3.8v3.9H7.5v-.3zm9-3.9H24v2.2h-7.2v1.6H24v.3h-7.5v-2.2h7.2v-1.6h-7.2v-.3z"/></svg>',
+    gc: '<svg viewBox="0 0 24 24"><path d="M12 0L2 5.8l3.3 1.9L12 3.8l5.7 3.3L21 5.2 12 0zm0 6.1L7.3 8.9 12 11.6l4.7-2.7L12 6.1zM1.5 6.6v11.6L11.5 24v-3.8l-6.7-3.9V8.5L1.5 6.6zm5.3 3.1v5.4l4.7 2.7v-5.4L6.8 9.7zm15.7-3.1l-10 5.8v5.4l4.7-2.7v-1.6l2-1.2v3.9l-6.7 3.9V24l10-5.8V6.6z"/></svg>',
+    gbc: '<svg viewBox="0 0 24 24"><path d="M6.8 1.9h10.5c.4 0 .7.3.7.7V21c0 1.1-4.5 1.5-6 1.5s-6-.4-6-1.5V2.6c0-.4.4-.7.8-.7zm.3 1.5v7.5c0 1.1 3.8 1.1 4.9 1.1s4.9 0 4.9-1.1V3.4c0-.2-.2-.4-.4-.4H7.5c-.2 0-.4.2-.4.4zm1.2 10.9v.7h-.8v1.1h.8v.8h1.1v-.8h.8V15h-.8v-.7H8.3zm6 .7a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6zm2.2-1.1a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z"/></svg>',
+    dreamcast: '<svg viewBox="0 0 24 24"><path d="M12 2.2C6.8 2.2 3 6.2 3 11.4c0 5.5 4.4 10.4 9.7 10.4 4.4 0 7.8-3.3 7.8-7.4 0-3.3-2.6-5.9-5.9-5.9-2.5 0-4.5 1.8-4.5 4.2 0 1.8 1.4 3.2 3.2 3.2 1.4 0 2.4-1 2.4-2.2 0-.9-.7-1.6-1.6-1.6-.6 0-1.1.4-1.2 1 .5-.2 1 .2 1 .8 0 .7-.6 1.2-1.3 1.2-1.2 0-2-.9-2-2.1 0-1.7 1.4-3 3.1-3 2.5 0 4.5 2 4.5 4.6 0 3.4-2.8 6-6.2 6-4.4 0-7.9-4.1-7.9-8.8 0-4.2 3-7.5 7.4-7.5 2.5 0 4.8.9 6.5 2.4C17.2 3.9 14.8 2.2 12 2.2z"/></svg>',
+    n64: '<svg viewBox="0 0 24 24"><path d="M12 1.5c-2.5 0-4.6.4-6.2 1.4-2 .9-3.9 2.3-4.3 4.5-.5 2.4-.5 5.4.1 7.6.6 2 1.5 2.6 2.1 2.6 1.1 0 2-3.4 2.4-5.2l1.6.4c1.9.5 1.5 9.7 4.3 9.7s2.4-9.2 4.3-9.7l1.6-.4c.4 1.8 1.3 5.2 2.4 5.2.6 0 1.5-.6 2.1-2.6.6-2.2.6-5.2.1-7.6-.4-2.2-2.3-3.6-4.3-4.5-1.6-1-3.7-1.4-6.2-1.4z"/></svg>'
+  };
+
+  // ── 8 Curated Showcase Games (mirroring AutoScan.java showcase()) ──
+  const GAMES = [
+    {
+      id: "chrono", title: "Chrono Trigger", sys: "snes", sysName: "Super Nintendo", year: "1995",
+      dev: "Squaresoft", genre: "Role Playing Game", ratio: 1.38,
+      aura: "rgba(84, 152, 232, 0.34)",
+      bg: "linear-gradient(145deg, #163058 0%, #245B96 46%, #B85A2A 100%)",
+      emblem: "chrono",
+      emu: "RetroArch (Snes9x)",
+      note: "Left off at 12,000 BC Zeal Palace — before Queen boss",
+      intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/snes/Chrono Trigger.sfc" -e LIBRETRO ".../snes9x_libretro_android.so"',
+      scene: ["#122645", "#295C96", "#F2A649", "#FFE599"]
+    },
+    {
+      id: "metroid", title: "Super Metroid", sys: "snes", sysName: "Super Nintendo", year: "1994",
+      dev: "Nintendo R&D1", genre: "Action / Exploration", ratio: 1.38,
+      aura: "rgba(214, 78, 66, 0.34)",
+      bg: "linear-gradient(145deg, #161826 0%, #4A1C2A 52%, #B53E2D 100%)",
+      emblem: "metroid",
+      emu: "RetroArch (Snes9x)",
+      note: "Entered Maridia glass tube — grab Gravity Suit next",
+      intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/snes/Super Metroid.sfc" -e LIBRETRO ".../snes9x_libretro_android.so"',
+      scene: ["#111524", "#283D5A", "#D95641", "#7BE0A2"]
+    },
+    {
+      id: "mgs", title: "Metal Gear Solid", sys: "psx", sysName: "PlayStation · 2 discs", year: "1998",
+      dev: "Konami", genre: "Tactical Espionage", ratio: 1.00,
+      aura: "rgba(130, 158, 178, 0.30)",
+      bg: "linear-gradient(155deg, #1A2229 0%, #2F3F4B 55%, #0F1419 100%)",
+      emblem: "mgs",
+      emu: "RetroArch (SwanStation)",
+      note: "Disc 1 · Comm Tower B stairs, equip Stinger",
+      intent: 'am start -n com.github.stenzek.duckstation/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/psx/MGS_Disc1.chd" --grant-read-uri-permission',
+      scene: ["#0E151B", "#263845", "#6EA3B8", "#D9E8EE"]
+    },
+    {
+      id: "ssx3", title: "SSX 3", sys: "ps2", sysName: "PlayStation 2", year: "2003",
+      dev: "EA Sports BIG", genre: "Snowboarding", ratio: 0.71,
+      aura: "rgba(92, 184, 240, 0.34)",
+      bg: "linear-gradient(160deg, #132A46 0%, #226699 54%, #E86A33 100%)",
+      emblem: "ssx3",
+      emu: "NetherSX2 (Standalone)",
+      note: "Peak 3 All-Mountain run unlocked — 28 min freeride",
+      intent: 'am start -n xyz.aethersx2.android/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/ps2/SSX3.chd" --grant-read-uri-permission',
+      scene: ["#1B3552", "#4E92C4", "#F2F6FA", "#F27935"]
+    },
+    {
+      id: "fzero", title: "F-Zero GX", sys: "gc", sysName: "GameCube", year: "2003",
+      dev: "Amusement Vision", genre: "Futuristic Racing", ratio: 0.71,
+      aura: "rgba(146, 108, 238, 0.34)",
+      bg: "linear-gradient(160deg, #1B1538 0%, #442A88 55%, #16A4C6 100%)",
+      emblem: "fzero",
+      emu: "Dolphin (Standalone)",
+      note: "Ruby Cup Master — Big Blue boost timing",
+      intent: 'am start -n org.dolphinemu.dolphinemu/.ui.main.MainActivity -a android.intent.action.VIEW -d "content://info.maxwellyoung.nova.files/gc/FZeroGX.rvz" --ez AutoStart true',
+      scene: ["#140F2B", "#3A287A", "#23C9E6", "#F7D358"]
+    },
+    {
+      id: "tetris", title: "Tetris DX", sys: "gbc", sysName: "Game Boy Color", year: "1998",
+      dev: "Nintendo", genre: "Puzzle", ratio: 1.00,
+      aura: "rgba(138, 188, 108, 0.30)",
+      bg: "linear-gradient(150deg, #21301D 0%, #3E5933 52%, #8EA86A 100%)",
+      emblem: "tetris",
+      emu: "RetroArch (Gambatte)",
+      note: "Marathon PB 248,400 · try DMG Olive skin (T)",
+      intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/gbc/Tetris DX.gbc" -e LIBRETRO ".../gambatte_libretro_android.so"',
+      scene: ["#192216", "#3E5233", "#8BA86E", "#D9E8BD"]
+    },
+    {
+      id: "taxi", title: "Crazy Taxi", sys: "dreamcast", sysName: "Dreamcast", year: "2000",
+      dev: "Hitmaker", genre: "Arcade Driving", ratio: 1.00,
+      aura: "rgba(236, 182, 54, 0.34)",
+      bg: "linear-gradient(150deg, #3D220A 0%, #B86D14 50%, #F2BE2C 100%)",
+      emblem: "taxi",
+      emu: "RetroArch (Flycast)",
+      note: "Arcade Rules · Class A license run",
+      intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/dreamcast/Crazy Taxi.chd" -e LIBRETRO ".../flycast_libretro_android.so"',
+      scene: ["#2A4F7A", "#6EA8D9", "#F2BE2C", "#D94E2A"]
+    },
+    {
+      id: "oot", title: "Ocarina of Time", sys: "n64", sysName: "Nintendo 64", year: "1998",
+      dev: "Nintendo EAD", genre: "Action Adventure", ratio: 1.40,
+      aura: "rgba(218, 174, 72, 0.32)",
+      bg: "linear-gradient(145deg, #142B22 0%, #24543F 50%, #B38A2E 100%)",
+      emblem: "oot",
+      emu: "RetroArch (Mupen64Plus)",
+      note: "Forest Temple — need 1 more small key before Phantom Ganon",
+      intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/n64/Ocarina of Time.z64" -e LIBRETRO ".../mupen64plus_next_gles3_libretro_android.so"',
+      scene: ["#10241D", "#255742", "#65A86E", "#F2CF66"]
+    }
+  ];
+
+  // ── WebAudio API Port of shell/src/info/maxwellyoung/nova/Synth.java ──
+  const Synth = (() => {
+    let ctx = null;
+    let enabled = true;
+
+    function ensure() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function tone(f0, f1, ms, gain, type = "sine", delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime + delay;
+      const dur = ms / 1000;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, now);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g).connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    }
+
+    function tick(sys) {
+      switch (sys) {
+        case "snes":
+          tone(480, 440, 38, 0.12, "triangle");
+          tone(1440, 1280, 18, 0.035, "sine");
+          break;
+        case "psx": case "ps2":
+          tone(1240, 1860, 42, 0.07, "sine");
+          tone(2480, 2790, 26, 0.03, "sine");
+          break;
+        case "gbc":
+          tone(880, 1180, 24, 0.055, "square");
+          break;
+        case "gc": case "n64":
+          tone(660, 420, 28, 0.11, "sine");
+          break;
+        case "dreamcast":
+          tone(1046, 1568, 34, 0.075, "sine");
+          break;
+        default:
+          tone(580, 440, 26, 0.1, "sine");
+      }
+    }
+
+    function flip() {
+      const c = ensure();
+      if (!c) return;
+      // Filtered noise whoosh matching Synth.whoosh(78)
+      const dur = 0.085;
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const env = Math.sin((i / data.length) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.16;
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const filter = c.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(900, c.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(2100, c.currentTime + dur);
+      src.connect(filter).connect(c.destination);
+      src.start();
+    }
+
+    function cartridgeSeat() {
+      // Two-stage mechanical cartridge seat: sharp latch click + deep sub-thud
+      tone(1500, 620, 18, 0.12, "triangle", 0);
+      tone(125, 48, 125, 0.22, "sine", 0.022);
+      tone(520, 780, 90, 0.06, "sine", 0.04);
+    }
+
+    function confirm() { tone(680, 1020, 46, 0.09, "sine"); }
+    function back() { tone(460, 310, 34, 0.09, "sine"); }
+    function rouletteTick() { tone(920, 520, 20, 0.1, "triangle"); }
+    function rouletteWin() {
+      tone(523.25, 523.25, 160, 0.09, "sine", 0);
+      tone(659.25, 659.25, 180, 0.08, "sine", 0.05);
+      tone(783.99, 783.99, 220, 0.08, "sine", 0.10);
+    }
+
+    return {
+      tick, flip, cartridgeSeat, confirm, back, rouletteTick, rouletteWin,
+      toggle() { enabled = !enabled; return enabled; },
+      isEnabled() { return enabled; }
+    };
+  })();
+
+  // ── Bespoke Vector Cover Emblems (zero external assets) ──
+  function emblemSvg(kind) {
+    switch (kind) {
+      case "chrono":
+        return '<svg class="art-emblem" viewBox="0 0 200 145" preserveAspectRatio="xMidYMid slice"><circle cx="136" cy="58" r="46" fill="none" stroke="rgba(255,228,158,0.28)" stroke-width="2"/><circle cx="136" cy="58" r="32" fill="none" stroke="rgba(255,228,158,0.2)" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M136 22v36l24 14" fill="none" stroke="rgba(255,228,158,0.45)" stroke-width="2.5" stroke-linecap="round"/><path d="M0 112 L90 76 L200 120 L200 145 L0 145Z" fill="rgba(7,12,24,0.34)"/></svg>';
+      case "metroid":
+        return '<svg class="art-emblem" viewBox="0 0 200 145" preserveAspectRatio="xMidYMid slice"><circle cx="130" cy="60" r="36" fill="rgba(120,230,170,0.14)" stroke="rgba(255,120,96,0.35)" stroke-width="2"/><circle cx="122" cy="56" r="8" fill="rgba(255,90,72,0.45)"/><circle cx="140" cy="56" r="7" fill="rgba(255,90,72,0.4)"/><circle cx="131" cy="70" r="6" fill="rgba(255,90,72,0.35)"/><path d="M0 105 Q100 72 200 115 L200 145 L0 145Z" fill="rgba(0,0,0,0.35)"/></svg>';
+      case "mgs":
+        return '<svg class="art-emblem" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice"><g stroke="rgba(255,255,255,0.14)" fill="none"><rect x="14" y="34" width="132" height="72" stroke-width="1"/><line x1="14" y1="70" x2="146" y2="70"/><line x1="80" y1="34" x2="80" y2="106"/><circle cx="80" cy="70" r="22" stroke-dasharray="3 3"/></g><text x="122" y="54" fill="rgba(240,198,107,0.55)" font-family="monospace" font-size="22" font-weight="700">!</text></svg>';
+      case "ssx3":
+        return '<svg class="art-emblem" viewBox="0 0 130 184" preserveAspectRatio="xMidYMid slice"><polygon points="0,140 52,58 96,118 130,82 130,184 0,184" fill="rgba(255,255,255,0.14)"/><polygon points="52,58 72,90 42,96" fill="rgba(255,255,255,0.35)"/><line x1="14" y1="150" x2="118" y2="42" stroke="rgba(255,140,66,0.5)" stroke-width="3"/></svg>';
+      case "fzero":
+        return '<svg class="art-emblem" viewBox="0 0 130 184" preserveAspectRatio="xMidYMid slice"><path d="M18 175 L64 42 L112 175" fill="none" stroke="rgba(35,201,230,0.45)" stroke-width="3"/><path d="M40 175 L64 76 L88 175" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/><polygon points="64,62 76,106 64,98 52,106" fill="rgba(247,211,88,0.65)"/></svg>';
+      case "tetris":
+        return '<svg class="art-emblem" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice"><g fill="rgba(217,232,189,0.24)" stroke="rgba(217,232,189,0.45)" stroke-width="1.5"><rect x="78" y="42" width="20" height="20" rx="2"/><rect x="98" y="42" width="20" height="20" rx="2"/><rect x="98" y="62" width="20" height="20" rx="2"/><rect x="118" y="62" width="20" height="20" rx="2"/><rect x="38" y="82" width="20" height="20" rx="2"/><rect x="58" y="82" width="20" height="20" rx="2"/><rect x="78" y="82" width="20" height="20" rx="2"/></g></svg>';
+      case "taxi":
+        return '<svg class="art-emblem" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice"><g fill="rgba(0,0,0,0.28)"><rect x="0" y="62" width="16" height="16"/><rect x="32" y="62" width="16" height="16"/><rect x="64" y="62" width="16" height="16"/><rect x="96" y="62" width="16" height="16"/><rect x="128" y="62" width="16" height="16"/><rect x="16" y="78" width="16" height="16"/><rect x="48" y="78" width="16" height="16"/><rect x="80" y="78" width="16" height="16"/><rect x="112" y="78" width="16" height="16"/><rect x="144" y="78" width="16" height="16"/></g></svg>';
+      default:
+        return '<svg class="art-emblem" viewBox="0 0 200 145" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="rgba(242,207,102,0.45)" stroke-width="2"><polygon points="130,30 146,58 114,58"/><polygon points="114,58 130,86 98,86"/><polygon points="146,58 162,86 130,86"/></g></svg>';
+    }
+  }
+
+  // Draw crisp procedural pixel-art "Last Frame" save-state thumbnail on each back-of-box canvas
+  function drawLastFrame(canvas, palette) {
+    const w = 64, h = 44;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const [c0, c1, c2, c3] = palette;
+    // Sky / backdrop bands
+    ctx.fillStyle = c0; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = c1; ctx.fillRect(0, 14, w, 16);
+    // Horizon / platform silhouette
+    ctx.fillStyle = c2;
+    for (let x = 0; x < w; x += 4) {
+      const hill = Math.floor(Math.sin(x * 0.22) * 5 + 26);
+      ctx.fillRect(x, hill, 4, h - hill);
+    }
+    // Focal sprite / beacon
+    ctx.fillStyle = c3;
+    ctx.fillRect(28, 17, 6, 8);
+    ctx.fillRect(26, 20, 10, 3);
+    // Subtle CRT scanlines
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    for (let y = 0; y < h; y += 2) ctx.fillRect(0, y, w, 1);
+  }
+
+  // ── State ──
+  let index = 0;
+  let skinIdx = 0;
+  let flipped = false;
+  let paletteOpen = false;
+  let rouletteOpen = false;
+  let launchOpen = false;
+  let rouletteTimer = null;
+  let rouletteTarget = 0;
+
+  const screenEl = document.getElementById("novaScreen");
+  const washEl = document.getElementById("ambientWash");
+  const trackEl = document.getElementById("shelfTrack");
+  const zoneEl = document.getElementById("shelfZone");
+  const skinSubEl = document.getElementById("skinSub");
+  const metaTitleEl = document.getElementById("metaTitle");
+  const metaLineEl = document.getElementById("metaLine");
+  const metaNoteEl = document.getElementById("metaNote");
+  const metaIndexEl = document.getElementById("metaIndex");
+  const skinBarEl = document.getElementById("skinBar");
+  const paletteModal = document.getElementById("paletteModal");
+  const paletteList = document.getElementById("paletteList");
+  const rouletteModal = document.getElementById("rouletteModal");
+  const rouletteName = document.getElementById("rouletteName");
+  const rouletteSys = document.getElementById("rouletteSys");
+  const rouletteState = document.getElementById("rouletteState");
+  const launchModal = document.getElementById("launchModal");
+  const launchEmu = document.getElementById("launchEmu");
+  const launchIntent = document.getElementById("launchIntent");
+  const audioToggleBtn = document.getElementById("audioToggleBtn");
+
+  // Live clock matching Nova top-right tabular cluster
+  function updateClock() {
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("clockText").textContent = `${hh}:${mm}`;
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  // Build cover DOM slots with area-balanced physical aspect ratios (matching NovaView.java)
+  const slots = [];
+  function buildShelf() {
+    trackEl.innerHTML = "";
+    slots.length = 0;
+    const baseArea = 21500; // area-balanced visual weight across wide SNES & tall PS2 covers
+    const chips = ["Before boss", "New area", "Need to grind", "Mid-stage"];
+
+    GAMES.forEach((g, i) => {
+      const h = Math.round(Math.sqrt(baseArea / g.ratio));
+      const w = Math.round(h * g.ratio);
+
+      const slot = document.createElement("div");
+      slot.className = "cover-slot";
+      slot.style.width = `${w}px`;
+      slot.style.height = `${h}px`;
+      slot.style.setProperty("--slot-aura", g.aura);
+
+      const box = document.createElement("div");
+      box.className = "box-3d";
+
+      const front = document.createElement("div");
+      front.className = "box-face box-front";
+      front.style.background = g.bg;
+      front.innerHTML = `
+        ${emblemSvg(g.emblem)}
+        <div class="foil-sheen"></div>
+        <div class="art-top">
+          <span class="art-sys-badge">${MARKS[g.sys] || ""}${g.sys.toUpperCase()}</span>
+          <span class="art-year">${g.year}</span>
+        </div>
+        <div class="art-bottom">
+          <div class="art-title">${g.title}</div>
+          <div class="art-dev">${g.dev}</div>
+        </div>
+      `;
+
+      const spine = document.createElement("div");
+      spine.className = "box-spine";
+
+      const back = document.createElement("div");
+      back.className = "box-face box-back";
+      back.innerHTML = `
+        <div class="back-head"><span>Memory Cartridge</span><span>${g.sys.toUpperCase()}</span></div>
+        <div class="back-frame"><canvas></canvas><span class="back-frame-tag">STATE · 00</span></div>
+        <div class="back-note" data-note-idx="${i}">${g.note}</div>
+        <div class="back-chips">
+          ${chips.map(c => `<button type="button" class="back-chip" data-chip="${c}">${c}</button>`).join("")}
+        </div>
+      `;
+      drawLastFrame(back.querySelector("canvas"), g.scene);
+
+      back.querySelectorAll(".back-chip").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          GAMES[i].note = `${btn.dataset.chip} · ${g.sysName}`;
+          back.querySelector("[data-note-idx]").textContent = GAMES[i].note;
+          Synth.confirm();
+          renderMeta();
+        });
+      });
+
+      box.append(front, spine, back);
+      slot.appendChild(box);
+
+      slot.addEventListener("click", () => {
+        if (i === index) {
+          toggleFlip();
+        } else {
+          selectGame(i, true);
+        }
+      });
+
+      // Pointer-driven specular foil + subtle 3D gyro tilt
+      slot.addEventListener("pointermove", (e) => {
+        if (i !== index || flipped) return;
+        const r = slot.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width;
+        const ny = (e.clientY - r.top) / r.height;
+        front.style.setProperty("--fx", `${Math.round(nx * 100)}%`);
+        front.style.setProperty("--fy", `${Math.round(ny * 100)}%`);
+        const rx = (0.5 - ny) * 10;
+        const ry = (nx - 0.5) * 12;
+        box.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+      });
+      slot.addEventListener("pointerleave", () => {
+        if (!flipped) box.style.transform = "";
+      });
+
+      trackEl.appendChild(slot);
+      slots.push(slot);
+    });
+  }
+
+  function buildSkinBar() {
+    skinBarEl.innerHTML = "";
+    THEMES.forEach((t, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "skin-pill" + (i === skinIdx ? " active" : "");
+      btn.innerHTML = `<span class="swatch" style="background:${t.swatch}"></span>${t.name}`;
+      btn.addEventListener("click", () => applyTheme(i, true));
+      skinBarEl.appendChild(btn);
+    });
+  }
+
+  function applyTheme(i, playSound) {
+    skinIdx = (i + THEMES.length) % THEMES.length;
+    const t = THEMES[skinIdx];
+    const s = screenEl.style;
+    screenEl.dataset.skin = t.id;
+    s.setProperty("--ground", t.ground);
+    s.setProperty("--ink", t.ink);
+    s.setProperty("--quiet", t.quiet);
+    s.setProperty("--faint", t.faint);
+    s.setProperty("--slab", t.slab);
+    s.setProperty("--raised", t.raised);
+    s.setProperty("--border", t.border);
+    s.setProperty("--border-strong", t.borderStrong);
+    s.setProperty("--focus", t.focus);
+    s.setProperty("--ok", t.ok);
+    s.setProperty("--warn", t.warn);
+    s.setProperty("--star", t.star);
+    skinSubEl.textContent = `Showcase · ${t.name}`;
+
+    skinBarEl.querySelectorAll(".skin-pill").forEach((p, idx) => {
+      p.classList.toggle("active", idx === skinIdx);
+    });
+    updateWash();
+    if (playSound) Synth.confirm();
+  }
+
+  function updateWash() {
+    const g = GAMES[index];
+    const t = THEMES[skinIdx];
+    if (t.light) {
+      washEl.style.background = `radial-gradient(65% 60% at 38% 42%, ${g.aura.replace("0.34", "0.14").replace("0.30", "0.12").replace("0.32", "0.13")}, transparent 74%)`;
+    } else {
+      washEl.style.background = `radial-gradient(65% 60% at 38% 42%, ${g.aura}, transparent 74%)`;
+    }
+    document.documentElement.style.setProperty("--cover-aura", g.aura.replace(/0\.\d+\)/, "0.20)"));
+  }
+
+  function renderMeta() {
+    const g = GAMES[index];
+    metaTitleEl.textContent = g.title;
+    metaLineEl.innerHTML = `<span class="s-ready-dot"></span><span>${g.sysName}</span><span>·</span><span>${g.emu}</span><span>·</span><span>${g.genre}</span>`;
+    metaNoteEl.textContent = `Note: ${g.note}`;
+    metaIndexEl.textContent = `${index + 1} / ${GAMES.length}`;
+  }
+
+  function centerFocused() {
+    const slot = slots[index];
+    if (!slot) return;
+    const zoneW = zoneEl.clientWidth;
+    const targetLeft = slot.offsetLeft - Math.max(24, (zoneW - slot.offsetWidth) * 0.36);
+    const maxScroll = Math.max(0, trackEl.scrollWidth - zoneW + 48);
+    const clamped = Math.max(0, Math.min(targetLeft, maxScroll));
+    trackEl.style.transform = `translate3d(${-clamped}px, 0, 0)`;
+  }
+
+  function selectGame(nextIdx, withSound) {
+    const clamped = Math.max(0, Math.min(GAMES.length - 1, nextIdx));
+    if (clamped === index && withSound) {
+      Synth.back();
+      return;
+    }
+    flipped = false;
+    index = clamped;
+    slots.forEach((s, i) => {
+      s.classList.toggle("focused", i === index);
+      s.classList.remove("flipped");
+      const box = s.querySelector(".box-3d");
+      if (box) box.style.transform = "";
+    });
+    renderMeta();
+    updateWash();
+    centerFocused();
+    if (withSound) Synth.tick(GAMES[index].sys);
+  }
+
+  function toggleFlip() {
+    closeModals(false);
+    flipped = !flipped;
+    const slot = slots[index];
+    const box = slot.querySelector(".box-3d");
+    if (box) box.style.transform = "";
+    slot.classList.toggle("flipped", flipped);
+    Synth.flip();
+  }
+
+  function openPalette() {
+    closeModals(false);
+    paletteOpen = true;
+    const t = THEMES[skinIdx];
+    const cmds = [
+      { label: `Morph skin → ${THEMES[(skinIdx + 1) % THEMES.length].name}`, hint: "T", run: () => { applyTheme(skinIdx + 1, true); closeModals(false); } },
+      { label: flipped ? "Flip box back to front" : "Flip focused box in 3D (Memory Cartridge)", hint: "L2", run: () => toggleFlip() },
+      { label: "Spin Mechanical Roulette", hint: "SEL", run: () => openRoulette() },
+      { label: `Hardware acoustics: ${Synth.isEnabled() ? "On → Mute" : "Muted → On"}`, hint: "M", run: () => { toggleAudio(); closeModals(false); } },
+      ...THEMES.map((th, i) => ({
+        label: `Skin: ${th.name}`,
+        hint: th.tagline,
+        run: () => { applyTheme(i, true); closeModals(false); }
+      }))
+    ];
+    paletteList.innerHTML = "";
+    cmds.forEach((c, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cmd-row" + (idx === 0 ? " active" : "");
+      btn.innerHTML = `<span>${c.label}</span><small>${c.hint}</small>`;
+      btn.addEventListener("click", c.run);
+      paletteList.appendChild(btn);
+    });
+    paletteModal.classList.add("open");
+    Synth.confirm();
+  }
+
+  function openRoulette() {
+    closeModals(false);
+    rouletteOpen = true;
+    rouletteModal.classList.add("open");
+    spinRoulette();
+  }
+
+  function spinRoulette() {
+    if (rouletteTimer) clearTimeout(rouletteTimer);
+    rouletteState.textContent = "Spinning…";
+    let steps = 14 + Math.floor(Math.random() * 8);
+    let cur = Math.floor(Math.random() * GAMES.length);
+    let delay = 52;
+
+    function tickStep() {
+      cur = (cur + 1) % GAMES.length;
+      const g = GAMES[cur];
+      rouletteName.textContent = g.title;
+      rouletteSys.textContent = `${g.sysName} · ${g.emu}`;
+      steps--;
+      if (steps > 0) {
+        Synth.rouletteTick();
+        delay = Math.round(delay * 1.15);
+        rouletteTimer = setTimeout(tickStep, delay);
+      } else {
+        rouletteTarget = cur;
+        rouletteState.textContent = "Locked in";
+        Synth.rouletteWin();
+      }
+    }
+    tickStep();
+  }
+
+  function triggerLaunch() {
+    closeModals(false);
+    const slot = slots[index];
+    const g = GAMES[index];
+    slot.classList.add("blooming");
+    Synth.cartridgeSeat();
+    setTimeout(() => {
+      slot.classList.remove("blooming");
+      launchEmu.textContent = g.emu;
+      launchIntent.textContent = g.intent;
+      launchOpen = true;
+      launchModal.classList.add("open");
+    }, 150);
+  }
+
+  function closeModals(withSound = true) {
+    if (rouletteTimer) { clearTimeout(rouletteTimer); rouletteTimer = null; }
+    const any = paletteOpen || rouletteOpen || launchOpen;
+    paletteOpen = rouletteOpen = launchOpen = false;
+    paletteModal.classList.remove("open");
+    rouletteModal.classList.remove("open");
+    launchModal.classList.remove("open");
+    if (any && withSound) Synth.back();
+  }
+
+  function toggleAudio() {
+    const on = Synth.toggle();
+    audioToggleBtn.textContent = on ? "Sound: On" : "Sound: Muted";
+    if (on) Synth.confirm();
+  }
+
+  function dispatchAction(act) {
+    switch (act) {
+      case "prev": closeModals(false); selectGame(index - 1, true); break;
+      case "next": closeModals(false); selectGame(index + 1, true); break;
+      case "flip": toggleFlip(); break;
+      case "skin": applyTheme(skinIdx + 1, true); break;
+      case "palette": paletteOpen ? closeModals(true) : openPalette(); break;
+      case "roulette": rouletteOpen ? closeModals(true) : openRoulette(); break;
+      case "rouletteSpin": spinRoulette(); break;
+      case "rouletteGo": closeModals(false); selectGame(rouletteTarget, true); break;
+      case "play": triggerLaunch(); break;
+      case "closeModals":
+        if (paletteOpen || rouletteOpen || launchOpen) closeModals(true);
+        else if (flipped) toggleFlip();
+        break;
+    }
+  }
+
+  // Bind buttons
+  document.querySelectorAll("[data-act]").forEach(el => {
+    el.addEventListener("click", () => dispatchAction(el.dataset.act));
+  });
+  document.getElementById("statusCluster").addEventListener("click", () => dispatchAction("palette"));
+  audioToggleBtn.addEventListener("click", toggleAudio);
+
+  // Close overlays on backdrop click
+  [paletteModal, rouletteModal, launchModal].forEach(m => {
+    m.addEventListener("click", (e) => { if (e.target === m) closeModals(true); });
+  });
+
+  // Keyboard bindings with hardware button highlight feedback
+  function flashHw(sel) {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    el.classList.add("lit");
+    setTimeout(() => el.classList.remove("lit"), 140);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "arrowleft" || k === "a") { e.preventDefault(); flashHw(".dpad .l"); dispatchAction("prev"); }
+    else if (k === "arrowright" || k === "d") { e.preventDefault(); flashHw(".dpad .r"); dispatchAction("next"); }
+    else if (k === "l" || k === "x") { e.preventDefault(); flashHw('[data-act="flip"]'); dispatchAction("flip"); }
+    else if (k === "p" || k === "k") { e.preventDefault(); flashHw('[data-act="palette"]'); dispatchAction("palette"); }
+    else if (k === "r") { e.preventDefault(); flashHw('[data-act="roulette"]'); dispatchAction("roulette"); }
+    else if (k === "t") { e.preventDefault(); flashHw(".face-btn.y"); dispatchAction("skin"); }
+    else if (k === "m") { e.preventDefault(); toggleAudio(); }
+    else if (k === "enter") { e.preventDefault(); flashHw(".face-btn.a"); dispatchAction("play"); }
+    else if (k === "escape" || k === "b") { flashHw(".face-btn.b"); dispatchAction("closeModals"); }
+  });
+
+  // Copy button
+  document.querySelectorAll("[data-copy]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const txt = document.getElementById(btn.dataset.copy).innerText;
+      navigator.clipboard.writeText(txt).then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => btn.textContent = "Copy", 1500);
+      }).catch(() => {});
+    });
+  });
+
+  // Init
+  buildShelf();
+  buildSkinBar();
+  applyTheme(0, false);
+  selectGame(0, false);
+  window.addEventListener("resize", centerFocused);
+})();
+</script>
+</body>
+</html>
