@@ -37,35 +37,35 @@ public final class Themes {
 
     public static final Palette OBSIDIAN = new Palette(
         "obsidian", "Obsidian", "Dark gallery glass", false,
-        0xFF0A0B0D, 0xFFF0F1F2, 0xFFA8ACB2, 0xFF82878F,
+        0xFF0A0B0D, 0xFFF0F1F2, 0xFFA8ACB2, 0xFF8E939C,
         0xFF17191C, 0xFF23262B, 0x1EFFFFFF, 0x38FFFFFF,
         0xFFF4F5F6, 0xFF6BCB8B, 0xFFE5AC5D, 0xFFF0C66B, 0xFFF4F5F6
     );
 
     public static final Palette PAPER = new Palette(
         "paper", "Analogue Paper", "Warm archival daylight", true,
-        0xFFF2EFE9, 0xFF161719, 0xFF53565C, 0xFF64686F,
+        0xFFF2EFE9, 0xFF161719, 0xFF4A4D53, 0xFF575B62,
         0xFFE6E2D9, 0xFFDAD5CA, 0x22000000, 0x44000000,
-        0xFF161719, 0xFF1E7E46, 0xFFB06312, 0xFFB87B14, 0xFF161719
+        0xFF161719, 0xFF196B3B, 0xFF8F4C08, 0xFF7A4C05, 0xFF161719
     );
 
     public static final Palette DMG = new Palette(
-        "dmg", "DMG Olive", "Dot-matrix phosphor night", false,
-        0xFF141A12, 0xFFD9E3BE, 0xFF9EB084, 0xFF809268,
+        "dmg", "DMG Olive", "Dot-matrix LCD night", false,
+        0xFF141A12, 0xFFD9E3BE, 0xFF9EB084, 0xFF8DA175,
         0xFF1E271B, 0xFF2A3626, 0x24D9E3BE, 0x48D9E3BE,
         0xFFE3EDC8, 0xFF8CD47E, 0xFFD9B266, 0xFFE6CA6E, 0xFFD9E3BE
     );
 
     public static final Palette FAMICOM = new Palette(
         "famicom", "Famicom Cream", "Warm ivory and burgundy", true,
-        0xFFF4EDE0, 0xFF23191B, 0xFF614C50, 0xFF6E595D,
+        0xFFF4EDE0, 0xFF23191B, 0xFF554246, 0xFF5F4C50,
         0xFFE8DEC9, 0xFFDCD0B8, 0x2623191B, 0x487D1E2E,
-        0xFF7D1E2E, 0xFF227644, 0xFF9E5116, 0xFFA6741A, 0xFF7D1E2E
+        0xFF7D1E2E, 0xFF1B663A, 0xFF8A430D, 0xFF7A4E09, 0xFF7D1E2E
     );
 
     public static final Palette STEALTH = new Palette(
-        "stealth", "OLED Stealth", "True pitch black", false,
-        0xFF000000, 0xFFEAECEF, 0xFF9DA2AA, 0xFF7D828A,
+        "stealth", "OLED Stealth", "Pure #000 ground", false,
+        0xFF000000, 0xFFEAECEF, 0xFF9DA2AA, 0xFF888D96,
         0xFF0E1012, 0xFF1A1D21, 0x1AFFFFFF, 0x34FFFFFF,
         0xFFFFFFFF, 0xFF5EC281, 0xFFE0A454, 0xFFEAC066, 0xFFFFFFFF
     );

@@ -73,9 +73,9 @@ final class Synth {
         voices.put("roulette_win", winChord());
     }
 
-    /** Plays a console-signature navigation tick and sharp micro-haptic. */
+    /** Plays a console-signature navigation tick and matching per-console haptic texture. */
     void tick(String systemId) {
-        hapticTick();
+        hapticForSystem(systemId);
         playVoice(voiceForSystem(systemId));
     }
 
@@ -186,12 +186,37 @@ final class Synth {
         if (!canVibrate()) return;
         try {
             if (Build.VERSION.SDK_INT >= 26 && vibrator.hasAmplitudeControl()) {
-                vibrator.vibrate(VibrationEffect.createWaveform(timings, amps, -1));
+                int[] scaled = amps;
+                if (isLateNight()) {
+                    scaled = new int[amps.length];
+                    for (int i = 0; i < amps.length; i++) scaled[i] = Math.round(amps[i] * 0.65f);
+                }
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, scaled, -1));
             } else if (Build.VERSION.SDK_INT >= 26) {
                 vibrator.vibrate(VibrationEffect.createOneShot(timings[timings.length - 1], VibrationEffect.DEFAULT_AMPLITUDE));
             }
         } catch (RuntimeException ignored) {
             // Ignore vibrator restrictions.
+        }
+    }
+
+    private void hapticForSystem(String systemId) {
+        if (systemId == null || systemId.isEmpty()) { hapticTick(); return; }
+        switch (systemId.toLowerCase(Locale.ROOT)) {
+            case "snes": case "nes":
+                pulse(new long[] {0, 9}, new int[] {0, 74}); break;
+            case "psx": case "ps2": case "psp": case "ps3": case "vita":
+                pulse(new long[] {0, 5, 10, 4}, new int[] {0, 62, 0, 38}); break;
+            case "gbc": case "gb": case "gba":
+                pulse(new long[] {0, 6}, new int[] {0, 88}); break;
+            case "gc": case "n64": case "nds": case "n3ds": case "wii": case "switch":
+                pulse(new long[] {0, 8}, new int[] {0, 80}); break;
+            case "dreamcast":
+                pulse(new long[] {0, 7}, new int[] {0, 58}); break;
+            case "xbox": case "pc":
+                pulse(new long[] {0, 12}, new int[] {0, 96}); break;
+            default:
+                hapticTick(); break;
         }
     }
 

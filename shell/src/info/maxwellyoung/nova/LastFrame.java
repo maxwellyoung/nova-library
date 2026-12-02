@@ -40,8 +40,9 @@ public final class LastFrame {
     }
 
     /**
-     * Searches stateDirs (and one level of core subdirs inside each) and screenshotDirs for the
-     * newest real PNG matching any candidate ROM basename. Returns null if none exists.
+     * Searches stateDirs (and one level of core subdirs inside each) first for real save-state
+     * frames, then screenshotDirs for real emulator screenshots (recency wins within a tier,
+     * save states always outrank plain screenshots). Returns null if none exists.
      */
     public static Found find(List<String> basenames, List<File> stateDirs, List<File> screenshotDirs) {
         List<String> keys = new ArrayList<>();
@@ -49,35 +50,42 @@ public final class LastFrame {
             if (b != null && !b.isEmpty()) keys.add(b.toLowerCase(Locale.ROOT));
         }
         if (keys.isEmpty()) return null;
-        Found best = null;
+        Found stateBest = null;
         if (stateDirs != null) {
             for (File root : stateDirs) {
-                best = scanDir(root, keys, true, best, true);
+                stateBest = scanDir(root, keys, true, stateBest, 1);
             }
         }
+        if (stateBest != null) return stateBest;
+
+        Found shotBest = null;
         if (screenshotDirs != null) {
             for (File root : screenshotDirs) {
-                best = scanDir(root, keys, false, best, true);
+                shotBest = scanDir(root, keys, false, shotBest, 2);
             }
         }
-        return best;
+        return shotBest;
     }
 
-    private static Found scanDir(File dir, List<String> keys, boolean stateMode, Found best, boolean recurseOne) {
+    private static Found scanDir(File dir, List<String> keys, boolean stateMode, Found best, int depth) {
         if (dir == null || !dir.isDirectory()) return best;
         File[] list = dir.listFiles();
         if (list == null) return best;
         for (File f : list) {
             if (f.isDirectory()) {
-                if (recurseOne) best = scanDir(f, keys, stateMode, best, false);
+                String dn = f.getName().toLowerCase(Locale.ROOT);
+                if (!stateMode && (dn.equals("covers") || dn.equals("boxart") || dn.equals("marquees") || dn.equals("wheels") || dn.equals("titlescreens"))) {
+                    continue;
+                }
+                if (depth > 0) best = scanDir(f, keys, stateMode, best, depth - 1);
                 continue;
             }
             String low = f.getName().toLowerCase(Locale.ROOT);
-            if (!low.endsWith(".png") && !low.endsWith(".jpg") && !low.endsWith(".jpeg")) continue;
+            if (!low.endsWith(".png") && !low.endsWith(".jpg") && !low.endsWith(".jpeg") && !low.endsWith(".webp")) continue;
             if (!matches(low, keys, stateMode)) continue;
             long mod = f.lastModified();
             if (best == null || mod > best.at) {
-                String kind = stateMode ? "RetroArch state frame" : "Screenshot";
+                String kind = stateMode ? "Save state frame" : "Screenshot";
                 best = new Found(f, kind + " · " + day(mod), mod);
             }
         }
@@ -88,10 +96,15 @@ public final class LastFrame {
         for (String k : keys) {
             if (stateMode) {
                 // RetroArch writes "<basename>.state.auto.png", "<basename>.state.png", "<basename>.state1.png"
-                if (filenameLow.startsWith(k + ".state")) return true;
+                // Standalone emulators may also write "<basename>_slot0.png" or "<basename>.slot0.png"
+                if (filenameLow.startsWith(k + ".state")
+                    || filenameLow.startsWith(k + ".slot")
+                    || filenameLow.startsWith(k + "_slot")) return true;
             } else {
-                // RetroArch screenshots: "<basename>-YYMMDD-HHMMSS.png"
-                if (filenameLow.startsWith(k + "-") || filenameLow.startsWith(k + ".")) return true;
+                // Emulator screenshots & synced snaps: "<basename>-YYMMDD.png", "<basename>_*.png", or "<basename>.png"
+                if (filenameLow.startsWith(k + "-")
+                    || filenameLow.startsWith(k + "_")
+                    || filenameLow.startsWith(k + ".")) return true;
             }
         }
         return false;

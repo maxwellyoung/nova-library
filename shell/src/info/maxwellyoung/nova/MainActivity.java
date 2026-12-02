@@ -377,6 +377,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         List<File> out = new ArrayList<>();
         out.add(new File(ext, "RetroArch/states"));
         out.add(new File(ext, "Android/data/com.retroarch.aarch64/files/states"));
+        out.add(new File(ext, "Android/data/xyz.aethersx2.android/files/sstates"));
+        out.add(new File(ext, "Android/data/com.github.stenzek.duckstation/files/savestates"));
         return out;
     }
 
@@ -384,7 +386,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         File ext = Environment.getExternalStorageDirectory();
         List<File> out = new ArrayList<>();
         out.add(new File(ext, "RetroArch/screenshots"));
+        out.add(new File(ext, "Android/data/com.github.stenzek.duckstation/files/screenshots"));
+        out.add(new File(ext, "Android/data/xyz.aethersx2.android/files/snaps"));
+        out.add(new File(ext, "Android/data/org.dolphinemu.dolphinemu/files/ScreenShots"));
+        out.add(new File(ext, "PSP/SCREENSHOT"));
         out.add(new File(ext, "Pictures/Screenshots"));
+        out.add(new File(ext, "ES-DE/downloaded_media"));
         return out;
     }
 

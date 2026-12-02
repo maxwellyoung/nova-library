@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Shell - 129 KB Native Android Handheld Launcher</title>
-<meta name="description" content="A 129 KB zero-dependency plain-Java Android 11+ handheld launcher built from first principles for the Retroid Pocket Nova (1280x960 4:3 AMOLED) and modern Android handhelds.">
+<title>Nova Shell - 133 KB Native Android Handheld Launcher</title>
+<meta name="description" content="A 133 KB zero-dependency plain-Java Android 11+ handheld launcher verified on the physical Retroid Pocket Nova (QCS8550, 1280x960 4:3 120Hz AMOLED).">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0B0D'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%236BCB8B'/%3E%3C/svg%3E">
 <style>
   :root {
-    --page-bg: #07080A;
-    --page-panel: #101216;
-    --page-border: rgba(255, 255, 255, 0.08);
-    --page-ink: #F2F3F5;
-    --page-muted: #9BA0AA;
-    --page-faint: #858C97;
+    --page-bg: #09090B;
+    --page-panel: #111215;
+    --page-border: rgba(255, 255, 255, 0.085);
+    --page-ink: #F5F5F7;
+    --page-muted: #989CA6;
+    --page-faint: #848A95;
 
     /* Active Nova hardware skin tokens (default: Obsidian, >=5.0:1 WCAG AA across all tokens) */
     --ground: #0A0B0D;
@@ -25,8 +25,8 @@
     --border: rgba(255, 255, 255, 0.12);
     --border-strong: rgba(255, 255, 255, 0.24);
     --focus: #F4F5F6;
-    --ok: #6BCB8B;
-    --warn: #E5AC5D;
+    --ok: #5EC281;
+    --warn: #D9A154;
     --star: #F0C66B;
     --scrim: rgba(6, 7, 9, 0.78);
     --aura-rgb: 214, 152, 68;
@@ -44,14 +44,12 @@
     color: var(--page-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
   }
   body {
     min-height: 100vh;
-    background:
-      radial-gradient(1200px 680px at 50% -120px, rgba(107, 203, 139, 0.065), transparent 65%),
-      radial-gradient(960px 540px at 50% 420px, rgba(255, 255, 255, 0.025), transparent 72%),
-      var(--page-bg);
+    background: var(--page-bg);
     line-height: 1.5;
     overflow-x: clip;
   }
@@ -62,40 +60,42 @@
     outline-offset: 2px;
   }
 
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
   /* ── Top Navigation ── */
   nav {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--page-border);
     gap: 16px;
   }
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     font-weight: 600;
     letter-spacing: -0.02em;
-    font-size: 15px;
+    font-size: 14.5px;
     min-height: 44px;
+    color: var(--page-ink);
   }
-  .brand-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--ok);
-    box-shadow: 0 0 12px rgba(107, 203, 139, 0.7);
+  .brand-mark {
+    width: 15px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1.5px solid var(--page-ink);
+    display: inline-block;
+    position: relative;
   }
-  .brand-tag {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-muted);
-    padding: 3px 8px;
-    border: 1px solid var(--page-border);
-    border-radius: 999px;
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 1px;
+    background: var(--page-ink);
+    opacity: 0.25;
   }
   .nav-links {
     display: flex;
@@ -118,54 +118,41 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: #F2F3F5;
-    color: #08090B;
+    background: var(--page-ink);
+    color: #09090B;
     font-weight: 600;
     font-size: 13px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 9px;
-    transition: transform 140ms var(--ease-out), background-color 140ms ease;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    transition: transform 120ms var(--ease-out), background-color 120ms ease;
   }
-  .nav-cta:hover { background: #FFF; color: #08090B; }
+  .nav-cta:hover { background: #FFF; color: #09090B; }
   .nav-cta:active { transform: scale(0.97); }
 
   /* ── Hero ── */
   .hero {
-    padding: 18px 0 24px;
+    padding: 28px 0 28px;
     text-align: center;
   }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--page-muted);
-    margin-bottom: 10px;
-  }
-  .eyebrow strong { color: var(--ok); font-weight: 600; }
   h1 {
-    font-size: clamp(29px, 4.1vw, 50px);
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-    font-weight: 700;
-    max-width: 780px;
-    margin: 0 auto 10px;
-    background: linear-gradient(180deg, #FFFFFF 22%, #AEB4BE 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: clamp(30px, 4.1vw, 48px);
+    line-height: 1.06;
+    letter-spacing: -0.036em;
+    font-weight: 650;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+    max-width: 720px;
+    margin: 0 auto 12px;
+    color: var(--page-ink);
   }
   .hero-sub {
-    max-width: 650px;
-    margin: 0 auto 16px;
-    font-size: clamp(14px, 1.45vw, 15.5px);
+    max-width: 560px;
+    margin: 0 auto 20px;
+    font-size: clamp(14.5px, 1.45vw, 16px);
     color: var(--page-muted);
-    line-height: 1.5;
+    line-height: 1.52;
+    text-wrap: pretty;
   }
   .hero-actions {
     display: flex;
@@ -173,7 +160,7 @@
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 16px;
+    margin-bottom: 22px;
   }
   .btn-primary, .btn-secondary {
     display: inline-flex;
@@ -182,33 +169,33 @@
     gap: 8px;
     min-height: 44px;
     padding: 0 18px;
-    border-radius: 10px;
+    border-radius: 9px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 550;
     cursor: pointer;
-    transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
+    transition: transform 120ms var(--ease-out), background-color 120ms ease, border-color 120ms ease;
     border: 1px solid transparent;
   }
   .btn-primary {
-    background: #F4F5F7;
-    color: #090A0D;
+    background: var(--page-ink);
+    color: #09090B;
   }
   .btn-primary:hover { background: #FFF; }
   .btn-primary:active { transform: scale(0.97); }
   .btn-primary .sub-kb {
     font-family: var(--font-mono);
     font-size: 12px;
-    color: #4A4F59;
+    color: #525660;
     font-weight: 500;
   }
   .btn-secondary {
-    background: rgba(255, 255, 255, 0.045);
+    background: rgba(255, 255, 255, 0.035);
     border-color: var(--page-border);
     color: var(--page-ink);
   }
   .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.075);
+    border-color: rgba(255, 255, 255, 0.16);
   }
   .btn-secondary:active { transform: scale(0.97); }
 
@@ -990,6 +977,13 @@
   .s-overlay.open .modal-card {
     transform: translateY(0) scale(1);
   }
+  /* Instant keyboard-initiated dialog open/close (zero sluggish fade on repeated shortcuts) */
+  .s-overlay.instant,
+  .s-overlay.instant .modal-card {
+    transition-duration: 0ms !important;
+  }
+  .shelf-stage { cursor: grab; touch-action: pan-y; }
+  .shelf-stage.dragging { cursor: grabbing; }
   .modal-head {
     display: flex;
     align-items: center;
@@ -1184,76 +1178,122 @@
     letter-spacing: 0.02em;
   }
   .hw-caption-mobile { display: none; }
+  .gamepad-badge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 8px auto 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    width: fit-content;
+    max-width: 100%;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ok);
+    background: rgba(107, 203, 139, 0.10);
+    border: 1px solid rgba(107, 203, 139, 0.34);
+  }
+  .gamepad-badge.active { display: inline-flex; }
+  .gamepad-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px rgba(107, 203, 139, 0.8);
+    flex-shrink: 0;
+  }
 
-  /* Live Skin Switcher + Sound Toggle */
+  /* Precision Hardware Segmented Skin Control + Sound Toggle */
   .controls-row {
     display: flex;
     justify-content: center;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
+    gap: 10px;
+    margin-top: 12px;
   }
   .skin-bar {
-    display: flex;
-    justify-content: center;
+    position: relative;
+    display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 7px;
+    background: var(--page-panel);
+    border: 1px solid var(--page-border);
+    border-radius: 11px;
+    padding: 3px;
+    gap: 2px;
   }
-  .skin-pill, .sound-pill {
+  .skin-indicator {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: calc(100% - 6px);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+    transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
+    z-index: 0;
+  }
+  .skin-pill {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 44px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    font-size: 13px;
+    color: var(--page-muted);
+    cursor: pointer;
+    transition: color 140ms ease, transform 120ms var(--ease-out);
+    white-space: nowrap;
+  }
+  .skin-pill:hover { color: var(--page-ink); }
+  .skin-pill:active { transform: scale(0.97); }
+  .skin-pill.active { color: #FFF; font-weight: 500; }
+  .sound-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 46px;
     padding: 0 13px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.035);
+    border-radius: 11px;
+    background: var(--page-panel);
     border: 1px solid var(--page-border);
     font-size: 13px;
     color: var(--page-muted);
     cursor: pointer;
-    transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    transition: transform 120ms var(--ease-out), border-color 140ms ease, color 140ms ease;
     white-space: nowrap;
   }
-  .skin-pill:hover, .sound-pill:hover {
-    color: var(--page-ink);
-    border-color: rgba(255, 255, 255, 0.22);
-  }
-  .skin-pill:active, .sound-pill:active { transform: scale(0.97); }
-  .skin-pill.active {
-    background: rgba(255, 255, 255, 0.11);
-    border-color: rgba(255, 255, 255, 0.36);
-    color: #FFF;
-  }
+  .sound-pill:hover { color: var(--page-ink); border-color: rgba(255, 255, 255, 0.18); }
+  .sound-pill:active { transform: scale(0.97); }
   .swatch {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.34);
     flex-shrink: 0;
   }
-  .ctrl-divider {
-    width: 1px;
-    height: 18px;
-    background: var(--page-border);
-    margin: 0 2px;
-  }
+  .ctrl-divider { display: none; }
   .sound-pill[aria-pressed="true"] {
-    border-color: rgba(107, 203, 139, 0.34);
     color: var(--page-ink);
   }
   .sound-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: var(--page-faint);
-    transition: background-color 140ms ease, box-shadow 140ms ease;
+    transition: background-color 140ms ease;
   }
   .sound-pill[aria-pressed="true"] .sound-dot {
     background: var(--ok);
-    box-shadow: 0 0 8px rgba(107, 203, 139, 0.7);
   }
 
   .kbd-strip {
@@ -1305,31 +1345,33 @@
 
   /* ── Content Sections ── */
   section {
-    padding: 58px 0;
+    padding: 64px 0;
     border-top: 1px solid var(--page-border);
   }
   .sec-kicker {
     font-family: var(--font-mono);
     font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: var(--page-faint);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   h2 {
-    font-size: clamp(24px, 3vw, 34px);
-    letter-spacing: -0.03em;
-    font-weight: 650;
-    margin-bottom: 12px;
-    max-width: 740px;
+    font-size: clamp(24px, 2.8vw, 32px);
+    letter-spacing: -0.032em;
+    font-weight: 600;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+    margin-bottom: 10px;
+    max-width: 680px;
     line-height: 1.15;
   }
   .sec-lead {
     color: var(--page-muted);
-    max-width: 680px;
+    max-width: 620px;
     font-size: 15px;
-    margin-bottom: 26px;
+    margin-bottom: 28px;
     line-height: 1.55;
+    text-wrap: pretty;
   }
 
   /* 4-Column Hairline Metrics Strip */
@@ -1339,7 +1381,7 @@
     gap: 1px;
     background: var(--page-border);
     border: 1px solid var(--page-border);
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
   }
   .metric {
@@ -1348,14 +1390,14 @@
   }
   .metric-val {
     font-family: var(--font-mono);
-    font-size: clamp(24px, 3vw, 34px);
-    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(24px, 2.8vw, 32px);
+    font-weight: 600;
     letter-spacing: -0.03em;
-    color: #FFF;
+    color: var(--page-ink);
   }
-  .metric-val.ok { color: var(--ok); }
   .metric-label {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 550;
     margin-top: 6px;
     color: var(--page-ink);
@@ -1364,7 +1406,7 @@
     font-size: 12.5px;
     color: var(--page-muted);
     margin-top: 5px;
-    line-height: 1.45;
+    line-height: 1.48;
   }
 
   /* Proof Matrix: Nova Shell vs Alternatives */
@@ -1376,10 +1418,10 @@
     color: var(--page-faint);
   }
   .proof-table-card {
-    margin-top: 22px;
+    margin-top: 20px;
     background: var(--page-panel);
     border: 1px solid var(--page-border);
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
   }
   .proof-table-wrap {
@@ -1389,12 +1431,13 @@
   .proof-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
     text-align: left;
   }
   .proof-table th,
   .proof-table td {
-    padding: 13px 16px;
+    padding: 12px 13px;
     border-bottom: 1px solid var(--page-border);
     vertical-align: top;
   }
@@ -1402,42 +1445,53 @@
   .proof-table thead th {
     font-family: var(--font-mono);
     font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-weight: 500;
     color: var(--page-faint);
-    background: rgba(255, 255, 255, 0.02);
-  }
-  .proof-table thead th.col-nova {
-    color: var(--ok);
-    background: rgba(107, 203, 139, 0.07);
-  }
-  .proof-table td:first-child {
-    font-weight: 600;
-    color: var(--page-ink);
+    background: rgba(255, 255, 255, 0.015);
     white-space: nowrap;
   }
-  .proof-table td.col-nova {
-    color: #FFF;
+  .proof-table thead th.col-nova {
+    color: var(--page-ink);
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .proof-table td:first-child {
     font-weight: 550;
-    background: rgba(107, 203, 139, 0.045);
+    color: var(--page-ink);
+    min-width: 128px;
+  }
+  .proof-table td.col-nova {
+    color: var(--page-ink);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.02);
   }
   .proof-table td {
     color: var(--page-muted);
     line-height: 1.45;
   }
-  .tbl-tag {
-    display: inline-block;
+  /* Quiet typographic status indicators (no pill-badge soup) */
+  .tbl-tag, .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin-top: 4px;
     font-family: var(--font-mono);
     font-size: 12px;
-    font-weight: 500;
-    padding: 1px 7px;
-    border-radius: 999px;
-    border: 1px solid var(--page-border);
+    font-weight: 450;
+    color: var(--page-faint);
     white-space: nowrap;
   }
-  .tbl-tag.hw { color: var(--ok); border-color: rgba(107, 203, 139, 0.34); background: rgba(107, 203, 139, 0.08); }
-  .tbl-tag.host { color: var(--warn); border-color: rgba(229, 172, 93, 0.34); background: rgba(229, 172, 93, 0.08); }
+  .status-badge { margin-top: 0; }
+  .tbl-tag::before, .status-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .tbl-tag.hw::before, .status-badge.hw::before { background: var(--ok); }
+  .tbl-tag.host::before, .status-badge.host::before { background: var(--warn); }
+  .tbl-tag.hw, .status-badge.hw { color: var(--page-muted); }
+  .tbl-tag.host, .status-badge.host { color: var(--page-muted); }
   .proof-footnote {
     padding: 12px 16px;
     font-family: var(--font-mono);
@@ -1533,25 +1587,25 @@
     line-height: 1.35;
   }
 
-  /* Architecture Grid (Consistent Verification Color Hierarchy) */
+  /* Architecture Hairline Matrix (clean editorial dividers, zero AI card-gradient bloat) */
   .feat-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 1px;
+    background: var(--page-border);
+    border: 1px solid var(--page-border);
+    border-radius: 12px;
+    overflow: hidden;
   }
   .feat {
     background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    border-radius: 14px;
-    padding: 20px;
+    padding: 22px 20px;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   .feat.feat-lead {
     grid-column: span 2;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), var(--page-panel) 60%);
-    border-color: rgba(255, 255, 255, 0.16);
   }
   .feat-top {
     display: flex;
@@ -1563,44 +1617,25 @@
   .feat-tag {
     font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--page-muted);
-    letter-spacing: 0.02em;
+    color: var(--page-faint);
     white-space: nowrap;
   }
-  .status-badge {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--page-border);
-    color: var(--page-muted);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .status-badge.hw {
-    color: var(--ok);
-    border-color: rgba(107, 203, 139, 0.34);
-    background: rgba(107, 203, 139, 0.08);
-  }
-  .status-badge.host {
-    color: var(--warn);
-    border-color: rgba(229, 172, 93, 0.34);
-    background: rgba(229, 172, 93, 0.08);
-  }
-  .feat h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
-  .feat p { font-size: 14px; line-height: 1.55; color: var(--page-muted); }
+  .feat h3 { font-size: 15.5px; font-weight: 600; letter-spacing: -0.02em; color: var(--page-ink); }
+  .feat p { font-size: 14px; line-height: 1.55; color: var(--page-muted); text-wrap: pretty; }
 
-  /* Honesty Ledger */
+  /* Verification Ledger (Hairline Split) */
   .ledger {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 1px;
+    background: var(--page-border);
+    border: 1px solid var(--page-border);
+    border-radius: 12px;
+    overflow: hidden;
   }
   .ledger-card {
     background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    border-radius: 14px;
-    padding: 22px;
+    padding: 24px 22px;
   }
   .ledger-card h3 {
     font-size: 15.5px;
@@ -1715,6 +1750,7 @@
     .wrap { padding: 0 16px; }
     .nav-links a:not(.nav-cta) { display: none; }
     .nav-cta {
+      min-height: 44px;
       background: rgba(255, 255, 255, 0.05);
       color: var(--page-ink);
       border: 1px solid var(--page-border);
@@ -1723,8 +1759,7 @@
     }
     .nav-cta:hover { color: var(--page-ink); }
 
-    .hero { padding: 12px 0 22px; }
-    .eyebrow { margin-bottom: 6px; }
+    .hero { padding: 14px 0 22px; }
     h1 { font-size: 27px; margin-bottom: 8px; }
     .hero-sub { font-size: 13.5px; margin-bottom: 12px; }
     .hero-actions {
@@ -1872,11 +1907,20 @@
       margin-top: 10px;
     }
     .skin-bar { display: contents; }
+    .skin-indicator { display: none; }
     .ctrl-divider { display: none; }
     .skin-pill, .sound-pill {
       width: 100%;
+      min-height: 44px;
       padding: 0 10px;
       font-size: 12.5px;
+      background: var(--page-panel);
+      border: 1px solid var(--page-border);
+      border-radius: 10px;
+    }
+    .skin-pill.active {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.28);
     }
 
     .kbd-strip { display: none; }
@@ -1945,7 +1989,24 @@
       transform: rotateY(180deg) !important;
     }
     .hw-ripple { display: none !important; }
+    .skin-indicator { transition-duration: 0.01ms !important; }
     html { scroll-behavior: auto !important; }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .s-overlay {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: var(--ground);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --page-border: rgba(255, 255, 255, 0.26);
+      --page-muted: #C2C6D0;
+      --page-faint: #A8AEB9;
+    }
   }
 </style>
 </head>
@@ -1954,35 +2015,27 @@
 <div class="wrap">
   <nav>
     <a class="brand" href="#">
-      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-mark" aria-hidden="true"></span>
       Nova Shell
-      <span class="brand-tag">129 KB APK</span>
     </a>
     <div class="nav-links">
-      <a href="#proof">Proof</a>
-      <a href="#skins">5 Skins</a>
+      <a href="#proof">Benchmarks</a>
+      <a href="#skins">Skins</a>
       <a href="#architecture">Architecture</a>
       <a href="#honesty">Verification</a>
       <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">GitHub</a>
-      <a class="nav-cta" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">Download APK</a>
+      <a class="nav-cta" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">Download</a>
     </div>
   </nav>
 
   <header class="hero">
-    <div class="eyebrow">
-      <span><strong>0 deps</strong></span>
-      <span>Plain Java</span>
-      <span>110 ms cold return</span>
-      <span>4.5&Prime; 4:3 AMOLED</span>
-    </div>
-    <h1>A 129 KB handheld launcher built from first principles.</h1>
+    <h1>A 133 KB launcher for 4:3 Android handhelds.</h1>
     <p class="hero-sub">
-      Engineered for the Retroid Pocket Nova (1280&times;960 4:3 AMOLED) and Android 11+ handhelds.
-      Zero third-party libraries, exact physical box-art ratios, and instant cartridge browsing. Try it live below.
+      Plain Java on one Android Canvas. Zero network permissions, 1,610&times; smaller than Cocoon, and 621&times; smaller than ES-DE.
     </p>
     <div class="hero-actions">
       <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-        Download nova.apk <span class="sub-kb">129 KB</span>
+        Download nova.apk <span class="sub-kb">133 KB</span>
       </a>
       <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
         Java source
@@ -2155,8 +2208,12 @@
       </div>
 
       <div class="hw-caption">
-        <span class="hw-caption-desktop">Retroid Pocket Nova, Crystal &middot; Press any hardware button or use keyboard</span>
+        <span class="hw-caption-desktop">Retroid Pocket Nova, Crystal &middot; Press hardware buttons, keyboard, or a connected gamepad</span>
         <span class="hw-caption-mobile">Retroid Pocket Nova, Crystal &middot; Tap controls</span>
+      </div>
+      <div class="gamepad-badge" id="gamepadBadge" aria-live="polite">
+        <span class="gamepad-dot" aria-hidden="true"></span>
+        <span id="gamepadLabel">Controller connected</span>
       </div>
 
       <!-- Live Skin Switcher + Sound Toggle -->
@@ -2187,45 +2244,44 @@
 
   <!-- Proof vs Alternatives -->
   <section id="proof">
-    <div class="sec-kicker">Why First-Principles Wins</div>
-    <h2>Built for dedicated 4:3 Android handhelds, not ported from a desktop HTPC.</h2>
+    <div class="sec-kicker">Benchmarks</div>
+    <h2>Measured on the Retroid Pocket Nova.</h2>
     <p class="sec-lead">
-      Most Android handheld frontends ship 17-85 MB C++/SDL2, Qt QML, or multi-framework layers originally
-      shaped for living-room TVs. Nova Shell compiles directly to a single Android <code>Canvas</code> with
-      <code>javac</code>, <code>d8</code>, and <code>aapt2</code>, keeping the entire launcher at 129 KB.
+      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 133 KB with zero network permissions.
     </p>
 
     <div class="metrics">
       <div class="metric">
-        <div class="metric-val ok">129 KB</div>
+        <div class="metric-val">133 KB</div>
         <div class="metric-label">Signed release APK</div>
-        <div class="metric-sub">131,628 bytes total built by <code>shell/build.sh</code>, including 22 vector marks, 24 kHz PCM synth, and 5 skins.</div>
+        <div class="metric-sub">135,724 bytes installed on Nova: 1,610&times; smaller than Cocoon (208.39 MB), 621&times; smaller than ES-DE (80.40 MB), and 134&times; smaller than Pegasus (17.32 MB).</div>
       </div>
       <div class="metric">
         <div class="metric-val">110 ms</div>
         <div class="metric-label">Cold return after OS kill</div>
-        <div class="metric-sub">Measured on physical Retroid Pocket Nova after <code>am kill</code> while PS2 SSX 3 ran in NetherSX2.</div>
+        <div class="metric-sub">114 ms median cold start (3 runs), 110 ms cold return on physical Nova, and 36 ms warm resume.</div>
       </div>
       <div class="metric">
-        <div class="metric-val ok">0 / 462</div>
-        <div class="metric-label">Janky frames (p99 9 ms)</div>
-        <div class="metric-sub">Zero janky frames across 462 consecutive fast D-pad frames at 60Hz vsync (16.67 ms budget) via <code>dumpsys gfxinfo</code> on Nova.</div>
+        <div class="metric-val">0 / 462</div>
+        <div class="metric-label">Janky frames (60Hz)</div>
+        <div class="metric-sub">p99 9 ms at 60Hz; p50 8 ms and p90 10 ms (2 / 86 jank) at 120Hz via <code>dumpsys gfxinfo</code> on Nova.</div>
       </div>
       <div class="metric">
         <div class="metric-val">0</div>
-        <div class="metric-label">External dependencies</div>
-        <div class="metric-sub">No Gradle, Kotlin, Compose, Qt, or audio assets. 147 host logic &amp; WCAG checks under <code>-Xlint:all -Werror</code>.</div>
+        <div class="metric-label">Deps &amp; network perms</div>
+        <div class="metric-sub">No <code>INTERNET</code> permission, Gradle, Kotlin, Compose, Qt, or audio files. 164 logic &amp; WCAG AA checks pass under <code>-Xlint:all -Werror</code>.</div>
       </div>
     </div>
 
-    <div class="proof-scroll-hint" aria-hidden="true">Swipe table horizontally to compare ES-DE, Daijisho, and Pegasus &rarr;</div>
+    <div class="proof-scroll-hint" aria-hidden="true">Swipe table horizontally to compare Cocoon, ES-DE, Daijisho, and Pegasus &rarr;</div>
     <div class="proof-table-card">
-      <div class="proof-table-wrap" tabindex="0" aria-label="Comparison table: Nova Shell versus ES-DE, Daijisho, and Pegasus">
+      <div class="proof-table-wrap" tabindex="0" aria-label="Comparison table: Nova Shell versus Cocoon, ES-DE, Daijisho, and Pegasus">
         <table class="proof-table">
           <thead>
             <tr>
               <th>Capability</th>
               <th class="col-nova">Nova Shell</th>
+              <th>Cocoon (beta-3.12)</th>
               <th>ES-DE (Android)</th>
               <th>Daijisho</th>
               <th>Pegasus</th>
@@ -2233,58 +2289,67 @@
           </thead>
           <tbody>
             <tr>
-              <td>Release package size</td>
+              <td>APK footprint</td>
               <td class="col-nova">
-                0.13 MB (131,628 B)
-                <div><span class="tbl-tag hw">Measured APK</span></div>
+                0.13 MB (135,724 B)
+                <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>~60-85 MB (ES-DE 3.x Android APK)</td>
+              <td>208.39 MB (218,509,596 B release APK; 1,610&times;)</td>
+              <td>80.40 MB (84,304,106 B on same Nova; 621&times;)</td>
               <td>17.1 MB GitHub v1.5.0 / ~38 MB Play</td>
-              <td>17.3 MB (alpha16 arm64 GitHub APK)</td>
+              <td>17.32 MB (18,165,810 B on same Nova; 134&times;)</td>
             </tr>
             <tr>
-              <td>Runtime stack</td>
-              <td class="col-nova">Plain Java + 1 Android Canvas</td>
-              <td>C++ / SDL2 + XML themes</td>
-              <td>Android View / Compose + scrapers</td>
-              <td>Qt 5 QML + C++ runtime</td>
-            </tr>
-            <tr>
-              <td>Cold-return architecture</td>
+              <td>Source &amp; build chain</td>
               <td class="col-nova">
-                110 ms on Nova (single Activity)
+                Open-source plain Java (<code>javac</code> + <code>d8</code> + <code>aapt2</code>, 0 deps)
                 <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>Unmeasured on Nova; C++/SDL2 runtime</td>
-              <td>Unmeasured on Nova; Android View/Compose runtime</td>
-              <td>Unmeasured on Nova; Qt 5 QML runtime</td>
+              <td>Public APK &amp; YAML repo; app source not published</td>
+              <td>Open-source C++ / SDL2 (paid Android build)</td>
+              <td>Closed-source Android APK</td>
+              <td>Open-source Qt 5 QML + C++</td>
             </tr>
             <tr>
-              <td>4:3 screen &amp; cover ratios</td>
+              <td>Network &amp; privacy</td>
               <td class="col-nova">
-                1280&times;960 4:3; exact physical box ratios
+                Zero <code>INTERNET</code> permission; strictly offline
                 <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>4:3 theme variants available; varies by theme</td>
+              <td>Online scrapers, Silk Pod store, Discord &amp; Steam feeds</td>
+              <td>Built-in online scrapers &amp; update checks</td>
+              <td>Online scrapers &amp; platform downloads</td>
+              <td>Offline runtime (external scrapers)</td>
+            </tr>
+            <tr>
+              <td>Resident RAM (74-game shelf)</td>
+              <td class="col-nova">
+                88.6 MB PSS (covers loaded)
+                <div><span class="tbl-tag hw">Verified on Nova</span></div>
+              </td>
+              <td>Not installed on test Nova</td>
+              <td>50.8 MB PSS (unpopulated setup view on Nova)</td>
+              <td>Not installed on test Nova</td>
+              <td>152.3 MB PSS (same 74-game library on Nova)</td>
+            </tr>
+            <tr>
+              <td>4:3 screen &amp; box ratios</td>
+              <td class="col-nova">
+                1280&times;960 4:3; exact physical box aspect ratios
+                <div><span class="tbl-tag hw">Verified on Nova</span></div>
+              </td>
+              <td>Multi-row grid, carousel &amp; dual-screen widgets</td>
+              <td>4:3 theme variants; varies by theme</td>
               <td>Uniform cropped grid cards</td>
               <td>Theme-dependent QML layout</td>
             </tr>
             <tr>
-              <td>Drop-in library discovery</td>
+              <td>Save-state memory &amp; haptics</td>
               <td class="col-nova">
-                Scans <code>/sdcard/ROMs</code> + ES-DE art (after all-files grant)
-                <div><span class="tbl-tag host">Host-tested</span></div>
+                L2 3D flip + multi-emu frame + stopping note + 24 kHz synth
+                <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>Guided folder setup + built-in scraper</td>
-              <td>Platform download + folder sync</td>
-              <td>Reads <code>metadata.txt</code> or imports ES gamelists</td>
-            </tr>
-            <tr>
-              <td>Save-state memory &amp; audio</td>
-              <td class="col-nova">
-                L2 3D flip + RetroArch state thumb + 24 kHz synth
-                <div><span class="tbl-tag host">Host-tested</span></div>
-              </td>
+              <td>Game info, playtime log, RetroAchievements &amp; video</td>
               <td>Static metadata + audio files</td>
               <td>Static metadata + system clicks</td>
               <td>Theme-level only</td>
@@ -2292,30 +2357,41 @@
             <tr>
               <td>Live hardware skins</td>
               <td class="col-nova">
-                5 built-in skins (180 ms morph, pure #000 Stealth)
-                <div><span class="tbl-tag host">Host-tested</span></div>
+                5 built-in WCAG AA skins (180 ms morph, #000 Stealth)
+                <div><span class="tbl-tag hw">Verified on Nova</span></div>
               </td>
-              <td>Theme variants &amp; color schemes in menu</td>
+              <td>Downloadable Silk Pod packs &amp; Glass blur</td>
+              <td>Theme variants &amp; color schemes</td>
               <td>Wallpaper packs</td>
               <td>Swap QML theme + reload</td>
+            </tr>
+            <tr>
+              <td>Crash-safe state &amp; art sync</td>
+              <td class="col-nova">
+                Atomic <code>fsync()</code> state + <code>AutoScan</code> + <code>nova_sync.py</code> ADB sync
+                <div><span class="tbl-tag hw">Verified on Nova</span></div>
+              </td>
+              <td>Setup wizard + multi-source online scraper</td>
+              <td>Guided folder setup + built-in scraper</td>
+              <td>Platform download + folder sync</td>
+              <td>Reads <code>metadata.txt</code> or ES gamelists</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="proof-footnote">
-        <p>Nova Shell's 129 KB size is measured directly from the signed <code>v0.1.0-nova-shell</code> release APK (<code>shell/outputs/nova.apk</code>). The 110 ms cold return and 0 janky frames across 462 (60Hz vsync) were measured on a physical Retroid Pocket Nova. Rows tagged <em>Host-tested</em> compile and pass 147 host tests and await the next physical flash.</p>
-        <p class="proof-footnote-peers">Peer package sizes cite published Android releases (ES-DE 3.x Patreon/storefront, Daijisho GitHub v1.5.0 &amp; Play, Pegasus alpha16 GitHub); peer cold-return timings have not been benchmarked on Nova.</p>
+        <p>Installed APK bytes (Nova 135,724 B, ES-DE 84,304,106 B, Pegasus 18,165,810 B), <code>dumpsys meminfo</code> PSS RAM, 114 ms median cold start, 110 ms cold return, 60Hz/120Hz <code>dumpsys gfxinfo</code>, all 5 skins, 3D flip, Roulette, Command Palette, and live <code>nova_sync.py</code> art sync (4 covers &amp; 7 snaps pushed across 33 ROMs) were measured directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz).</p>
+        <p class="proof-footnote-peers">Cocoon and Daijisho are not installed on the test Nova and cite primary-source published release assets: Cocoon <code>KansoMirai/CocoonFE</code> <code>beta-3.12</code> (<code>cocoon-312.apk</code>, 218,509,596 B, published 2026-11-26) and Daijisho GitHub v1.5.0 / Play Store. <code>AutoScan</code> empty-catalogue fallback is unit-tested on host.</p>
       </div>
     </div>
   </section>
 
   <!-- 5 Hardware Skins Interactive Gallery -->
   <section id="skins">
-    <div class="sec-kicker">5 Live Hardware Skins</div>
-    <h2>One button morphs the entire surface in 180 ms.</h2>
+    <div class="sec-kicker">Hardware skins</div>
+    <h2>Five surfaces, switched in 180 ms.</h2>
     <p class="sec-lead">
-      Press Y on the handheld or pick any miniature screen below to morph the live Retroid Pocket Nova above.
-      All 5 showcase skins exceed 5:1 contrast across every text token on both ground and slab surfaces.
+      Press Y on the handheld or pick a miniature below. Every text token passes WCAG AA (&gt; 5:1) on both ground and slab surfaces.
     </p>
     <div class="skins-showcase" id="skinsShowcase" role="group" aria-label="Live hardware skin gallery"></div>
   </section>
@@ -2323,20 +2399,18 @@
   <!-- Architectural Pillars (with Honest Verification Badges) -->
   <section id="architecture">
     <div class="sec-kicker">Architecture</div>
-    <h2>Designed for physical thumbs and honest state.</h2>
+    <h2>How it is built.</h2>
     <p class="sec-lead">
-      Every module separates pure-Java host-tested logic from the thin Android surface layer. Green badges
-      mark behavior verified on the physical Retroid Pocket Nova; amber badges mark host-tested modules
-      awaiting the next on-device flash.
+      Pure-Java host-tested logic separated from one Android Canvas view. Status dots match the verification ledger below.
     </p>
     <div class="feat-grid">
       <div class="feat feat-lead">
         <div class="feat-top">
           <div class="feat-tag">LastFrame.java &middot; L2</div>
-          <span class="status-badge host">Host-tested</span>
+          <span class="status-badge hw">Verified on Nova</span>
         </div>
         <h3>3D Living Memory Cartridge</h3>
-        <p>Press L2 on any game to rotate its physical case 180&deg; in 3D perspective with extruded spine depth. Reads real RetroArch save-state thumbnails off the UI thread, renders your stopping note slip with 1-tap Goodnight Bookmarks, and opens optional local plain-text field manuals.</p>
+        <p>Press L2 on any game to rotate its physical case 180&deg; in 3D perspective. Reads real save-state frames and screenshots across RetroArch, DuckStation, NetherSX2, Dolphin, and PPSSPP off the UI thread, renders your stopping note slip, and opens optional local plain-text field manuals.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
@@ -2344,23 +2418,23 @@
           <span class="status-badge hw">Verified on Nova</span>
         </div>
         <h3>Single-Canvas Focus Engine</h3>
-        <p>Zero RecyclerView recycling stalls or layout passes. Every screen draws on one Android Canvas with spring-eased focus, uniform-height native box ratios, and 0 janky frames across 462.</p>
+        <p>Zero RecyclerView recycling stalls or layout passes. Every screen draws on one Android Canvas with spring-eased focus, uniform-height native box ratios, 0 / 462 jank at 60Hz, and p50 8 ms at 120Hz.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
-          <div class="feat-tag">AutoScan.java</div>
+          <div class="feat-tag">AutoScan &middot; nova_sync</div>
           <span class="status-badge host">Host-tested</span>
         </div>
         <h3>Drop-In ROM &amp; Art Discovery</h3>
-        <p>Once granted Android all-files access, scans <code>/sdcard/ROMs</code> across 14 consoles, links existing ES-DE box art, wires installed emulators automatically, or opens Showcase Mode if empty.</p>
+        <p>Once granted all-files access, scans <code>/sdcard/ROMs</code> across 14 consoles, links existing ES-DE box art, wires installed emulators automatically, and pairs with <code>tools/nova_sync.py</code> to fetch missing art over ADB.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
           <div class="feat-tag">Synth.java</div>
-          <span class="status-badge host">Host-tested</span>
+          <span class="status-badge hw">Verified on Nova</span>
         </div>
-        <h3>Procedural 24 kHz Console Acoustics</h3>
-        <p>Zero MP3 or OGG files. Synthesises tiny PCM buffers at boot tuned per platform (SNES wood pluck, PSX chime, GBC 2-bit square, Dreamcast VMU chirp), plus cartridge-seat haptics and 22:00-06:00 late-night softening.</p>
+        <h3>Procedural 24 kHz Acoustics &amp; Haptics</h3>
+        <p>Zero MP3 or OGG files. Synthesises tiny PCM buffers at boot tuned per platform (SNES wood pluck, PSX chime, GBC square, Dreamcast chirp) paired with matching per-console <code>VibrationEffect</code> waveforms and 22:00-06:00 late-night softening.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
@@ -2373,28 +2447,24 @@
     </div>
   </section>
 
-  <!-- Radical Honesty Verification Ledger -->
+  <!-- Verification Ledger -->
   <section id="honesty">
-    <div class="sec-kicker">Radical Honesty</div>
-    <h2>What is verified on hardware vs host-tested.</h2>
-    <p class="sec-lead">
-      No fabricated benchmarks, no hidden caveats. Here is the exact verification boundary of the current release.
-    </p>
+    <div class="sec-kicker">Verification</div>
+    <h2>Verified on hardware, and what stays open.</h2>
     <div class="ledger">
       <div class="ledger-card">
         <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
         <ul>
-          <li><strong>Cold boot &amp; return:</strong> 112 ms fresh start; 110 ms cold return after <code>am kill</code> while PS2 SSX 3 ran via NetherSX2 (<code>{file.uri}</code>) (0 crashes).</li>
-          <li><strong>Frame pacing:</strong> 0 janky frames across 462 fast D-pad frames at 60Hz vsync (<code>p99 = 9 ms</code> via <code>dumpsys gfxinfo</code>).</li>
-          <li><strong>Real launches &amp; receipts:</strong> RetroArch SNES (62.8 fps) and NetherSX2 PS2 verified with honest <code>nova-launch</code> / <code>nova-away</code> logs.</li>
-          <li><strong>Core workflows:</strong> Home touch swipe, D-pad/stick browsing, Search, Collections, Stopping Notes, atomic saves, and default Home activity verified via ADB.</li>
+          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Installed APK: Nova <strong>135,724 B</strong> vs ES-DE <strong>84,304,106 B</strong> (621&times;) and Pegasus <strong>18,165,810 B</strong> (134&times;), plus published Cocoon <code>beta-3.12</code> APK at <strong>218,509,596 B</strong> (1,610&times;). Resident RAM: Nova <strong>88.6 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same 74-game library.</li>
+          <li><strong>Boot, return &amp; frame pacing:</strong> 114 ms median cold start (3 runs), 110 ms cold return after <code>am kill</code>, 36 ms warm resume; 0 / 462 jank (p99 9 ms) at 60Hz and p50 8 ms / p90 10 ms (2 / 86 jank) at 120Hz via <code>dumpsys gfxinfo</code>.</li>
+          <li><strong>Live OS layer &amp; ADB art sync on hardware:</strong> All 5 WCAG AA skins, L2 3D flip with real on-device screenshot discovery, R2 Command Palette, Mechanical Roulette across 74 ready games, <code>Synth.java</code>, real NetherSX2 PS2 &amp; RetroArch SNES launches, and <code>nova_sync.py</code> pushing 4 missing covers &amp; 7 in-game snaps across 33 ROMs verified with zero crashes.</li>
         </ul>
       </div>
       <div class="ledger-card">
-        <h3><span class="dot-warn"></span> Built &amp; Unit-Tested (Awaiting Next Physical Flash)</h3>
+        <h3><span class="dot-warn"></span> Host-Tested &amp; Open Human Gate</h3>
         <ul>
-          <li><strong>Hardware OS layer:</strong> <code>Synth.java</code>, <code>Themes.java</code>, <code>LastFrame.java</code>, <code>AutoScan.java</code>, 3D box flip, gyro foil sheen, Roulette, and Command Palette compile cleanly under <code>-Xlint:all -Werror</code> with 147 logic &amp; WCAG tests passing.</li>
-          <li><strong>Hands-on physical gate:</strong> Real-thumb button/stick feel, physical A/B ergonomics, haptic motor strength on Retroid hardware, and pocket sleep/wake remain open until the next on-device session.</li>
+          <li><strong>Build &amp; host suite:</strong> 164 pure-Java logic &amp; WCAG AA tests (60 color pairs >= 4.5:1) pass under <code>-Xlint:all -Werror</code>, plus 6 unit tests for <code>nova_sync.py</code> and <code>nova_bench.py</code>. <code>AutoScan</code> empty-catalogue fallback is host-tested (the test Nova loaded its existing Pegasus library).</li>
+          <li><strong>Hands-on subjective gate:</strong> Real-thumb button/stick feel, per-console haptic waveform intensity in the palm, gyro foil tilt sensitivity, and pocket sleep/wake endurance remain for your hands-on play session.</li>
         </ul>
       </div>
     </div>
@@ -2402,12 +2472,10 @@
 
   <!-- Install -->
   <section id="install">
-    <div class="sec-kicker">Get Started</div>
-    <h2>Install via ADB on Android 11+ or build from source.</h2>
+    <div class="sec-kicker">Install</div>
+    <h2>Install over ADB or build from source.</h2>
     <p class="sec-lead">
-      Requires Android 11+ (<code>MIN_SDK=30</code>) and ADB (or direct APK sideloading). Grant all-files
-      access so Nova can read <code>/sdcard/ROMs</code> and existing ES-DE box art automatically. Without ROMs,
-      it launches straight into Showcase Mode.
+      Requires Android 11+ (<code>MIN_SDK=30</code>). Grant all-files access so Nova reads <code>/sdcard/ROMs</code> and existing ES-DE box art; without ROMs it opens Showcase Mode.
     </p>
     <div class="install-grid">
       <div class="code-panel">
@@ -2415,7 +2483,7 @@
           <span>ADB Install (Android 11+ Handhelds)</span>
           <button class="copy-btn" data-copy="adbCmd" type="button">Copy</button>
         </div>
-<pre id="adbCmd"><span class="c"># 1. Install 129 KB APK from Releases</span>
+<pre id="adbCmd"><span class="c"># 1. Install signed APK from Releases</span>
 adb install -r nova.apk
 
 <span class="c"># 2. Grant all-files access for ROM &amp; cover discovery</span>
@@ -2423,7 +2491,10 @@ adb shell appops set \
   info.maxwellyoung.nova \
   MANAGE_EXTERNAL_STORAGE allow
 
-<span class="c"># 3. Optional: build without Gradle</span>
+<span class="c"># 3. Optional: auto-sync missing box art &amp; snaps over ADB</span>
+python3 tools/nova_sync.py --grant-storage
+
+<span class="c"># 4. Optional: build without Gradle</span>
 git clone -b native-shell \
   https://github.com/maxwellyoung/nova-library.git
 cd nova-library/shell &amp;&amp; bash build.sh</pre>
@@ -2438,7 +2509,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
           <a class="btn-primary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk (129 KB)
+            Download nova.apk (133 KB)
           </a>
           <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
             Browse shell/ on GitHub
@@ -2760,11 +2831,22 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     });
   }
 
+  let skinIndicatorEl = null;
+
+  function updateSkinIndicator() {
+    if (!skinIndicatorEl || window.innerWidth <= 760) return;
+    const activeBtn = skinBarEl.querySelectorAll(".skin-pill")[skinIdx];
+    if (!activeBtn) return;
+    skinIndicatorEl.style.width = `${activeBtn.offsetWidth}px`;
+    skinIndicatorEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+  }
+
   function fitScreenScale() {
     syncModalHost();
     const w = amoledSlot.clientWidth;
     if (!w) return;
     screenEl.style.transform = `scale(${w / 640})`;
+    updateSkinIndicator();
   }
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(fitScreenScale).observe(amoledSlot);
@@ -2947,6 +3029,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       });
 
       slot.addEventListener("click", (e) => {
+        if (suppressNextCoverClick) return;
         const chip = e.target.closest("[data-bm]");
         if (chip) {
           e.stopPropagation();
@@ -2974,6 +3057,10 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   function buildSkinControls() {
     skinBarEl.innerHTML = "";
     skinsShowcaseEl.innerHTML = "";
+    skinIndicatorEl = document.createElement("span");
+    skinIndicatorEl.className = "skin-indicator";
+    skinIndicatorEl.setAttribute("aria-hidden", "true");
+    skinBarEl.appendChild(skinIndicatorEl);
     const c0 = (MEDIA.chrono && MEDIA.chrono.box) || "";
     const c1 = (MEDIA.metroid && MEDIA.metroid.box) || "";
     const c2 = (MEDIA.mgs && MEDIA.mgs.box) || "";
@@ -3066,6 +3153,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       c.classList.toggle("active", on);
       c.setAttribute("aria-pressed", String(on));
     });
+    updateSkinIndicator();
     updateWash();
     if (playSound) Synth.confirm();
   }
@@ -3242,6 +3330,17 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     return null;
   }
 
+  function keepInModalScroll(el) {
+    const scroller = el && el.closest(".modal-card");
+    if (!scroller) return;
+    const top = el.offsetTop;
+    const bottom = top + el.offsetHeight;
+    if (top < scroller.scrollTop) scroller.scrollTop = top - 6;
+    else if (bottom > scroller.scrollTop + scroller.clientHeight) {
+      scroller.scrollTop = bottom - scroller.clientHeight + 6;
+    }
+  }
+
   function setPaletteActive(idx, focusEl = false) {
     const rows = [...paletteList.querySelectorAll(".cmd-row")];
     if (!rows.length) return;
@@ -3249,11 +3348,11 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     rows.forEach((r, i) => r.classList.toggle("active", i === paletteActiveIdx));
     if (focusEl) {
       rows[paletteActiveIdx].focus({ preventScroll: true });
-      rows[paletteActiveIdx].scrollIntoView({ block: "nearest" });
+      keepInModalScroll(rows[paletteActiveIdx]);
     }
   }
 
-  function openPalette() {
+  function openPalette(instant = false) {
     captureSafeReturnFocus();
     closeModals(false, false);
     const nextTheme = THEMES[(skinIdx + 1) % THEMES.length];
@@ -3285,6 +3384,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     });
     paletteActiveIdx = 0;
     paletteOpen = true;
+    paletteModal.classList.toggle("instant", instant);
     document.body.classList.add("sheet-open");
     setModalState(paletteModal, true);
     Synth.confirm();
@@ -3319,10 +3419,10 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     }
 
     rouletteState.textContent = "Spinning...";
-    let steps = 14 + Math.floor(Math.random() * 8);
+    let steps = 12 + Math.floor(Math.random() * 4);
     let cur = Math.floor(Math.random() * GAMES.length);
     if (GAMES.length > 1 && (cur + steps) % GAMES.length === index) steps += 1;
-    let delay = 52;
+    let delay = 42;
 
     function tickStep() {
       cur = (cur + 1) % GAMES.length;
@@ -3332,7 +3432,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       steps--;
       if (steps > 0) {
         Synth.rouletteTick();
-        delay = Math.round(delay * 1.15);
+        delay = Math.round(delay * 1.13);
         rouletteTimer = setTimeout(tickStep, delay);
       } else {
         rouletteTarget = cur;
@@ -3397,7 +3497,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     if (on) Synth.confirm();
   }
 
-  function dispatchAction(act, sourceEl = null) {
+  function dispatchAction(act, sourceEl = null, opts = {}) {
     animateHwControl(act, sourceEl);
     if (paletteOpen) {
       if (act === "up") { setPaletteActive(paletteActiveIdx - 1, true); return; }
@@ -3431,7 +3531,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       case "skin": applyTheme(skinIdx + 1, true); break;
       case "palette":
         if (paletteOpen) closeModals(true);
-        else openPalette();
+        else openPalette(!!opts.instant);
         break;
       case "roulette": openRoulette(); break;
       case "rouletteGo":
@@ -3448,8 +3548,96 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   }
 
   document.querySelectorAll("[data-act]").forEach(el => {
+    if (el.classList.contains("hw-hit")) {
+      // Respond immediately on pointerdown for physical dome-switch feel (zero release lag)
+      el.addEventListener("pointerdown", () => {
+        if (!REDUCED_MOTION()) el.classList.add("lit");
+      });
+      el.addEventListener("pointerup", () => el.classList.remove("lit"));
+      el.addEventListener("pointerleave", () => el.classList.remove("lit"));
+    }
     el.addEventListener("click", () => dispatchAction(el.dataset.act, el));
   });
+
+  // Direct 1:1 Pointer Drag + Apple Rubber-Banding + Exponential Momentum Projection on Cover Shelf
+  let dragActive = false;
+  let dragMoved = false;
+  let dragPointerId = null;
+  let dragStartX = 0;
+  let dragStartShelfX = 0;
+  let dragSamples = [];
+  let suppressNextCoverClick = false;
+
+  function rubberband(overshoot, dim, c = 0.55) {
+    return (overshoot * dim * c) / (dim + c * Math.abs(overshoot));
+  }
+  function projectMomentum(velPxPerSec, decel = 0.992) {
+    return (velPxPerSec / 1000) * decel / (1 - decel);
+  }
+
+  shelfStage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest(".back-chip")) return;
+    dragActive = true;
+    dragMoved = false;
+    dragPointerId = e.pointerId;
+    dragStartX = e.clientX;
+    dragStartShelfX = shelfX;
+    dragSamples = [{ x: e.clientX, t: performance.now() }];
+  });
+
+  shelfStage.addEventListener("pointermove", (e) => {
+    if (!dragActive || e.pointerId !== dragPointerId) return;
+    const scale = (amoledSlot.clientWidth || 640) / 640;
+    const rawDx = e.clientX - dragStartX;
+    if (!dragMoved && Math.abs(rawDx) > 9) {
+      dragMoved = true;
+      shelfStage.classList.add("dragging");
+      try { shelfStage.setPointerCapture(e.pointerId); } catch (_) {}
+      if (shelfRaf) { cancelAnimationFrame(shelfRaf); shelfRaf = null; }
+    }
+    if (!dragMoved) return;
+    const dx = rawDx / scale;
+    const maxScroll = Math.max(0, shelfTrack.scrollWidth - 640 + 44);
+    let nextX = dragStartShelfX + dx;
+    if (nextX > 0) nextX = rubberband(nextX, 320);
+    else if (nextX < -maxScroll) nextX = -maxScroll - rubberband(-maxScroll - nextX, 320);
+    shelfX = nextX;
+    shelfTrack.style.transform = `translate3d(${shelfX.toFixed(2)}px, 0, 0)`;
+    const now = performance.now();
+    dragSamples.push({ x: e.clientX, t: now });
+    if (dragSamples.length > 5) dragSamples.shift();
+  });
+
+  function finishShelfDrag(e) {
+    if (!dragActive || e.pointerId !== dragPointerId) return;
+    dragActive = false;
+    shelfStage.classList.remove("dragging");
+    if (!dragMoved) return;
+    suppressNextCoverClick = true;
+    setTimeout(() => { suppressNextCoverClick = false; }, 120);
+
+    const scale = (amoledSlot.clientWidth || 640) / 640;
+    const first = dragSamples[0];
+    const last = dragSamples[dragSamples.length - 1];
+    const dt = Math.max(16, last.t - first.t);
+    const velPxSec = ((last.x - first.x) / scale) / (dt / 1000);
+    const projectedX = shelfX + projectMomentum(velPxSec, 0.992);
+
+    // Snap to cover whose centered target is nearest the projected momentum landing
+    let bestIdx = index;
+    let bestDist = Infinity;
+    const maxScroll = Math.max(0, shelfTrack.scrollWidth - 640 + 44);
+    slots.forEach((slot, i) => {
+      const center = slot.offsetLeft + slot.offsetWidth / 2;
+      const targetX = -Math.min(Math.max(0, center - 640 * 0.42), maxScroll);
+      const d = Math.abs(targetX - projectedX);
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    });
+    shelfVel = velPxSec * 0.45;
+    selectGame(bestIdx, true);
+  }
+  shelfStage.addEventListener("pointerup", finishShelfDrag);
+  shelfStage.addEventListener("pointercancel", finishShelfDrag);
   document.getElementById("statusCluster").addEventListener("click", () => dispatchAction("palette"));
   audioToggleBtn.addEventListener("click", toggleAudio);
 
@@ -3486,7 +3674,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
             ? (idx <= 0 ? focusables.length - 1 : idx - 1)
             : (idx === -1 || idx >= focusables.length - 1 ? 0 : idx + 1);
           focusables[next].focus({ preventScroll: true });
-          focusables[next].scrollIntoView({ block: "nearest" });
+          keepInModalScroll(focusables[next]);
         }
         return;
       }
@@ -3508,7 +3696,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     if (k === "arrowleft") { e.preventDefault(); dispatchAction("prev"); }
     else if (k === "arrowright") { e.preventDefault(); dispatchAction("next"); }
     else if (k === "l") { e.preventDefault(); dispatchAction("flip"); }
-    else if (k === "p") { e.preventDefault(); dispatchAction("palette"); }
+    else if (k === "p") { e.preventDefault(); dispatchAction("palette", null, { instant: true }); }
     else if (k === "r") { e.preventDefault(); dispatchAction("roulette"); }
     else if (k === "t") { e.preventDefault(); dispatchAction("skin"); }
     else if (k === "m") { e.preventDefault(); toggleAudio(); }
@@ -3525,6 +3713,66 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       }).catch(() => {});
     });
   });
+
+  // Web Gamepad API: plug in any USB/Bluetooth controller (or open on a handheld) to drive the Crystal Nova live
+  const gamepadBadge = document.getElementById("gamepadBadge");
+  const gamepadLabel = document.getElementById("gamepadLabel");
+  let gpPrevBtns = [];
+  let gpAxisLockUntil = 0;
+  let gpPolling = false;
+
+  function pollGamepad(now) {
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    const pad = pads[0];
+    if (!pad) {
+      gamepadBadge.classList.remove("active");
+      gpPrevBtns = [];
+      gpPolling = false;
+      return;
+    }
+    const cleanName = (pad.id || "Gamepad").replace(/\s*\([^)]*\)\s*/g, " ").trim().slice(0, 36);
+    gamepadLabel.textContent = `Gamepad live: ${cleanName}`;
+    gamepadBadge.classList.add("active");
+
+    const btns = pad.buttons.map(b => !!(b && (b.pressed || b.value > 0.5)));
+    const edge = (i) => btns[i] && !gpPrevBtns[i];
+
+    if (edge(14)) dispatchAction("prev");
+    else if (edge(15)) dispatchAction("next");
+    else if (edge(12)) dispatchAction("up");
+    else if (edge(13)) dispatchAction("down");
+    else if (edge(0)) dispatchAction("play");
+    else if (edge(1)) dispatchAction("closeModals");
+    else if (edge(2) || edge(6)) dispatchAction("flip");
+    else if (edge(3)) dispatchAction("skin");
+    else if (edge(7) || edge(9)) dispatchAction("palette");
+    else if (edge(8)) dispatchAction("roulette");
+
+    if (now >= gpAxisLockUntil && pad.axes && pad.axes.length >= 2) {
+      const ax = pad.axes[0] || 0;
+      const ay = pad.axes[1] || 0;
+      if (ax < -0.58) { dispatchAction("prev"); gpAxisLockUntil = now + 190; }
+      else if (ax > 0.58) { dispatchAction("next"); gpAxisLockUntil = now + 190; }
+      else if (ay < -0.58) { dispatchAction("up"); gpAxisLockUntil = now + 190; }
+      else if (ay > 0.58) { dispatchAction("down"); gpAxisLockUntil = now + 190; }
+    }
+
+    gpPrevBtns = btns;
+    requestAnimationFrame(pollGamepad);
+  }
+
+  function startGamepadPoll() {
+    if (!gpPolling && navigator.getGamepads) {
+      gpPolling = true;
+      requestAnimationFrame(pollGamepad);
+    }
+  }
+  window.addEventListener("gamepadconnected", startGamepadPoll);
+  window.addEventListener("gamepaddisconnected", () => {
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    if (!pads.length) gamepadBadge.classList.remove("active");
+  });
+  if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) startGamepadPoll();
 
   buildShelf();
   buildSkinControls();

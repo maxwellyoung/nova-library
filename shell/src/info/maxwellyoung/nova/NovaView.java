@@ -1640,8 +1640,10 @@ public final class NovaView extends View {
             text(c, "FIELD MANUAL", x, y + 10, 11.5f, cQuiet(), true, mw);
             y = para(c, info.manual, x, y + 28, 13.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 38 - y) / 18)));
         } else if (y < rect.bottom - 44) {
-            para(c, "No captured state frame or stopping note yet. Press Start after play to tuck a memory slip here.",
-                x, y + 14, 13.5f, cFaint(), mw, 3);
+            String empty = (info != null && info.frameSource != null)
+                ? "No stopping note yet. Press Start after play to tuck a memory slip here."
+                : "No captured state frame or stopping note yet. Press Start after play to tuck a memory slip here.";
+            para(c, empty, x, y + 14, 13.5f, cFaint(), mw, 3);
         }
 
         // Bottom integrity footer.
