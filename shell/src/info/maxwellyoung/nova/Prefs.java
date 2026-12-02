@@ -25,6 +25,15 @@ public final class Prefs {
     public static final int SORT_AZ = 0;
     public static final int SORT_RECENT = 1;
 
+    public static final int FACE_AUTO = 0;
+    public static final int FACE_FLAP = 1;
+    public static final int FACE_BRAUN = 2;
+    public static final int FACE_PVM = 3;
+    public static final int FACE_DMG = 4;
+    public static final int FACE_SERIF = 5;
+    public static final int FACE_MONOLITH = 6;
+    public static final int FACE_COUNT = 7;
+
     private static final int[] CURTAIN_STEPS = {45, 120, 0};
     private static final int[] BRIGHTNESS_STEPS = {0, 20, 40, 60, 80, 100};
 
@@ -42,6 +51,7 @@ public final class Prefs {
     public boolean gyroEnabled = true;
     public int ambientGlow = GLOW_VIVID;
     public int curtainSec = 45;
+    public int curtainFace = FACE_AUTO;
     public boolean showBatteryPct = true;
     public int brightnessPct = 0; // 0 = System, else 20..100%
 
@@ -89,6 +99,101 @@ public final class Prefs {
         if (curtainSec <= 0) return "Off";
         if (curtainSec >= 60 && curtainSec % 60 == 0) return (curtainSec / 60) + " min";
         return curtainSec + "s";
+    }
+
+    public String curtainFaceLabel() {
+        return curtainFace == FACE_AUTO ? "Auto (skin)" : curtainFaceName(curtainFace);
+    }
+
+    public int effectiveFace(String themeId) {
+        int clamped = clampCurtainFace(curtainFace);
+        if (clamped != FACE_AUTO) return clamped;
+        if ("rams".equals(themeId)) return FACE_BRAUN;
+        if ("pvm".equals(themeId)) return FACE_PVM;
+        if ("dmg".equals(themeId)) return FACE_DMG;
+        if ("paper".equals(themeId)) return FACE_SERIF;
+        if ("midnight".equals(themeId)) return FACE_MONOLITH;
+        return FACE_FLAP;
+    }
+
+    public static int clampCurtainFace(int face) {
+        if (face < FACE_AUTO || face >= FACE_COUNT) return FACE_AUTO;
+        return face;
+    }
+
+    public static int cycleCurtainFace(int cur, int dir) {
+        int step = dir < 0 ? -1 : 1;
+        return (clampCurtainFace(cur) + step + FACE_COUNT) % FACE_COUNT;
+    }
+
+    /** Steps only across the 6 concrete faces (1..6) when browsing live in full-screen Desk Clock. */
+    public static int stepConcreteFace(int curResolved, int dir) {
+        int base = (curResolved >= FACE_FLAP && curResolved < FACE_COUNT) ? (curResolved - 1) : 0;
+        int n = FACE_COUNT - 1;
+        int step = dir < 0 ? -1 : 1;
+        return 1 + ((base + step + n) % n);
+    }
+
+    public static String curtainFaceName(int face) {
+        switch (face) {
+            case FACE_FLAP: return "Split-Flap";
+            case FACE_BRAUN: return "Field 01 Dial";
+            case FACE_PVM: return "PVM Timecode";
+            case FACE_DMG: return "DMG Matrix";
+            case FACE_SERIF: return "Archival Serif";
+            case FACE_MONOLITH: return "Midnight Monolith";
+            default: return "Auto (skin)";
+        }
+    }
+
+    public static String curtainFaceTagline(int resolvedFace) {
+        switch (resolvedFace) {
+            case FACE_BRAUN: return "Precision 60-tick dial with International Orange baton";
+            case FACE_PVM: return "Studio broadcast clock, safe-area frame, crimson STBY tally";
+            case FACE_DMG: return "Phosphor 5x7 dot-matrix digits and battery LED on #000";
+            case FACE_SERIF: return "Quiet Kyoto museum serif numerals and colophon";
+            case FACE_MONOLITH: return "Ice-cyan hairline clock over breathing cobalt monoliths";
+            default: return "Mechanical hinged split-flap cards on pure #000 OLED";
+        }
+    }
+
+    // Verified >= 4.5:1 WCAG AA pure-#000 OLED Desk Clock text tokens (shared with LogicTests).
+    public static final int CLOCK_FLAP_INK = 0xFFF2F3F5;
+    public static final int CLOCK_FLAP_META = 0xFFB5BAC4;
+    public static final int CLOCK_BRAUN_INK = 0xFFF0ECE4;
+    public static final int CLOCK_BRAUN_META = 0xFFB8B3A8;
+    public static final int CLOCK_PVM_INK = 0xFFF3B24D;
+    public static final int CLOCK_PVM_STBY = 0xFFFF6B5E;
+    public static final int CLOCK_DMG_INK = 0xFFAEC57A;
+    public static final int CLOCK_SERIF_INK = 0xFFF4F0E8;
+    public static final int CLOCK_SERIF_META = 0xFFD0CBC0;
+    public static final int CLOCK_MONOLITH_INK = 0xFFEAF4FF;
+    public static final int CLOCK_MONOLITH_META = 0xFF8FD0FF;
+    public static final int CLOCK_WAKE_INK = 0xFFD0D4DC;
+
+    /** Truthful physical media prefix for Desk Clock (CART, DISC, or LAST). */
+    public static String mediaPrefix(String systemId) {
+        if (systemId == null || systemId.isEmpty()) return "LAST";
+        String s = systemId.toLowerCase(Locale.ROOT);
+        if (s.equals("psx") || s.equals("ps1") || s.equals("ps2") || s.equals("gc") || s.equals("gamecube")
+                || s.equals("wii") || s.equals("dc") || s.equals("dreamcast") || s.equals("psp")
+                || s.equals("saturn") || s.equals("segacd") || s.equals("3do") || s.equals("pcecd")
+                || s.equals("xbox") || s.equals("xbox360")) {
+            return "DISC";
+        }
+        if (s.equals("snes") || s.equals("nes") || s.equals("n64") || s.equals("gb") || s.equals("gbc")
+                || s.equals("gba") || s.equals("md") || s.equals("megadrive") || s.equals("genesis")
+                || s.equals("sms") || s.equals("gg") || s.equals("pce") || s.equals("nds") || s.equals("3ds")
+                || s.equals("ngp") || s.equals("ws") || s.equals("lynx")) {
+            return "CART";
+        }
+        return "LAST";
+    }
+
+    /** Truthful hardware archive header for Box Back spec labels (CART, DISC, or ARCHIVE). */
+    public static String archivePrefix(String systemId) {
+        String p = mediaPrefix(systemId);
+        return "LAST".equals(p) ? "ARCHIVE" : p;
     }
 
     public String batteryLabel() { return showBatteryPct ? "Icon + %" : "Icon only"; }

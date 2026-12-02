@@ -87,9 +87,17 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private int repeatSteps;
     private final GamepadInput gamepad = new GamepadInput(new GamepadInput.Sink() {
         @Override public void onMove(int dx, int dy) {
-            if (view != null) { view.wake(); view.move(dx, dy); }
+            if (view == null) return;
+            if (view.isCurtainActive()) {
+                if (view.isDeskClockBrowse() && dy == 0 && dx != 0) view.stepCurtainFace(dx);
+                else view.wake();
+                return;
+            }
+            view.wake();
+            view.move(dx, dy);
         }
         @Override public void onStartRepeat(int dx, int dy, long delayMs, boolean fromHat) {
+            if (view != null && view.isCurtainActive()) return;
             repeatDx = dx;
             repeatDy = dy;
             repeatFromHat = fromHat;
@@ -106,16 +114,25 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             if (view != null) view.clearEdge();
         }
         @Override public void onFlip() {
-            if (view != null) { view.wake(); view.toggleFlip(); }
+            if (view == null) return;
+            if (view.isCurtainActive()) { view.wake(); return; }
+            view.wake();
+            view.toggleFlip();
         }
         @Override public void onFlipPeek(float fraction) {
-            if (view != null) {
-                if (fraction > 0.02f) view.wake();
-                view.setFlipPeek(fraction);
+            if (view == null) return;
+            if (view.isCurtainActive()) {
+                if (fraction > 0.25f) view.wake();
+                return;
             }
+            if (fraction > 0.02f) view.wake();
+            view.setFlipPeek(fraction);
         }
         @Override public void onPalette() {
-            if (view != null) { view.wake(); view.togglePalette(); }
+            if (view == null) return;
+            if (view.isCurtainActive()) { view.wake(); return; }
+            view.wake();
+            view.togglePalette();
         }
     });
 
@@ -149,6 +166,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.gyroEnabled = sp.getBoolean("gyro_enabled", true);
         prefs.ambientGlow = Prefs.clampAmbientGlow(sp.getInt("ambient_glow", Prefs.GLOW_VIVID));
         prefs.curtainSec = Prefs.normalizeCurtainSec(sp.getInt("curtain_sec", 45));
+        prefs.curtainFace = Prefs.clampCurtainFace(sp.getInt("curtain_face", Prefs.FACE_AUTO));
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
         prefs.brightnessPct = Prefs.normalizeBrightnessPct(sp.getInt("brightness_pct", 0));
         synth.setMode(prefs.audioMode);
@@ -504,6 +522,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             .putBoolean("gyro_enabled", prefs.gyroEnabled)
             .putInt("ambient_glow", prefs.ambientGlow)
             .putInt("curtain_sec", prefs.curtainSec)
+            .putInt("curtain_face", prefs.curtainFace)
             .putBoolean("show_battery_pct", prefs.showBatteryPct)
             .putInt("brightness_pct", prefs.brightnessPct)
             .apply();
@@ -590,6 +609,21 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         long now = SystemClock.uptimeMillis();
         if (view != null && view.isCurtainActive()) {
+            if (view.isDeskClockBrowse()) {
+                if (code == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (e.getRepeatCount() == 0) view.stepCurtainFace(-1);
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (e.getRepeatCount() == 0) view.stepCurtainFace(1);
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_BUTTON_A || code == KeyEvent.KEYCODE_DPAD_CENTER
+                        || code == KeyEvent.KEYCODE_ENTER) {
+                    if (e.getRepeatCount() == 0) view.commitCurtainFace();
+                    return true;
+                }
+            }
             view.wake();
             return true;
         }
@@ -691,6 +725,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final Runnable axisRepeat = new Runnable() {
         @Override public void run() {
             if (repeatDx == 0 && repeatDy == 0) return;
+            if (view != null && view.isCurtainActive()) {
+                repeatDx = repeatDy = 0;
+                repeatSteps = 0;
+                return;
+            }
             if (view != null) view.move(repeatDx, repeatDy);
             repeatSteps++;
             ui.postDelayed(this, GamepadInput.nextRepeatDelayMs(repeatSteps, repeatFromHat));

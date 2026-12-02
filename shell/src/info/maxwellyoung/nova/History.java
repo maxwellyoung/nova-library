@@ -148,6 +148,15 @@ public final class History {
         return sum;
     }
 
+    /** Total distinct editions with any recorded launch or play session (not capped by topPlayed limit). */
+    public int uniquePlayedCount() {
+        Set<String> seen = new LinkedHashSet<>();
+        for (Event e : events) {
+            if (e.edition != null && !e.edition.isEmpty()) seen.add(e.edition);
+        }
+        return seen.size();
+    }
+
     /** Most-played editions sorted by total tracked duration descending (then launch count). */
     public List<PlaySummary> topPlayed(int limit) {
         Map<String, long[]> acc = new HashMap<>(); // [totalMs, launches, lastAt]

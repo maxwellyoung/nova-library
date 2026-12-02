@@ -561,6 +561,44 @@ public final class LogicTests {
         check(Prefs.cycleCurtainSec(45, 1) == 120, "curtain 45 -> 120");
         check(Prefs.cycleCurtainSec(120, 1) == 0, "curtain 120 -> off");
         check(Prefs.cycleCurtainSec(0, -1) == 120, "curtain reverse");
+        check(Prefs.clampCurtainFace(-1) == Prefs.FACE_AUTO && Prefs.clampCurtainFace(99) == Prefs.FACE_AUTO, "curtainFace clamps");
+        check(Prefs.cycleCurtainFace(Prefs.FACE_MONOLITH, 1) == Prefs.FACE_AUTO, "curtainFace wraps");
+        check(Prefs.stepConcreteFace(Prefs.FACE_MONOLITH, 1) == Prefs.FACE_FLAP
+            && Prefs.stepConcreteFace(Prefs.FACE_FLAP, -1) == Prefs.FACE_MONOLITH, "concrete clock face steps");
+        Prefs fp = new Prefs();
+        check(fp.effectiveFace("rams") == Prefs.FACE_BRAUN && fp.effectiveFace("pvm") == Prefs.FACE_PVM
+            && fp.effectiveFace("dmg") == Prefs.FACE_DMG && fp.effectiveFace("paper") == Prefs.FACE_SERIF
+            && fp.effectiveFace("midnight") == Prefs.FACE_MONOLITH && fp.effectiveFace("noir") == Prefs.FACE_FLAP,
+            "auto clock face follows active skin");
+        fp.curtainFace = Prefs.FACE_PVM;
+        check(fp.effectiveFace("dmg") == Prefs.FACE_PVM && Prefs.curtainFaceTagline(Prefs.FACE_PVM).length() > 10,
+            "explicit clock face overrides skin auto");
+        check("CART".equals(Prefs.mediaPrefix("snes")) && "DISC".equals(Prefs.mediaPrefix("ps2"))
+            && "DISC".equals(Prefs.mediaPrefix("xbox")) && "LAST".equals(Prefs.mediaPrefix("arcade")),
+            "truthful media prefix per console");
+        check("CART".equals(Prefs.archivePrefix("snes")) && "DISC".equals(Prefs.archivePrefix("xbox"))
+            && "ARCHIVE".equals(Prefs.archivePrefix("arcade")),
+            "archive prefix never emits LAST on box backs");
+        // Verify all pure-#000 OLED Desk Clock text tokens (including effective alpha on black) clear WCAG AA >= 4.5:1
+        int[][] clockPairs = {
+            {Prefs.CLOCK_FLAP_INK, 255}, {Prefs.CLOCK_FLAP_META, 240},
+            {Prefs.CLOCK_BRAUN_INK, 240}, {Prefs.CLOCK_BRAUN_META, 195},
+            {Prefs.CLOCK_PVM_INK, 255}, {Prefs.CLOCK_PVM_STBY, 255},
+            {Prefs.CLOCK_DMG_INK, 240},
+            {Prefs.CLOCK_SERIF_INK, 240}, {Prefs.CLOCK_SERIF_META, 195},
+            {Prefs.CLOCK_MONOLITH_INK, 255}, {Prefs.CLOCK_MONOLITH_META, 240},
+            {Prefs.CLOCK_WAKE_INK, 198}
+        };
+        for (int ci = 0; ci < clockPairs.length; ci++) {
+            int col = clockPairs[ci][0];
+            int al = clockPairs[ci][1];
+            int r = (((col >> 16) & 0xFF) * al) / 255;
+            int g = (((col >> 8) & 0xFF) * al) / 255;
+            int b = ((col & 0xFF) * al) / 255;
+            int blended = 0xFF000000 | (r << 16) | (g << 8) | b;
+            check(Themes.contrast(blended, 0xFF000000) >= 4.5,
+                "OLED Desk Clock text token #" + ci + " clears 4.5:1 on #000");
+        }
 
         Prefs p = new Prefs();
         p.clock24h = false;
@@ -606,6 +644,7 @@ public final class LogicTests {
         hh.append(7000L, "nova:snes:ct", "nova-away", 20L * 3600_000L); // >12h outlier ignored
         check(hh.totalPlayMs("nova:ps2:ssx3") == 5760_000L, "sums away time cleanly");
         check(hh.totalPlayMs("nova:snes:ct") == 900_000L, "ignores >12h outlier row");
+        check(hh.uniquePlayedCount() == 2, "counts distinct played editions accurately");
         check(History.formatPlayTime(5760_000L).equals("1h 36m"), "formats hours and minutes");
         check(History.formatPlayTime(900_000L).equals("15m"), "formats minutes");
         List<History.PlaySummary> top = hh.topPlayed(5);
