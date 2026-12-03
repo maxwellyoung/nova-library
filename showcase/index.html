@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nova Shell - 217 KB Native Android Handheld Launcher</title>
 <meta name="description" content="A 217 KB zero-dependency plain-Java Android 11+ handheld launcher for Retroid Pocket 6, AYN Thor dual-screen, Retroid Pocket Nova, Odin 2, and RG Cube. Seven architectural hardware skins, six pure-#000 OLED Desk Clocks, 25-system microSD discovery, zero-key Libretro box art fetch, and Time Machine save-state resume.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nova-shell-lac.vercel.app/">
+<meta property="og:title" content="Nova Shell - 217 KB Native Launcher for Every Android Handheld">
+<meta property="og:description" content="Plain Java on one Android Canvas. Responsive across Retroid Pocket 6 (16:9), AYN Thor (Dual AMOLED), Retroid Nova (4:3), Odin 2, and RG Cube (1:1). 7 hardware skins, 6 pure-#000 OLED Desk Clocks, 25-system microSD auto-scan, zero-key Libretro box art, 985x smaller than Cocoon.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nova Shell - 217 KB Native Launcher for Retroid Pocket 6, AYN Thor & Nova">
+<meta name="twitter:description" content="217 KB pure-Java Android handheld shell with 7 architectural skins, 6 OLED Desk Clocks, native AYN Thor Dual-Screen companion, 25-system microSD discovery, and zero-key Libretro box art.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0B0D'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%236BCB8B'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -2473,6 +2480,110 @@
     }
   }
 
+  /* ── Hero Handheld Form-Factor Switcher (4:3 Nova / 16:9 RP6 / Dual AMOLED AYN Thor) ── */
+  .device-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    margin: 0 auto 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--page-border);
+    border-radius: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .device-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--page-muted);
+    font-size: 12.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .device-pill:hover { color: var(--page-ink); }
+  .device-pill.active {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: var(--page-ink);
+  }
+  .device-pill .pill-spec {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ok);
+    opacity: 0.9;
+  }
+  /* 16:9 Matte-Black Retroid Pocket 6 & AYN Thor Top AMOLED chassis */
+  .nova-device-stage[data-device="rp6"],
+  .nova-device-stage[data-device="thor"] {
+    aspect-ratio: 16 / 9;
+    max-width: 790px;
+    margin: 0 auto;
+    border-radius: 22px;
+    background: linear-gradient(160deg, #1A1D22 0%, #0D0E11 52%, #07080A 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 64px rgba(0, 0, 0, 0.85);
+    padding: 14px;
+  }
+  .nova-device-stage[data-device="rp6"] .nova-photo,
+  .nova-device-stage[data-device="rp6"] .hw-layer,
+  .nova-device-stage[data-device="thor"] .nova-photo,
+  .nova-device-stage[data-device="thor"] .hw-layer {
+    display: none;
+  }
+  .nova-device-stage[data-device="rp6"] .nova-screen-slot,
+  .nova-device-stage[data-device="thor"] .nova-screen-slot {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .nova-device-stage[data-device="rp6"] .nova-amoled,
+  .nova-device-stage[data-device="thor"] .nova-amoled {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+  }
+  .nova-device-stage[data-device="rp6"] .nova-screen,
+  .nova-device-stage[data-device="thor"] .nova-screen {
+    width: 854px;
+    height: 480px;
+  }
+  .thor-hero-clamshell {
+    display: none;
+    max-width: 470px;
+    margin: 0 auto;
+    padding-top: 10px;
+  }
+  .thor-hero-clamshell.visible { display: block; }
+  .thor-hinge {
+    width: 58%;
+    height: 12px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #272B33, #111317 55%, #1E2128);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  }
+  .thor-hero-bottom {
+    background: linear-gradient(160deg, #1A1D22 0%, #0D0E11 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.78);
+  }
+
   /* ── Multi-Handheld & Live AYN Thor Dual-Screen Companion Section ── */
   .handheld-grid {
     display: grid;
@@ -2509,6 +2620,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    text-align: left;
     transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
   }
   .thor-top {
@@ -2556,23 +2668,36 @@
     margin-top: 8px;
   }
   .thor-pol {
-    background: var(--ground);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 6px;
+    background: #F4F0E8;
+    border: 1.5px solid rgba(24, 23, 21, 0.22);
+    border-radius: 6px;
+    padding: 6px 6px 8px;
     font-family: var(--font-mono);
     font-size: 9.5px;
-    color: var(--quiet);
+    font-weight: 700;
+    color: #181715;
     text-align: left;
     cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
   }
+  .thor-pol:hover { border-color: var(--ok); transform: translateY(-1px); }
   .thor-pol img {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 4px;
+    border-radius: 3px;
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
+    background: #101216;
+  }
+  .thor-cover-mini {
+    width: 48px;
+    height: 62px;
+    object-fit: cover;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    flex-shrink: 0;
+    background: #101216;
   }
   .thor-sys-grid {
     display: grid;
@@ -2721,10 +2846,23 @@
       </a>
     </div>
 
-    <!-- Real Retroid Pocket Nova (Crystal) Hardware Stage -->
+    <!-- Interactive Hero Form-Factor Switcher (4:3 Nova / 16:9 RP6 / Dual AMOLED AYN Thor) -->
+    <div class="device-switcher" role="group" aria-label="Switch handheld hardware preview">
+      <button class="device-pill active" data-device-mode="nova" type="button">
+        Retroid Pocket Nova <span class="pill-spec">4:3</span>
+      </button>
+      <button class="device-pill" data-device-mode="rp6" type="button">
+        Retroid Pocket 6 <span class="pill-spec">16:9 · 120Hz</span>
+      </button>
+      <button class="device-pill" data-device-mode="thor" type="button">
+        AYN Thor <span class="pill-spec">Dual AMOLED</span>
+      </button>
+    </div>
+
+    <!-- Real Retroid Pocket Nova (Crystal) / RP6 16:9 / AYN Thor Dual-Screen Stage -->
     <div class="stage-wrap">
-      <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Retroid Pocket Nova showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, C for OLED Desk Clock, M for Sound, Enter to Play.">
-        <div class="nova-device-stage" id="deviceStage">
+      <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Nova Shell showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, C for OLED Desk Clock, M for Sound, Enter to Play.">
+        <div class="nova-device-stage" id="deviceStage" data-device="nova">
           <img
             class="nova-photo"
             src="retroid-pocket-nova.svg"
@@ -2916,6 +3054,25 @@
         </div>
       </div>
 
+      <!-- Hinged AYN Thor Bottom 1240x1080 AMOLED Companion (shown in Hero when AYN Thor mode is active) -->
+      <div class="thor-hero-clamshell" id="thorHeroClamshell" aria-label="AYN Thor bottom 1240x1080 touch display">
+        <div class="thor-hinge" aria-hidden="true"></div>
+        <div class="thor-hero-bottom">
+          <div class="thor-screen" id="thorHeroScreen">
+            <div class="thor-top">
+              <div><span class="thor-brand">NOVA DUAL</span> <span id="thorHeroSkinName">&middot; OLED NOIR</span></div>
+              <div>1240&times;1080 &middot; 8:7 TOUCH</div>
+            </div>
+            <div class="thor-body" id="thorHeroBody"></div>
+            <div class="thor-dock" role="tablist" aria-label="AYN Thor hero bottom display tabs">
+              <button class="thor-tab active" data-thor-tab="0" type="button">DECK</button>
+              <button class="thor-tab" data-thor-tab="1" type="button">SYSTEMS</button>
+              <button class="thor-tab" data-thor-tab="2" type="button">MONITOR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Readable Full-Size Focused Game Readout (Mobile Only) -->
       <div class="mobile-meta-bar" id="mobileMetaBar" aria-live="polite">
         <div class="mm-top">
@@ -2941,8 +3098,8 @@
       </div>
 
       <div class="hw-caption">
-        <span class="hw-caption-desktop">Retroid Pocket Nova, Crystal &middot; Press hardware buttons, keyboard, or a connected gamepad</span>
-        <span class="hw-caption-mobile">Retroid Pocket Nova, Crystal &middot; Tap controls</span>
+        <span class="hw-caption-desktop" id="hwCaptionDesktop">Retroid Pocket Nova, Crystal &middot; Press hardware buttons, keyboard, or a connected gamepad</span>
+        <span class="hw-caption-mobile" id="hwCaptionMobile">Retroid Pocket Nova, Crystal &middot; Tap controls</span>
       </div>
       <div class="gamepad-badge" id="gamepadBadge" aria-live="polite">
         <span class="gamepad-dot" aria-hidden="true"></span>
@@ -3709,13 +3866,55 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     skinIndicatorEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
   }
 
+  let deviceMode = "nova";
+  let logicalW = 640;
+
   function fitScreenScale() {
     syncModalHost();
     const w = amoledSlot.clientWidth;
     if (!w) return;
-    screenEl.style.transform = `scale(${w / 640})`;
+    screenEl.style.transform = `scale(${w / logicalW})`;
     updateSkinIndicator();
   }
+
+  function setDeviceMode(mode, playSound = true) {
+    deviceMode = mode;
+    logicalW = mode === "nova" ? 640 : 854;
+    deviceStage.dataset.device = mode;
+    const heroClam = document.getElementById("thorHeroClamshell");
+    if (heroClam) heroClam.classList.toggle("visible", mode === "thor");
+    const capD = document.getElementById("hwCaptionDesktop");
+    const capM = document.getElementById("hwCaptionMobile");
+    if (capD) {
+      capD.textContent = mode === "rp6"
+        ? "Retroid Pocket 6 · 1920x1080 120Hz AMOLED · Use Arrow keys, L, R, P, T, C"
+        : mode === "thor"
+        ? "AYN Thor Dual AMOLED · Flick top 16:9 shelf or tap bottom DECK / SYSTEMS / MONITOR"
+        : "Retroid Pocket Nova, Crystal · Press hardware buttons, keyboard, or a connected gamepad";
+    }
+    if (capM) {
+      capM.textContent = mode === "rp6"
+        ? "Retroid Pocket 6 (16:9 120Hz) · Tap controls"
+        : mode === "thor"
+        ? "AYN Thor Dual AMOLED · Tap top or bottom display"
+        : "Retroid Pocket Nova, Crystal · Tap controls";
+    }
+    document.querySelectorAll("[data-device-mode]").forEach((btn) => {
+      const on = btn.dataset.deviceMode === mode;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    requestAnimationFrame(() => {
+      fitScreenScale();
+      centerShelf(true);
+      renderThorCompanion();
+    });
+    if (playSound) Synth.confirm();
+  }
+
+  document.querySelectorAll("[data-device-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setDeviceMode(btn.dataset.deviceMode, true));
+  });
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(fitScreenScale).observe(amoledSlot);
   }
@@ -4430,7 +4629,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   function centerShelf(instant = false) {
     const slot = slots[index];
     if (!slot) return;
-    const stageW = 640;
+    const stageW = logicalW;
     const center = slot.offsetLeft + slot.offsetWidth / 2;
     const desired = Math.max(0, center - stageW * 0.42);
     const maxScroll = Math.max(0, shelfTrack.scrollWidth - stageW + 44);
@@ -5084,104 +5283,115 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   ];
 
   function renderThorCompanion() {
-    if (!thorScreen || !thorBody) return;
     const t = THEMES[skinIdx] || THEMES[0];
     const g = GAMES[index] || GAMES[0];
-    const ts = thorScreen.style;
-    ts.setProperty("--ground", t.ground);
-    ts.setProperty("--ink", t.ink);
-    ts.setProperty("--quiet", t.quiet);
-    ts.setProperty("--slab", t.slab);
-    ts.setProperty("--border", t.border);
-    ts.setProperty("--border-strong", t.borderStrong);
-    ts.setProperty("--ok", t.ok);
-    if (thorSkinName) thorSkinName.textContent = " · " + t.name.toUpperCase();
+    const targets = [
+      { screen: document.getElementById("thorScreen"), skin: document.getElementById("thorSkinName"), body: document.getElementById("thorBody") },
+      { screen: document.getElementById("thorHeroScreen"), skin: document.getElementById("thorHeroSkinName"), body: document.getElementById("thorHeroBody") }
+    ];
     document.querySelectorAll("[data-thor-tab]").forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.thorTab) === thorTab);
     });
 
-    if (thorTab === 0) {
-      const m = MEDIA[g.id] || {};
-      const snapSrc = m.snap || m.cover || "";
-      thorBody.innerHTML = `
-        <div class="thor-card thor-deck-head">
-          <div style="min-width:0;">
-            <div class="thor-sys">${g.sysName}</div>
-            <div class="thor-title">${g.title}</div>
-            <div class="thor-meta">Ready · ${g.emu}</div>
+    targets.forEach((tgt) => {
+      if (!tgt.screen || !tgt.body) return;
+      const ts = tgt.screen.style;
+      ts.setProperty("--ground", t.ground);
+      ts.setProperty("--ink", t.ink);
+      ts.setProperty("--quiet", t.quiet);
+      ts.setProperty("--slab", t.slab);
+      ts.setProperty("--border", t.border);
+      ts.setProperty("--border-strong", t.borderStrong);
+      ts.setProperty("--ok", t.ok);
+      if (tgt.skin) tgt.skin.textContent = " · " + t.name.toUpperCase();
+
+      if (thorTab === 0) {
+        const m = MEDIA[g.id] || {};
+        const snapSrc = m.snap || m.box || "";
+        const covSrc = m.box || "";
+        tgt.body.innerHTML = `
+          <div class="thor-card thor-deck-head">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              ${covSrc ? `<img class="thor-cover-mini" src="${covSrc}" alt="${g.title} cover">` : ""}
+              <div style="min-width:0;">
+                <div class="thor-sys">${g.sysName}</div>
+                <div class="thor-title">${g.title}</div>
+                <div class="thor-meta">Ready · ${g.emu}</div>
+              </div>
+            </div>
+            <button class="thor-play-btn" data-thor-play type="button">PLAY</button>
           </div>
-          <button class="thor-play-btn" id="thorPlayBtn" type="button">PLAY</button>
-        </div>
-        <div class="thor-card" style="flex:1;display:flex;flex-direction:column;">
-          <div class="thor-meta" style="font-weight:700;letter-spacing:0.04em;">TIME MACHINE · TAP POLAROID TO RESUME</div>
-          <div class="thor-polaroids">
-            <button class="thor-pol" data-thor-slot="Auto" type="button">
-              ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} auto save state">` : ""}
-              <div>&#9654; Auto state</div>
-            </button>
-            <button class="thor-pol" data-thor-slot="Slot 1" type="button">
-              ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} slot 1 save state" style="filter:saturate(0.85) brightness(0.92);">` : ""}
-              <div>&#9654; Slot 1</div>
-            </button>
-            <button class="thor-pol" data-thor-slot="Slot 2" type="button">
-              ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} slot 2 save state" style="filter:contrast(1.06) brightness(0.86);">` : ""}
-              <div>&#9654; Slot 2</div>
-            </button>
+          <div class="thor-card" style="flex:1;display:flex;flex-direction:column;">
+            <div class="thor-meta" style="font-weight:700;letter-spacing:0.04em;">TIME MACHINE · TAP POLAROID TO RESUME</div>
+            <div class="thor-polaroids">
+              <button class="thor-pol" data-thor-slot="Auto" type="button">
+                ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} auto save state">` : ""}
+                <div>&#9654; Auto state</div>
+              </button>
+              <button class="thor-pol" data-thor-slot="Slot 1" type="button">
+                ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} slot 1 save state" style="filter:saturate(0.85) brightness(0.92);">` : ""}
+                <div>&#9654; Slot 1</div>
+              </button>
+              <button class="thor-pol" data-thor-slot="Slot 2" type="button">
+                ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} slot 2 save state" style="filter:contrast(1.06) brightness(0.86);">` : ""}
+                <div>&#9654; Slot 2</div>
+              </button>
+            </div>
+            <div class="thor-meta" style="margin-top:auto;padding-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Stopped: ${g.note}</div>
           </div>
-          <div class="thor-meta" style="margin-top:auto;padding-top:8px;">Stopped: ${g.note}</div>
-        </div>
-      `;
-      const playB = document.getElementById("thorPlayBtn");
-      if (playB) playB.addEventListener("click", () => { dispatchAction("play"); liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" }); });
-      thorBody.querySelectorAll("[data-thor-slot]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          Synth.confirm();
-          showToast(`Resuming ${g.title} (${btn.dataset.thorSlot})`);
+        `;
+        const playB = tgt.body.querySelector("[data-thor-play]");
+        if (playB) playB.addEventListener("click", () => { dispatchAction("play"); liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" }); });
+        tgt.body.querySelectorAll("[data-thor-slot]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            Synth.confirm();
+            showToast(`Resuming ${g.title} (${btn.dataset.thorSlot})`);
+          });
         });
-      });
-    } else if (thorTab === 1) {
-      thorBody.innerHTML = `
-        <div class="thor-sys-grid">
-          ${THOR_SYS.map((sys, si) => `
-            <button class="thor-sys-tile" data-thor-sys="${si}" type="button">
-              <strong>${sys.name}</strong>
-              <span>${sys.count}</span>
-            </button>
-          `).join("")}
-        </div>
-      `;
-      thorBody.querySelectorAll("[data-thor-sys]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const i = Number(btn.dataset.thorSys);
-          selectGame(i % GAMES.length, true);
-          thorTab = 0;
-          renderThorCompanion();
+      } else if (thorTab === 1) {
+        tgt.body.innerHTML = `
+          <div class="thor-sys-grid">
+            ${THOR_SYS.map((sys, si) => `
+              <button class="thor-sys-tile" data-thor-sys="${si}" type="button">
+                <strong>${sys.name}</strong>
+                <span>${sys.count}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        tgt.body.querySelectorAll("[data-thor-sys]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const i = Number(btn.dataset.thorSys);
+            selectGame(i % GAMES.length, true);
+            thorTab = 0;
+            renderThorCompanion();
+          });
         });
-      });
-    } else {
-      thorBody.innerHTML = `
-        <div class="thor-mon-stats">
-          <div class="thor-stat"><span>REFRESH</span><strong>120 Hz</strong></div>
-          <div class="thor-stat"><span>THERMAL</span><strong>31.4°C</strong></div>
-          <div class="thor-stat"><span>POWER</span><strong>88% · 13W</strong></div>
-        </div>
-        <button class="thor-mon-btn" id="thorSkinCycle" type="button">
-          <span><strong>Cycle Hardware Skin</strong></span>
-          <span class="thor-meta">${t.name} &rarr;</span>
-        </button>
-        <button class="thor-mon-btn" id="thorSwapBtn" type="button">
-          <span><strong>Confirm Button Layout</strong></span>
-          <span class="thor-meta">${thorSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
-        </button>
-        <button class="thor-mon-btn" id="thorClockBtn" type="button">
-          <span><strong>OLED Desk Clock</strong></span>
-          <span class="thor-meta">Both AMOLEDs &rarr;</span>
-        </button>
-      `;
-      document.getElementById("thorSkinCycle").addEventListener("click", () => applyTheme(skinIdx + 1, true));
-      document.getElementById("thorSwapBtn").addEventListener("click", () => { thorSwapAB = !thorSwapAB; Synth.tick(); renderThorCompanion(); });
-      document.getElementById("thorClockBtn").addEventListener("click", () => { openDeskClock(); liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" }); });
-    }
+      } else {
+        tgt.body.innerHTML = `
+          <div class="thor-mon-stats">
+            <div class="thor-stat"><span>REFRESH</span><strong>120 Hz</strong></div>
+            <div class="thor-stat"><span>THERMAL</span><strong>31.4°C</strong></div>
+            <div class="thor-stat"><span>POWER</span><strong>88% · 13W</strong></div>
+          </div>
+          <button class="thor-mon-btn" data-thor-skin type="button">
+            <span><strong>Cycle Hardware Skin</strong></span>
+            <span class="thor-meta">${t.name} &rarr;</span>
+          </button>
+          <button class="thor-mon-btn" data-thor-swap type="button">
+            <span><strong>Confirm Button Layout</strong></span>
+            <span class="thor-meta">${thorSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
+          </button>
+          <button class="thor-mon-btn" data-thor-clock type="button">
+            <span><strong>OLED Desk Clock</strong></span>
+            <span class="thor-meta">Both AMOLEDs &rarr;</span>
+          </button>
+        `;
+        tgt.body.querySelector("[data-thor-skin]").addEventListener("click", () => applyTheme(skinIdx + 1, true));
+        tgt.body.querySelector("[data-thor-swap]").addEventListener("click", () => { thorSwapAB = !thorSwapAB; Synth.tick(); renderThorCompanion(); });
+        tgt.body.querySelector("[data-thor-clock]").addEventListener("click", () => { openDeskClock(); liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" }); });
+      }
+    });
   }
 
   document.querySelectorAll("[data-thor-tab]").forEach((btn) => {

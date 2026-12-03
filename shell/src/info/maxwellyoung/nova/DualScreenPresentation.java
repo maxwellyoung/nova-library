@@ -48,6 +48,7 @@ public final class DualScreenPresentation extends Presentation {
         String dualStoppingNote(Catalogue.Game game);
         List<File> dualStateDirs();
         List<File> dualScreenshotDirs();
+        File dualBoxartDir();
         Prefs dualPrefs();
     }
 
@@ -128,6 +129,7 @@ public final class DualScreenPresentation extends Presentation {
 
         private int tab = DualScreenMath.TAB_DECK;
         private String loadedFrameKey = "";
+        private Bitmap coverBmp;
         private List<FrameThumb> thumbs = new ArrayList<>();
 
         private final RectF playBtn = new RectF();
@@ -147,6 +149,7 @@ public final class DualScreenPresentation extends Presentation {
 
         void release() {
             loader.shutdownNow();
+            coverBmp = null;
             thumbs.clear();
         }
 
@@ -174,6 +177,7 @@ public final class DualScreenPresentation extends Presentation {
         private void loadThumbsFor(final Catalogue.Game g) {
             if (g == null || g.isApp()) {
                 loadedFrameKey = "";
+                coverBmp = null;
                 thumbs = new ArrayList<>();
                 return;
             }
@@ -182,7 +186,24 @@ public final class DualScreenPresentation extends Presentation {
             loadedFrameKey = key;
             final List<File> stateDirs = listener.dualStateDirs();
             final List<File> shotDirs = listener.dualScreenshotDirs();
+            final File boxartDir = listener.dualBoxartDir();
+            final File artDir = library != null ? library.artDir() : null;
             loader.execute(() -> {
+                Bitmap decodedCover = null;
+                File cf = null;
+                String artPath = g.boxArt();
+                if (artPath != null && !artPath.isEmpty()) {
+                    File cand = artPath.startsWith("/") ? new File(artPath)
+                        : (artDir != null ? new File(artDir, artPath) : new File(artPath));
+                    if (cand.isFile()) cf = cand;
+                }
+                if (cf == null) cf = ArtFetcher.existingCachedArt(boxartDir, g);
+                if (cf != null && cf.isFile()) {
+                    BitmapFactory.Options co = new BitmapFactory.Options();
+                    co.inSampleSize = 2;
+                    decodedCover = BitmapFactory.decodeFile(cf.getPath(), co);
+                }
+
                 List<String> names = new ArrayList<>();
                 if (!g.file().isEmpty()) names.add(LastFrame.basename(g.file()));
                 names.add(g.setTitle());
@@ -197,8 +218,10 @@ public final class DualScreenPresentation extends Presentation {
                         decoded.add(new FrameThumb(b, f.source, f.isState, f.isAutoState, f.stateSlot));
                     }
                 }
+                final Bitmap finalCover = decodedCover;
                 ui.post(() -> {
                     if (key.equals(loadedFrameKey)) {
+                        coverBmp = finalCover;
                         thumbs = decoded;
                         invalidate();
                     }
@@ -216,6 +239,11 @@ public final class DualScreenPresentation extends Presentation {
             }
 
             c.drawColor(theme.ground);
+            // Subtle skin-matched hairline along hinge edge
+            p.setColor(theme.accent);
+            p.setAlpha(theme.light ? 180 : 120);
+            c.drawRect(0f, 0f, w, 3f, p);
+            p.setAlpha(255);
             float pad = Math.max(24f, w * 0.032f);
             float dockH = Math.max(78f, h * 0.105f);
             float dockTop = h - pad - dockH;
@@ -315,23 +343,37 @@ public final class DualScreenPresentation extends Presentation {
             String favTxt = isFav ? "★ FAVOURITE" : "☆ FAVOURITE";
             c.drawText(favTxt, favBtn.centerX() - p.measureText(favTxt) / 2f, favBtn.centerY() + 7f, p);
 
-            float textMax = playBtn.left - left - 40f;
+            float textLeft = left + 22f;
+            if (coverBmp != null && !coverBmp.isRecycled()) {
+                float ch = headH - 32f;
+                float aspect = Math.max(0.62f, Math.min(1.45f, coverBmp.getWidth() / (float) Math.max(1, coverBmp.getHeight())));
+                float cw = Math.min(148f, ch * aspect);
+                RectF covRect = new RectF(left + 18f, top + 16f, left + 18f + cw, top + 16f + ch);
+                c.drawBitmap(coverBmp, null, covRect, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.5f);
+                p.setColor(theme.borderStrong);
+                c.drawRoundRect(covRect, 6f, 6f, p);
+                p.setStyle(Paint.Style.FILL);
+                textLeft = covRect.right + 20f;
+            }
+            float textMax = playBtn.left - textLeft - 20f;
             p.setTypeface(monoBold);
             p.setTextSize(17f);
             p.setColor(theme.accent);
-            c.drawText(trim(focused.systemName().toUpperCase(Locale.ROOT), textMax), left + 22f, top + 36f, p);
+            c.drawText(trim(focused.systemName().toUpperCase(Locale.ROOT), textMax), textLeft, top + 36f, p);
 
             p.setTypeface(bold);
             p.setTextSize(34f);
             p.setColor(theme.ink);
-            c.drawText(trim(focused.setTitle(), textMax), left + 22f, top + 82f, p);
+            c.drawText(trim(focused.setTitle(), textMax), textLeft, top + 82f, p);
 
             Launcher.Readiness rd = listener.dualReadiness(focused);
             p.setTypeface(sans);
             p.setTextSize(20f);
             p.setColor(rd != null && rd.ready ? theme.ok : theme.warn);
             String rdStr = rd != null ? ((rd.ready ? "● Ready · " : "● ") + rd.reason) : "Checking route…";
-            c.drawText(trim(rdStr, textMax), left + 22f, top + 120f, p);
+            c.drawText(trim(rdStr, textMax), textLeft, top + 120f, p);
 
             String meta = focused.get("developer");
             String genre = focused.get("genre");
@@ -344,10 +386,10 @@ public final class DualScreenPresentation extends Presentation {
                 p.setTypeface(mono);
                 p.setTextSize(17f);
                 p.setColor(theme.quiet);
-                c.drawText(trim(meta, textMax), left + 22f, top + 148f, p);
+                c.drawText(trim(meta, textMax), textLeft, top + 148f, p);
             }
 
-            // Card 2: Time Machine Save-State Polaroids OR Stopping Note & Synopsis
+            // Card 2: Time Machine Instant-Film Polaroids OR Stopping Note & Synopsis
             float midTop = card.bottom + 18f;
             RectF mid = new RectF(left, midTop, right, bottom);
             fillSlab(c, mid, r, false);
@@ -370,21 +412,24 @@ public final class DualScreenPresentation extends Presentation {
                     float tx = mid.left + 22f + i * (tw + gap);
                     RectF tile = new RectF(tx, thTop, tx + tw, thBot);
                     thumbHits.add(tile);
-                    p.setColor(theme.ground);
-                    c.drawRoundRect(tile, 12f, 12f, p);
-                    RectF imgRect = new RectF(tile.left + 8f, tile.top + 8f, tile.right - 8f, tile.bottom - 44f);
+                    // Instant-film Polaroid frame (warm matte cream stock + dark ink caption strip)
+                    p.setColor(0xFFF4F0E8);
+                    c.drawRoundRect(tile, 8f, 8f, p);
+                    RectF imgRect = new RectF(tile.left + 10f, tile.top + 10f, tile.right - 10f, tile.bottom - 52f);
+                    p.setColor(0xFF101216);
+                    c.drawRect(imgRect, p);
                     if (ft.bmp != null && !ft.bmp.isRecycled()) {
                         c.drawBitmap(ft.bmp, null, imgRect, p);
                     }
                     p.setTypeface(monoBold);
                     p.setTextSize(16f);
-                    p.setColor(ft.slot >= 0 ? theme.accent : theme.ink);
-                    String cap = ft.slot >= 0 ? ("▶ " + ft.label) : ft.label;
-                    c.drawText(trim(cap, tile.width() - 16f), tile.left + 10f, tile.bottom - 14f, p);
+                    p.setColor(ft.isState ? 0xFF181715 : 0xFF525660);
+                    String cap = ft.isState ? ("▶ " + ft.label) : ft.label;
+                    c.drawText(trim(cap, tile.width() - 20f), tile.left + 12f, tile.bottom - 18f, p);
                     p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(1.5f);
-                    p.setColor(ft.slot >= 0 ? theme.accent : theme.border);
-                    c.drawRoundRect(tile, 12f, 12f, p);
+                    p.setStrokeWidth(ft.isState ? 2f : 1.2f);
+                    p.setColor(ft.isState ? theme.accent : 0x44181715);
+                    c.drawRoundRect(tile, 8f, 8f, p);
                     p.setStyle(Paint.Style.FILL);
                 }
             } else {

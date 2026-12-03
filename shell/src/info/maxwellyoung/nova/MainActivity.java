@@ -900,6 +900,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
     @Override public List<File> dualStateDirs() { return stateDirs(); }
     @Override public List<File> dualScreenshotDirs() { return screenshotDirs(); }
+    @Override public File dualBoxartDir() { return boxartDir(); }
     @Override public Prefs dualPrefs() { return prefs; }
 
     @Override public StorageAudit.Report scanStorage() {
