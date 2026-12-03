@@ -777,36 +777,49 @@ public final class LogicTests {
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
         check(ArtFetcher.isPngBytes(goodPng) && !ArtFetcher.isPngBytes(new byte[] {1, 2, 3}), "ArtFetcher verifies PNG magic header");
 
+        check(DualScreenMath.shelfGridCols(1240, 1080) == 4, "AYN Thor 1240x1080 bottom uses 4-column cartridge shelf");
         check(DualScreenMath.systemGridCols(1240, 1080) == 3, "AYN Thor 1240x1080 bottom uses 3-column system grid");
         check(DualScreenMath.systemGridCols(1920, 1080) == 4, "16:9 secondary display uses 4-column system grid");
-        check(DualScreenMath.hitTab(150, 1010, 1240, 1080) == DualScreenMath.TAB_DECK, "Thor bottom dock hits DECK tab");
-        check(DualScreenMath.hitTab(460, 1010, 1240, 1080) == DualScreenMath.TAB_JUMP, "Thor bottom dock hits JUMP tab");
-        check(DualScreenMath.hitTab(780, 1010, 1240, 1080) == DualScreenMath.TAB_WHEEL, "Thor bottom dock hits WHEEL tab");
-        check(DualScreenMath.hitTab(1090, 1010, 1240, 1080) == DualScreenMath.TAB_SYSTEM, "Thor bottom dock hits SYSTEM tab");
+        check(DualScreenMath.hitTab(150, 1010, 1240, 1080) == DualScreenMath.TAB_SHELF, "Thor bottom dock hits SHELF tab");
+        check(DualScreenMath.hitTab(460, 1010, 1240, 1080) == DualScreenMath.TAB_SAVES, "Thor bottom dock hits SAVES tab");
+        check(DualScreenMath.hitTab(780, 1010, 1240, 1080) == DualScreenMath.TAB_COMPANION, "Thor bottom dock hits COMPANION tab");
+        check(DualScreenMath.hitTab(1090, 1010, 1240, 1080) == DualScreenMath.TAB_DOCK, "Thor bottom dock hits DOCK tab");
         check(DualScreenMath.hitTab(620, 400, 1240, 1080) == -1, "mid-screen tap outside dock returns -1");
         check(DualScreenMath.hitSystemCell(100, 150, 40, 100, 1200, 800, 3, 9, 14) == 0, "system grid hits cell 0");
         check(DualScreenMath.hitAlphaJump(50, 40, 1200) == '#', "alpha jump left edge hits #");
         check(DualScreenMath.hitAlphaJump(1190, 40, 1200) == 'Z', "alpha jump right edge hits Z");
+        check(Math.abs(DualScreenMath.sliderFraction(150f, 100f, 300f) - 0.25f) < 0.01f, "sliderFraction maps horizontal touch");
+        check(DualScreenMath.supportsStateLaunch("snes") && !DualScreenMath.supportsStateLaunch("ps2")
+            && !DualScreenMath.supportsStateLaunch("gc"), "supportsStateLaunch matches RetroArch vs standalone routes");
+        check(DualScreenMath.systemHotkeys("ps2").length == 4 && DualScreenMath.systemHotkeys("snes").length == 4,
+            "systemHotkeys provides per-system companion cheat sheets");
         check(DualScreenMath.scrubPeekFraction(220f, 800f) >= 0.49f && DualScreenMath.scrubPeekFraction(0f, 800f) == 0f,
-            "deck 3D case scrub maps drag delta to normalized peek fraction");
+            "saves 3D case scrub maps drag delta to normalized peek fraction");
         check(Math.abs(DualScreenMath.standbyDriftX(90_000L)) <= 18.01f
             && Math.abs(DualScreenMath.standbyDriftY(60_000L)) <= 12.01f, "dual standby OLED drift stays bounded");
 
         // SelfUpdate pure-Java semver, keyed SHA-256 / GitHub asset digest, fail-closed verification
-        check(SelfUpdate.compareSemver("v0.2.1", "0.1.0") > 0, "SelfUpdate detects newer minor semver");
+        check(SelfUpdate.compareSemver("v0.2.2", "0.2.1") > 0, "SelfUpdate detects newer patch semver");
         check(SelfUpdate.compareSemver("v0.1.0-nova-shell", "0.1.0") == 0, "SelfUpdate detects equal semver");
         check(SelfUpdate.compareSemver("v0.0.9", "0.1.0") < 0, "SelfUpdate detects older semver");
         String fakeSha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         check(fakeSha.equals(SelfUpdate.extractSha256ForAsset("Release notes\n" + fakeSha + "  koma.apk\n", "koma.apk")),
-            "SelfUpdate extracts keyed SHA-256 bound to asset name");
+            "SelfUpdate extracts keyed SHA-256 bound to exact asset token");
+        check("".equals(SelfUpdate.extractSha256ForAsset("Release notes\n" + fakeSha + "  fake-koma.apk\n", "koma.apk")),
+            "SelfUpdate rejects substring filename match for SHA-256");
         check("".equals(SelfUpdate.extractSha256ForAsset("Release notes\n" + fakeSha + "  other.zip\n", "koma.apk")),
             "SelfUpdate ignores SHA-256 for a different asset");
-        String fakeRelJson = "{\"tag_name\":\"v0.2.1\",\"body\":\"notes\",\"assets\":["
-            + "{\"name\":\"koma.apk\",\"size\":240000,\"digest\":\"sha256:" + fakeSha + "\",\"browser_download_url\":\"https://github.com/maxwellyoung/nova-library/releases/download/v0.2.1/koma.apk\"}"
+        String fakeRelJson = "{\"tag_name\":\"v0.2.2\",\"body\":\"notes\",\"assets\":["
+            + "{\"name\":\"koma.apk\",\"size\":240000,\"digest\":\"sha256:" + fakeSha + "\",\"browser_download_url\":\"https://github.com/maxwellyoung/nova-library/releases/download/v0.2.2/koma.apk\"}"
             + "]}";
-        SelfUpdate.Release rel = SelfUpdate.parseLatestRelease(fakeRelJson, "0.2.0");
+        SelfUpdate.Release rel = SelfUpdate.parseLatestRelease(fakeRelJson, "0.2.1");
         check(rel != null && rel.isNewer && "koma.apk".equals(rel.apkName) && fakeSha.equals(rel.sha256),
             "SelfUpdate prefers GitHub asset digest and koma.apk");
+        String unrelatedApkJson = "{\"tag_name\":\"v0.2.2\",\"body\":\"notes\",\"assets\":["
+            + "{\"name\":\"random-tool.apk\",\"size\":100,\"digest\":\"sha256:" + fakeSha + "\",\"browser_download_url\":\"https://github.com/maxwellyoung/nova-library/releases/download/v0.2.2/random-tool.apk\"}"
+            + "]}";
+        check(SelfUpdate.parseLatestRelease(unrelatedApkJson, "0.2.1") == null,
+            "SelfUpdate rejects unrelated non-koma APK asset names");
         check(!SelfUpdate.isTrustedDownloadUrl("https://evil.example.com/koma.apk"), "SelfUpdate blocks untrusted hosts");
         File shaTmp = File.createTempFile("koma-sha-", ".bin");
         shaTmp.deleteOnExit();
@@ -817,55 +830,72 @@ public final class LogicTests {
             && !SelfUpdate.verifySha256(shaTmp, ""),
             "SelfUpdate verifies SHA-256 and fails closed on empty digest");
 
-        // CrashGuard pure-Java rapid + rolling 2-minute window Safe Mode state machine
+        // CrashGuard pure-Java rapid + true rolling 2-minute window Safe Mode state machine
         File cgDir = java.nio.file.Files.createTempDirectory("koma-cg-").toFile();
         File cgState = new File(cgDir, "crash-guard.tsv");
         File cgLog = new File(cgDir, "crash-latest.txt");
         CrashGuard.State s0 = CrashGuard.load(cgState);
         check(!s0.safeMode && s0.rapidCrashes == 0, "CrashGuard starts clean");
-        CrashGuard.State s1 = CrashGuard.recordCrash(cgState, cgLog, 100_000L, "0.2.1", 33, new RuntimeException("bad bitmap"));
-        check(!s1.safeMode && s1.rapidCrashes == 1 && cgLog.isFile(), "single crash writes log without forcing Safe Mode");
-        // Post-boot crashes spaced 45s apart (outside 30s rapid window, inside 2-min rolling window)
-        CrashGuard.State s1b = CrashGuard.recordCrash(cgState, cgLog, 145_000L, "0.2.1", 33, new RuntimeException("bad cover 2"));
-        check(!s1b.safeMode && s1b.windowCrashes == 2, "two crashes 45s apart track rolling window");
-        CrashGuard.State s1c = CrashGuard.recordCrash(cgState, cgLog, 190_000L, "0.2.1", 33, new RuntimeException("bad cover 3"));
-        check(s1c.safeMode && s1c.windowCrashes == 3, "three crashes in rolling 2-min window enter Safe Mode");
+        // True rolling window check: 0s, 65s, 130s must NOT trigger Safe Mode (span = 130s > 120s)
+        CrashGuard.recordCrash(cgState, cgLog, 100_000L, "0.2.2", 33, new RuntimeException("gap1"));
+        CrashGuard.recordCrash(cgState, cgLog, 165_000L, "0.2.2", 33, new RuntimeException("gap2"));
+        CrashGuard.State sGap = CrashGuard.recordCrash(cgState, cgLog, 230_000L, "0.2.2", 33, new RuntimeException("gap3"));
+        check(!sGap.safeMode && sGap.windowCrashes == 2,
+            "three crashes at 0/65/130s do NOT trip rolling 2-min Safe Mode");
         CrashGuard.exitSafeMode(cgState);
-        CrashGuard.recordCrash(cgState, cgLog, 300_000L, "0.2.1", 33, new IllegalStateException("boot1"));
-        CrashGuard.State s2 = CrashGuard.recordCrash(cgState, cgLog, 312_000L, "0.2.1", 33, new IllegalStateException("boot2"));
+        CrashGuard.State s1 = CrashGuard.recordCrash(cgState, cgLog, 500_000L, "0.2.2", 33, new RuntimeException("bad bitmap"));
+        check(!s1.safeMode && s1.rapidCrashes == 1 && cgLog.isFile(), "single crash writes log without forcing Safe Mode");
+        CrashGuard.State s1b = CrashGuard.recordCrash(cgState, cgLog, 550_000L, "0.2.2", 33, new RuntimeException("bad cover 2"));
+        check(!s1b.safeMode && s1b.windowCrashes == 2, "two crashes 50s apart track rolling window");
+        CrashGuard.State s1c = CrashGuard.recordCrash(cgState, cgLog, 610_000L, "0.2.2", 33, new RuntimeException("bad cover 3"));
+        check(s1c.safeMode && s1c.windowCrashes == 3, "three crashes within 110s enter Safe Mode");
+        CrashGuard.exitSafeMode(cgState);
+        CrashGuard.recordCrash(cgState, cgLog, 800_000L, "0.2.2", 33, new IllegalStateException("boot1"));
+        CrashGuard.State s2 = CrashGuard.recordCrash(cgState, cgLog, 812_000L, "0.2.2", 33, new IllegalStateException("boot2"));
         check(s2.safeMode && s2.rapidCrashes == 2 && s2.lastError.contains("IllegalStateException"),
             "two crashes within 30s automatically enter Safe Mode");
         CrashGuard.State s3 = CrashGuard.exitSafeMode(cgState);
         check(!s3.safeMode && s3.rapidCrashes == 0, "exitSafeMode clears Safe Mode cleanly");
 
-        // SetupHub ecosystem catalog, DroidDeck launcher ID, and schema-valid Obtainium pack export
+        // SetupHub ecosystem catalog, Syncthing-Fork ID, DuckStation Play URL, and double-parsed Obtainium pack
         java.util.Set<String> mySys = new java.util.HashSet<>(Arrays.asList("snes", "ps2", "3ds", "windows"));
         List<SetupHub.StatusItem> hub = SetupHub.evaluate(
-            pkg -> pkg.equals("com.retroarch.aarch64") || pkg.equals("com.droiddeck.launcher"), mySys);
+            pkg -> pkg.equals("com.retroarch.aarch64")
+                || pkg.equals("com.droiddeck.launcher")
+                || pkg.equals("com.github.catfriend1.syncthingfork"), mySys);
         check(hub.size() >= 15, "SetupHub includes complete modern handheld stack");
-        boolean droidInstalled = false, hasEden = false, hasAzahar = false;
+        boolean droidInstalled = false, syncInstalled = false, duckPlay = false, hasEden = false;
         for (SetupHub.StatusItem it : hub) {
             if ("droiddeck".equals(it.entry.id)) droidInstalled = it.installed;
+            if ("syncthing".equals(it.entry.id)) syncInstalled = it.installed;
+            if ("duckstation".equals(it.entry.id)) duckPlay = it.entry.url.contains("play.google.com") && it.entry.obtainiumUrl.isEmpty();
             if ("eden".equals(it.entry.id)) hasEden = true;
-            if ("azahar".equals(it.entry.id)) hasAzahar = true;
         }
-        check(droidInstalled && hasEden && hasAzahar, "SetupHub detects com.droiddeck.launcher and includes Eden and Azahar");
+        check(droidInstalled && syncInstalled && duckPlay && hasEden,
+            "SetupHub detects DroidDeck + Syncthing-Fork ID and points DuckStation to Google Play");
         check(hub.get(0).needed && !hub.get(0).installed, "SetupHub prioritizes missing emulators needed by present ROMs first");
         String packJson = SetupHub.buildObtainiumPackJson();
         Map<String, Object> parsedPack = Json.obj(Json.parse(packJson));
         List<Object> packApps = Json.arr(parsedPack.get("apps"));
         check(packApps.size() >= 8, "SetupHub exports valid parseable Obtainium pack JSON");
-        boolean allHaveAuthorAndSettings = true, badDolphinOrPpsspp = false;
+        boolean allValidInner = true, badRepo = false, anyPrerelease = false;
         for (Object o : packApps) {
             Map<String, Object> app = Json.obj(o);
-            if (Json.str(app, "author").isEmpty() || Json.str(app, "additionalSettings").isEmpty()) {
-                allHaveAuthorAndSettings = false;
+            String add = Json.str(app, "additionalSettings");
+            if (Json.str(app, "author").isEmpty() || add.isEmpty()) {
+                allValidInner = false;
+                continue;
             }
+            Map<String, Object> inner = Json.obj(Json.parse(add));
+            if (inner.isEmpty() || Json.str(inner, "appName").isEmpty()) allValidInner = false;
+            if (Boolean.TRUE.equals(inner.get("includePrereleases"))) anyPrerelease = true;
             String u = Json.str(app, "url");
-            if (u.contains("dolphin-emu/dolphin") || u.contains("hrydgard/ppsspp")) badDolphinOrPpsspp = true;
+            if (u.contains("dolphin-emu/dolphin") || u.contains("hrydgard/ppsspp") || u.contains("stenzek/duckstation")) {
+                badRepo = true;
+            }
         }
-        check(allHaveAuthorAndSettings && !badDolphinOrPpsspp,
-            "Obtainium pack includes author + additionalSettings and excludes non-APK GitHub repos");
+        check(allValidInner && !badRepo && !anyPrerelease,
+            "Obtainium pack inner additionalSettings parses cleanly for every app with stable-only channel");
     }
 
     static String hex(byte[] b) {

@@ -361,7 +361,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         if (requestCode == REQ_ROLE_HOME) {
             refreshDefaultHome();
             if (view != null) {
-                if (cachedDefaultHome) view.say("Nova set as Default Home");
+                if (cachedDefaultHome) view.say("Koma set as Default Home");
                 view.invalidate();
             }
         }
@@ -681,6 +681,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final Map<String, Notebook> notebooks = new HashMap<>();
     private SaveCopies saveCopies;
     private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ExecutorService controlWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     @Override public Notebook notebook(String edition) {
         Notebook nb = notebooks.get(edition);
@@ -764,7 +765,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             }
             if (getPackageName().equals(ri.activityInfo.packageName)) {
                 cachedDefaultHome = true;
-                cachedDefaultHomeLabel = "Nova (active)";
+                cachedDefaultHomeLabel = "Koma (active)";
                 return;
             }
             cachedDefaultHome = false;
@@ -930,12 +931,91 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     @Override public void onDualPlay(Catalogue.Game game) { play(game); }
     @Override public void onDualPlayState(Catalogue.Game game, int slot, boolean autoState) { playWithState(game, slot, autoState); }
+    @Override public void onDualSelectGame(Catalogue.Game game) {
+        if (view != null && game != null) view.selectGameFromCompanion(game);
+    }
     @Override public void onDualToggleFavourite(Catalogue.Game game) { if (view != null) view.toggleFavouriteGame(game); }
     @Override public void onDualFlipCase() { if (view != null) view.flipFromCompanion(); }
     @Override public void onDualFlipPeek(float fraction) { if (view != null) view.flipPeekFromCompanion(fraction); }
     @Override public void onDualOpenSystem(String systemId) { if (view != null) view.openSystemFromCompanion(systemId); }
     @Override public void onDualJumpLetter(char letter) { if (view != null) view.jumpLetterFromCompanion(letter); }
     @Override public void onDualOpenRoulette() { if (view != null) view.openRouletteFromCompanion(); }
+    @Override public void onDualAppendNote(Catalogue.Game game, String tag) {
+        if (game == null || tag == null || tag.trim().isEmpty()) return;
+        Notebook nb = notebook(game.noteKey());
+        Notebook.Note cur = nb.stopping();
+        String existing = cur != null ? cur.text.trim() : "";
+        String nextText = existing.isEmpty() ? tag.trim() : (existing + " · " + tag.trim());
+        try {
+            String err = nb.add(nextText, System.currentTimeMillis());
+            if (view != null) {
+                view.say(err != null ? err : ("Saved note: " + tag.trim()));
+                view.invalidate();
+            }
+        } catch (IOException e) {
+            if (view != null) view.say("Could not save note: " + e.getMessage());
+        }
+        syncDualScreen();
+    }
+    @Override public void onDualOpenCompanionUrl(String url) {
+        if (url == null || url.isEmpty()) return;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (dualDisplayId >= 0) {
+                android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();
+                opts.setLaunchDisplayId(dualDisplayId);
+                startActivity(i, opts.toBundle());
+            } else {
+                startActivity(i);
+            }
+        } catch (RuntimeException e) {
+            openExternalUrl(url);
+        }
+    }
+    @Override public void onDualOpenDroidDeck() {
+        String[] pkgs = new String[] {"com.droiddeck.launcher", "com.droiddeck.app", "dev.droiddeck.app"};
+        for (String pkg : pkgs) {
+            if (launcher != null && launcher.installed(pkg)) {
+                openPackage(pkg);
+                return;
+            }
+        }
+        if (view != null) {
+            view.openSetupHub();
+            view.say("DroidDeck not installed yet · open in Setup Hub");
+        }
+    }
+    @Override public void onDualSetBrightness(int pct) {
+        int clamped = Math.max(10, Math.min(100, pct));
+        if (prefs.brightnessPct != clamped) {
+            prefs.brightnessPct = clamped;
+            savePrefs();
+            syncDualScreen();
+        }
+    }
+    @Override public void onDualSetVolume(int pct) {
+        int clamped = Math.max(0, Math.min(100, pct));
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) {
+                int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                int target = Math.round(max * (clamped / 100f));
+                am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0);
+            }
+        } catch (RuntimeException ignored) {}
+        syncDualScreen();
+    }
+    @Override public int dualVolumePct() {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) {
+                int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                if (max > 0) return Math.round(100f * am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) / max);
+            }
+        } catch (RuntimeException ignored) {}
+        return 60;
+    }
     @Override public void onDualCycleSkin() {
         Themes.Palette next = Themes.step(preferredTheme, 1);
         saveThemeId(next.id);
@@ -964,11 +1044,11 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
         final String curVer = currentAppVersion();
         if (view != null) view.say("Checking GitHub Releases (v" + curVer + ")...");
-        background(() -> {
+        controlWorker.execute(() -> {
             try {
                 SelfUpdate.Release rel = SelfUpdate.fetchLatest(curVer);
                 if (rel == null) {
-                    ui.post(() -> { if (view != null) view.say("No APK asset found on latest release"); });
+                    ui.post(() -> { if (view != null) view.say("No Koma APK asset found on latest release"); });
                     return;
                 }
                 if (!rel.isNewer) {
@@ -978,6 +1058,13 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                 ui.post(() -> { if (view != null) view.say("Downloading Koma " + rel.tag + "..."); });
                 File dest = new File(new File(getCacheDir(), "update"), rel.apkName);
                 SelfUpdate.downloadApk(rel, dest);
+                String archiveErr = verifyUpdateArchive(dest);
+                if (archiveErr != null) {
+                    dest.delete();
+                    final String errMsg = archiveErr;
+                    ui.post(() -> { if (view != null) view.say("Update rejected: " + errMsg); });
+                    return;
+                }
                 ui.post(() -> launchApkInstaller(dest, rel.tag));
             } catch (Exception e) {
                 final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
@@ -986,6 +1073,43 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                 updateRunning.set(false);
             }
         });
+    }
+
+    /** Verifies downloaded APK package name, versionCode upgrade, and signing certificate match before installer handoff. */
+    @SuppressWarnings("deprecation")
+    private String verifyUpdateArchive(File apkFile) {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            int flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES;
+            android.content.pm.PackageInfo arch = pm.getPackageArchiveInfo(apkFile.getPath(), flags);
+            if (arch == null) return "unreadable APK archive";
+            if (!getPackageName().equals(arch.packageName)) {
+                return "package mismatch (" + arch.packageName + ")";
+            }
+            android.content.pm.PackageInfo installed = pm.getPackageInfo(getPackageName(), flags);
+            if (installed != null && arch.getLongVersionCode() <= installed.getLongVersionCode()) {
+                return "archive version is not newer";
+            }
+            if (installed != null && installed.signingInfo != null && arch.signingInfo != null) {
+                android.content.pm.Signature[] curSigs = installed.signingInfo.getApkContentsSigners();
+                android.content.pm.Signature[] newSigs = arch.signingInfo.getApkContentsSigners();
+                boolean matched = false;
+                if (curSigs != null && newSigs != null) {
+                    for (android.content.pm.Signature a : curSigs) {
+                        for (android.content.pm.Signature b : newSigs) {
+                            if (java.util.Arrays.equals(a.toByteArray(), b.toByteArray())) {
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!matched) return "signing certificate mismatch";
+            }
+            return null;
+        } catch (RuntimeException | android.content.pm.PackageManager.NameNotFoundException e) {
+            return "archive verification failed";
+        }
     }
 
     private void launchApkInstaller(File apkFile, String tag) {
@@ -1003,7 +1127,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            if (view != null) view.say("SHA-256 verified · installing Koma " + tag);
+            if (view != null) view.say("Verified Koma " + tag + " · opening installer");
         } catch (RuntimeException e) {
             if (view != null) view.say("Could not open Android installer: " + e.getMessage());
         }
@@ -1021,16 +1145,17 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
 
     @Override public void exportObtainiumPack() {
-        background(() -> {
+        controlWorker.execute(() -> {
             try {
                 File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                if (dlDir != null && !dlDir.isDirectory()) dlDir.mkdirs();
-                File out = new File(dlDir != null ? dlDir : getFilesDir(), "koma-obtainium-pack.json");
+                boolean usedDownloads = dlDir != null && (dlDir.isDirectory() || dlDir.mkdirs());
+                File out = new File(usedDownloads ? dlDir : getFilesDir(), "koma-obtainium-pack.json");
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
                     fos.write(SetupHub.buildObtainiumPackJson().getBytes(StandardCharsets.UTF_8));
                 }
+                final String label = usedDownloads ? "Download/koma-obtainium-pack.json" : out.getPath();
                 ui.post(() -> {
-                    if (view != null) view.say("Saved Obtainium pack to Download/koma-obtainium-pack.json");
+                    if (view != null) view.say("Saved Obtainium pack to " + label);
                 });
             } catch (Exception e) {
                 ui.post(() -> {
@@ -1041,7 +1166,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
 
     @Override public void clearArtCache() {
-        background(() -> {
+        controlWorker.execute(() -> {
             // Only clear app-owned temp/cache storage; NEVER touch user-managed /sdcard/Nova/boxart
             File cache = getCacheDir();
             int deleted = (cache != null && cache.isDirectory()) ? deleteChildren(cache) : 0;
@@ -1176,7 +1301,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
                 if (e.getRepeatCount() == 0) {
-                    if (!Environment.isExternalStorageManager()) askForFiles();
+                    if (!safeModeActive && !Environment.isExternalStorageManager()) askForFiles();
                     else view.select();
                 }
                 return true;

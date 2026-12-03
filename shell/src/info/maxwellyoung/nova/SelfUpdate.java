@@ -95,18 +95,36 @@ public final class SelfUpdate {
         return true;
     }
 
-    /** Extracts a 64-hex SHA-256 bound specifically to assetName (e.g. "<hex>  koma.apk" or "koma.apk: <hex>"). */
+    /** Extracts a 64-hex SHA-256 bound to an exact filename token (e.g. "<hex>  koma.apk" or "koma.apk: <hex>"). */
     public static String extractSha256ForAsset(String body, String assetName) {
         if (body == null || body.length() < 64 || assetName == null || assetName.isEmpty()) return "";
         String target = assetName.toLowerCase(Locale.ROOT);
         String[] lines = body.replace('\r', '\n').split("\n");
         for (String rawLine : lines) {
             String line = rawLine.trim();
-            if (!line.toLowerCase(Locale.ROOT).contains(target)) continue;
+            if (!lineHasExactAssetToken(line, target)) continue;
             String hex = findFirstHex64(line);
             if (!hex.isEmpty()) return hex;
         }
         return "";
+    }
+
+    private static boolean lineHasExactAssetToken(String line, String targetLower) {
+        String lower = line.toLowerCase(Locale.ROOT);
+        int pos = 0;
+        while ((pos = lower.indexOf(targetLower, pos)) >= 0) {
+            boolean startOk = pos == 0 || isTokenBoundary(lower.charAt(pos - 1));
+            int end = pos + targetLower.length();
+            boolean endOk = end == lower.length() || isTokenBoundary(lower.charAt(end));
+            if (startOk && endOk) return true;
+            pos = end;
+        }
+        return false;
+    }
+
+    private static boolean isTokenBoundary(char c) {
+        return Character.isWhitespace(c) || c == ':' || c == '`' || c == '*' || c == '"' || c == '\''
+            || c == '(' || c == ')' || c == '[' || c == ']' || c == ',' || c == ';';
     }
 
     private static String findFirstHex64(String text) {
@@ -159,9 +177,10 @@ public final class SelfUpdate {
                 String dl = Json.str(a, "browser_download_url");
                 long sz = Json.num(a, "size");
                 String dig = parseAssetDigestField(Json.str(a, "digest"));
-                if (!name.toLowerCase(Locale.ROOT).endsWith(".apk") || !isTrustedDownloadUrl(dl)) continue;
-                int rank = name.equalsIgnoreCase("koma.apk") ? 3
-                    : (name.equalsIgnoreCase("nova.apk") ? 2 : 1);
+                if (!isTrustedDownloadUrl(dl)) continue;
+                int rank = name.equalsIgnoreCase("koma.apk") ? 2
+                    : (name.equalsIgnoreCase("nova.apk") ? 1 : 0);
+                if (rank <= 0) continue;
                 if (rank > bestRank) {
                     bestRank = rank;
                     bestName = name;
@@ -235,6 +254,7 @@ public final class SelfUpdate {
         File tmp = new File(dest.getPath() + ".part");
         HttpURLConnection conn = openFollowingTrustedRedirects(rel.downloadUrl, 5);
         long total = 0L;
+        boolean finalized = false;
         try {
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) throw new IOException("APK download HTTP " + code);
@@ -248,20 +268,20 @@ public final class SelfUpdate {
                     out.write(buf, 0, n);
                 }
             }
+            if (rel.bytes > 0L && total != rel.bytes) {
+                throw new IOException("Downloaded APK size mismatch (" + total + " vs " + rel.bytes + " B)");
+            }
+            if (!verifySha256(tmp, rel.sha256)) {
+                throw new IOException("Downloaded APK failed SHA-256 verification");
+            }
+            if (dest.exists()) dest.delete();
+            if (!tmp.renameTo(dest)) throw new IOException("Could not finalize downloaded APK");
+            finalized = true;
+            return dest;
         } finally {
             conn.disconnect();
+            if (!finalized && tmp.exists()) tmp.delete();
         }
-        if (rel.bytes > 0L && total != rel.bytes) {
-            tmp.delete();
-            throw new IOException("Downloaded APK size mismatch (" + total + " vs " + rel.bytes + " B)");
-        }
-        if (!verifySha256(tmp, rel.sha256)) {
-            tmp.delete();
-            throw new IOException("Downloaded APK failed SHA-256 verification");
-        }
-        if (dest.exists()) dest.delete();
-        if (!tmp.renameTo(dest)) throw new IOException("Could not finalize downloaded APK");
-        return dest;
     }
 
     private static HttpURLConnection openFollowingTrustedRedirects(String startUrl, int maxHops) throws IOException {

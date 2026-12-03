@@ -100,7 +100,7 @@ public final class SetupHub {
             "Keep saves and save states in sync across handhelds and PC",
             "https://github.com/researchxxl/syncthing-android/releases",
             "https://github.com/researchxxl/syncthing-android",
-            new String[] {"com.github.catfriend1.syncthingandroid"},
+            new String[] {"com.github.catfriend1.syncthingfork", "com.github.catfriend1.syncthingandroid"},
             new String[] {}
         ));
         list.add(new Entry(
@@ -131,9 +131,9 @@ public final class SetupHub {
         ));
         list.add(new Entry(
             "duckstation", "DuckStation", "stenzek", CAT_RETRO,
-            "PlayStation 1 with upscaling, PGXP, and instant save-state thumbnails",
-            "https://github.com/stenzek/duckstation/releases",
-            "https://github.com/stenzek/duckstation",
+            "PlayStation 1 with upscaling and PGXP (Android releases via Google Play)",
+            "https://play.google.com/store/apps/details?id=com.github.stenzek.duckstation",
+            "",
             new String[] {"com.github.stenzek.duckstation"},
             new String[] {"psx", "ps1"}
         ));
@@ -235,17 +235,17 @@ public final class SetupHub {
         return ordered;
     }
 
-    /** Generates a schema-valid Obtainium multi-app export JSON including required author & additionalSettings. */
+    /** Generates a schema-valid Obtainium multi-app export JSON including required author & double-encoded additionalSettings. */
     public static String buildObtainiumPackJson() {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n  \"apps\": [\n");
         appendObtainiumApp(sb, "info.maxwellyoung.nova", "https://github.com/maxwellyoung/nova-library",
-            "maxwellyoung", "Koma", "(koma|nova)\\\\.apk$", true);
+            "maxwellyoung", "Koma", "^koma\\.apk$", true);
         for (Entry e : CATALOG) {
             if (e.obtainiumUrl == null || e.obtainiumUrl.isEmpty()) continue;
             String pkg = e.packages.length > 0 ? e.packages[0] : ("app." + e.id);
             sb.append(",\n");
-            appendObtainiumApp(sb, pkg, e.obtainiumUrl, e.author, e.name, "", false);
+            appendObtainiumApp(sb, pkg, e.obtainiumUrl, e.author, e.name, "", true);
         }
         sb.append("\n  ]\n}\n");
         return sb.toString();
@@ -253,17 +253,17 @@ public final class SetupHub {
 
     private static void appendObtainiumApp(StringBuilder sb, String id, String url, String author,
                                            String name, String apkRegex, boolean stableOnly) {
-        String addSettings = "{\\\"includePrereleases\\\":" + (!stableOnly)
-            + ",\\\"fallbackToOlderReleases\\\":true"
-            + ",\\\"apkFilterRegEx\\\":\\\"" + apkRegex + "\\\""
-            + ",\\\"appName\\\":\\\"" + escape(name) + "\\\"}";
+        String innerJson = "{\"includePrereleases\":" + (!stableOnly)
+            + ",\"fallbackToOlderReleases\":true"
+            + ",\"apkFilterRegEx\":\"" + escape(apkRegex) + "\""
+            + ",\"appName\":\"" + escape(name) + "\"}";
         sb.append("    {\n");
         sb.append("      \"id\": \"").append(escape(id)).append("\",\n");
         sb.append("      \"url\": \"").append(escape(url)).append("\",\n");
         sb.append("      \"author\": \"").append(escape(author)).append("\",\n");
         sb.append("      \"name\": \"").append(escape(name)).append("\",\n");
         sb.append("      \"preferredApkIndex\": 0,\n");
-        sb.append("      \"additionalSettings\": \"").append(addSettings).append("\"\n");
+        sb.append("      \"additionalSettings\": \"").append(escape(innerJson)).append("\"\n");
         sb.append("    }");
     }
 

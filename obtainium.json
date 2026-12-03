@@ -1,8 +1,12 @@
 {
-  "id": "info.maxwellyoung.nova",
-  "url": "https://github.com/maxwellyoung/nova-library",
-  "author": "maxwellyoung",
-  "name": "Koma",
-  "preferredApkIndex": 0,
-  "additionalSettings": "{\"includePrereleases\":false,\"fallbackToOlderReleases\":true,\"filterReleaseTitlesByRegEx\":\"\",\"filterReleaseNotesByRegEx\":\"\",\"verifyLatestTag\":false,\"dontSortReleasesList\":false,\"useLatestAssetDateAsReleaseDate\":false,\"trackOnly\":false,\"versionExtractionRegEx\":\"\",\"matchGroupToUse\":\"\",\"versionDetection\":true,\"releaseDateAsVersion\":false,\"useVersionCodeAsOSVersion\":false,\"apkFilterRegEx\":\"(koma|nova)\\\\.apk$\",\"invertAPKFilter\":false,\"autoApkFilterByArch\":false,\"appName\":\"Koma\",\"shizukuPretendToBeGooglePlay\":false,\"allowInsecure\":false,\"exemptFromBackgroundUpdates\":false,\"skipUpdateNotifications\":false,\"about\":\"Fast, tiny Android handheld launcher with 3D save-state cases, seven live skins, pure-black desk clocks, dual-screen companion, SHA-256 updates, Safe Mode, and emulator setup.\"}"
+  "apps": [
+    {
+      "id": "info.maxwellyoung.nova",
+      "url": "https://github.com/maxwellyoung/nova-library",
+      "author": "maxwellyoung",
+      "name": "Koma",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\":false,\"fallbackToOlderReleases\":true,\"filterReleaseTitlesByRegEx\":\"\",\"filterReleaseNotesByRegEx\":\"\",\"verifyLatestTag\":false,\"dontSortReleasesList\":false,\"useLatestAssetDateAsReleaseDate\":false,\"trackOnly\":false,\"versionExtractionRegEx\":\"\",\"matchGroupToUse\":\"\",\"versionDetection\":true,\"releaseDateAsVersion\":false,\"useVersionCodeAsOSVersion\":false,\"apkFilterRegEx\":\"^koma\\\\.apk$\",\"invertAPKFilter\":false,\"autoApkFilterByArch\":false,\"appName\":\"Koma\",\"shizukuPretendToBeGooglePlay\":false,\"allowInsecure\":false,\"exemptFromBackgroundUpdates\":false,\"skipUpdateNotifications\":false,\"about\":\"Fast, tiny Android handheld launcher with 3D save-state cases, seven live skins, pure-black desk clocks, dual-screen companion, SHA-256 updates, Safe Mode, and emulator setup.\"}"
+    }
+  ]
 }

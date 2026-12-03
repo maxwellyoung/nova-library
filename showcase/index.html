@@ -161,7 +161,7 @@
   .preview-caption { font-size: 12px; color: var(--p-muted); text-align: center; }
 
   /* Bespoke Dual-Screen Crystal Clamshell Stage */
-  .dual-stage-wrap { max-width: 540px; margin: 0 auto; position: relative; }
+  .dual-stage-wrap { max-width: 468px; margin: 0 auto; position: relative; }
   .clamshell-shell { position: relative; width: 100%; user-select: none; filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.48)); }
   html[data-page-light="1"] .clamshell-shell { filter: drop-shadow(0 22px 36px rgba(24, 23, 21, 0.22)); }
   .clamshell-photo { display: block; width: 100%; height: auto; pointer-events: none; }
@@ -170,7 +170,7 @@
   .dual-screen-slot.is-bot { left: 22.5%; top: 54.6%; width: 54.9%; height: 41.5%; }
   .dual-scaled-canvas { position: absolute; top: 0; left: 0; transform-origin: top left; background: var(--ground); color: var(--ink); overflow: hidden; transition: background-color 180ms ease, color 180ms ease; }
   .dual-scaled-canvas.is-top { width: 760px; height: 406px; padding: 20px 26px 18px; display: flex; flex-direction: column; justify-content: space-between; }
-  .dual-scaled-canvas.is-bot { width: 620px; height: 478px; padding: 16px 20px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .dual-scaled-canvas.is-bot { width: 620px; height: 478px; padding: 14px 18px 12px; display: flex; flex-direction: column; gap: 8px; }
 
   .dt-bar { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--quiet); }
   .dt-shelf {
@@ -201,72 +201,89 @@
   .dual-clock-ctrl { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; color: #B4BAC4; }
 
   .db-hinge-rule { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); opacity: 0.72; }
-  .db-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .db-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 12.5px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
   .db-brand { color: var(--accent); font-weight: 700; }
   .db-skin-tag { color: var(--quiet); }
   .db-clock-tag { color: var(--ink); }
-  .db-body { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .db-hero-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); }
-  .db-cover { width: 68px; height: 82px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border-strong); flex-shrink: 0; }
-  .db-hero-copy { flex: 1; min-width: 0; }
-  .db-sys-tag { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--accent); }
-  .db-game-title { font-size: 22px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
-  .db-ready { font-size: 13.5px; color: var(--quiet); display: flex; align-items: center; gap: 6px; }
-  .db-ready-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
-  .db-hero-btns { display: flex; flex-direction: column; gap: 6px; width: 128px; flex-shrink: 0; }
-  .db-play-btn { height: 46px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 750; cursor: pointer; letter-spacing: 0.04em; }
-  .db-fav-btn { height: 32px; border-radius: 7px; background: var(--raised); border: 1px solid var(--border); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
-  .db-fav-btn.on { color: var(--star); border-color: var(--accent); }
+  .db-body { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .db-notice { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .db-tm-card { flex: 1; padding: 12px 14px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; cursor: grab; touch-action: pan-y; }
-  .db-tm-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--quiet); }
-  .db-flip-mini { padding: 4px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border-strong); color: var(--accent); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; cursor: pointer; }
-  .db-polaroid { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 8px; background: #F4F0E8; color: #181715; border: 1.5px solid var(--accent); text-align: left; cursor: pointer; }
-  .db-polaroid img { width: 144px; height: 104px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #101216; }
-  .db-pol-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-  .db-pol-info strong { font-family: var(--font-mono); font-size: 14px; color: #181715; }
-  .db-pol-info span { font-size: 14px; line-height: 1.4; color: #4A4843; }
-  .db-notice { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 600; }
-
-  .db-sys-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; }
-  .db-sys-tile { height: 74px; padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1.2px solid var(--border); text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; }
-  .db-sys-tile.on { background: var(--raised); border-color: var(--accent); }
-  .db-sys-tile strong { font-size: 17px; color: var(--ink); }
-  .db-sys-tile.on strong { color: var(--accent); }
-  .db-sys-tile span { font-family: var(--font-mono); font-size: 12.5px; color: var(--quiet); }
-  .db-alpha-wrap { padding: 8px 10px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); }
+  /* Workspace 0: SHELF - Touch cartridge cover grid + filter pills + A-Z rail */
+  .db-pills { display: flex; gap: 6px; overflow: hidden; flex-shrink: 0; }
+  .db-pill { height: 30px; padding: 0 11px; border-radius: 999px; background: var(--slab); border: 1px solid var(--border); color: var(--ink); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .db-pill.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .db-cart-grid { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+  .db-cart { padding: 6px; border-radius: 9px; background: var(--slab); border: 1.5px solid var(--border); display: flex; flex-direction: column; gap: 5px; text-align: left; cursor: pointer; min-height: 0; overflow: hidden; transition: border-color 140ms ease, transform 120ms ease; }
+  .db-cart.on { border-color: var(--accent); background: var(--raised); }
+  .db-cart:active { transform: scale(0.97); }
+  .db-cart-art { flex: 1; width: 100%; min-height: 0; border-radius: 5px; overflow: hidden; background: var(--ground); position: relative; }
+  .db-cart-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .db-cart-sys { position: absolute; right: 4px; top: 4px; padding: 1px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.78); color: #F2F3F5; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; }
+  .db-cart-title { font-size: 11.5px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .db-cart.on .db-cart-title { color: var(--accent); }
+  .db-alpha-wrap { padding: 5px 8px; border-radius: 8px; background: var(--slab); border: 1px solid var(--border); flex-shrink: 0; }
   .db-alpha-strip { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 1px; }
-  .db-alpha-btn { height: 34px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .db-alpha-btn { height: 26px; border-radius: 4px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--quiet); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .db-alpha-btn:hover, .db-alpha-btn.on { background: var(--accent); color: var(--on-accent); }
 
-  .db-wheel-drum { flex: 1; padding: 18px 20px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
-  .db-wheel-ticks { display: flex; align-items: center; justify-content: center; gap: 14px; height: 96px; width: 100%; }
-  .db-tick { width: 3px; height: 34px; border-radius: 2px; background: var(--border-strong); transition: height 120ms ease, background-color 120ms ease; }
-  .db-tick.major { height: 62px; }
-  .db-tick.center { width: 4px; height: 84px; background: var(--accent); }
-  .db-wheel-cur { font-size: 26px; font-weight: 700; color: var(--ink); }
-  .db-wheel-sub { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
-  .db-spin-btn { height: 56px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 15.5px; font-weight: 750; letter-spacing: 0.04em; cursor: pointer; }
-  .db-spin-btn:disabled { opacity: 0.65; }
+  /* Workspace 1: SAVES - 2x2 Visual Memory Card + Field Notes quick-tag pad */
+  .db-mem-card { flex: 1; padding: 10px 12px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; min-height: 0; cursor: grab; touch-action: pan-y; }
+  .db-tm-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); gap: 8px; }
+  .db-flip-mini { padding: 3px 9px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border-strong); color: var(--accent); font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .db-slot-grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+  .db-slot { position: relative; border-radius: 7px; overflow: hidden; background: var(--ground); border: 1.5px solid var(--border-strong); text-align: left; cursor: pointer; padding: 0; display: flex; flex-direction: column; }
+  .db-slot.has-save { border-color: var(--accent); }
+  .db-slot img { width: 100%; flex: 1; min-height: 0; object-fit: cover; display: block; }
+  .db-slot-bar { padding: 4px 8px; background: var(--raised); font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
+  .db-slot-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
+  .db-standalone-box { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 4px 2px; }
+  .db-standalone-box p { font-size: 13.5px; line-height: 1.45; color: var(--ink); margin: 0; }
+  .db-standalone-btn { align-self: flex-start; padding: 8px 16px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-family: var(--font-mono); font-size: 12px; font-weight: 750; cursor: pointer; }
+  .db-notes-pad { padding: 10px 12px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+  .db-notes-kicker { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--accent); }
+  .db-notes-text { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .db-tags-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .db-tag-btn { height: 30px; border-radius: 7px; background: var(--raised); border: 1px solid var(--border-strong); color: var(--ink); font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer; }
+  .db-tag-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-  .db-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .db-stat { padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); }
-  .db-stat span { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
-  .db-stat strong { display: block; font-family: var(--font-mono); font-size: 21px; color: var(--ink); margin-top: 3px; }
+  /* Workspace 2: COMPANION - Per-system emulator hotkeys + bottom-screen launchers */
+  .db-hotkey-sheet { flex: 1; padding: 10px 14px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .db-hk-list { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+  .db-hk-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .db-hk-row:first-child { border-top: none; }
+  .db-hk-key { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--ink); }
+  .db-hk-act { color: var(--quiet); text-align: right; }
+  .db-comp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex-shrink: 0; }
+  .db-comp-btn { padding: 9px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+  .db-comp-btn:hover { border-color: var(--accent); }
+  .db-comp-btn strong { font-size: 13.5px; color: var(--ink); }
+  .db-comp-btn span { font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
+
+  /* Workspace 3: DOCK - Live Brightness/Volume sliders + telemetry + 7 skins + utilities */
+  .db-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .db-slider-card { position: relative; padding: 8px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+  .db-slider-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); opacity: 0.18; pointer-events: none; }
+  .db-slider-head { position: relative; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); }
+  .db-slider-head strong { font-size: 14px; color: var(--ink); }
+  .db-range { position: relative; width: 100%; accent-color: var(--accent); cursor: pointer; height: 18px; margin: 0; }
+  .db-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .db-stat { padding: 8px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); }
+  .db-stat span { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); }
+  .db-stat strong { display: block; font-family: var(--font-mono); font-size: 18px; color: var(--ink); margin-top: 2px; }
   .db-stat strong.is-acc { color: var(--accent); }
-  .db-skin-slab { padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-  .db-slab-kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); }
+  .db-skin-slab { padding: 8px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .db-slab-kicker { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--quiet); }
   .db-skin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .db-swatch { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .db-swatch span { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: block; }
-  .db-swatch.on span { box-shadow: 0 0 0 2.5px var(--slab), 0 0 0 5px var(--accent); }
-  .db-util-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .db-util-btn { padding: 10px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
-  .db-util-btn strong { font-size: 14px; color: var(--ink); }
-  .db-util-btn span { font-family: var(--font-mono); font-size: 11.5px; color: var(--quiet); }
+  .db-swatch { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .db-swatch span { width: 25px; height: 25px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: block; }
+  .db-swatch.on span { box-shadow: 0 0 0 2.5px var(--slab), 0 0 0 4.5px var(--accent); }
+  .db-util-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .db-util-btn { padding: 8px 11px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); text-align: left; display: flex; flex-direction: column; gap: 1px; cursor: pointer; }
+  .db-util-btn strong { font-size: 13px; color: var(--ink); }
+  .db-util-btn span { font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); }
 
-  .db-dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .db-tab { height: 46px; border-radius: 9px; background: var(--slab); border: 1.5px solid var(--border); color: var(--quiet); font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
+  .db-dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; flex-shrink: 0; }
+  .db-tab { height: 42px; border-radius: 9px; background: var(--slab); border: 1.5px solid var(--border); color: var(--quiet); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
   .db-tab.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .db-standby { width: 100%; height: 100%; background: #000000; color: #8892A0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
   .db-standby-time { font-family: var(--font-mono); font-size: 48px; font-weight: 700; }
@@ -1611,47 +1628,6 @@
     word-break: break-all;
   }
 
-  /* Mobile Readable Now-Focused Readout (shown only <=760px) */
-  .mobile-meta-bar {
-    display: none;
-    margin-top: 10px;
-    padding: 11px 14px;
-    border-radius: 12px;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    text-align: left;
-  }
-  .mm-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .mm-title {
-    font-size: 15.5px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    color: #FFF;
-  }
-  .mm-idx {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-faint);
-    white-space: nowrap;
-  }
-  .mm-sys {
-    font-size: 12.5px;
-    color: var(--page-muted);
-    margin-top: 2px;
-  }
-  .mm-note {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: #F0C66B;
-    margin-top: 4px;
-    line-height: 1.4;
-  }
-
   /* Mobile Control Dock (hidden on desktop, >=44px touch targets on phone) */
   .mobile-pad { display: none; }
 
@@ -1818,14 +1794,16 @@
     .mm-note { font-size: 13px; color: var(--p-ink); margin-top: 6px; }
 
     .mobile-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .stage-wrap[data-hw-mode="dual"] .mobile-pad { display: none; }
     .mpad-btn { min-height: 44px; min-width: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-ink); font-size: 13.5px; font-weight: 550; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
     .mpad-btn[aria-pressed="true"] { background: var(--p-accent); color: var(--p-on-accent); border-color: var(--p-accent); }
     .mpad-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 
     /* Unscaled 44px Dual Companion Controls on Phones */
     .mobile-dual-bar:not([hidden]) { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .mob-dual-nav { display: grid; grid-template-columns: 44px 44px 1fr 1fr; gap: 6px; }
     .mob-dual-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-    .mob-dtab { min-height: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-muted); font-family: var(--font-mono); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .mob-dtab { min-height: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-muted); font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer; }
     .mob-dtab.active { background: var(--p-accent); border-color: var(--p-accent); color: var(--p-on-accent); }
     .mob-dual-act { min-height: 44px; width: 100%; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-raised); color: var(--p-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; }
 
@@ -1874,7 +1852,7 @@
       <a class="nav-link hide-mob" href="#ecosystem">Features</a>
       <a class="nav-link hide-mob" href="#size">Size</a>
       <a class="nav-link" href="#install">Install</a>
-      <a class="nav-link" href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">GitHub</a>
     </div>
   </nav>
 
@@ -1883,16 +1861,16 @@
       <div class="hero-intro">
         <h1>Your handheld, like a console again.</h1>
         <p class="hero-lead">
-          Flip any game case to see where you stopped, and jump straight back into a save state. Built in plain Java for Android 11+ handhelds.
+          Flip any game case to see where you stopped, or jump back into RetroArch save states. Built in plain Java for Android 11+ handhelds.
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
-            Download Koma <span class="mono-sub">232.5 KiB</span>
+            Download Koma <span class="mono-sub">240.5 KiB</span>
           </a>
           <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
             Add in Obtainium
           </a>
-          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">
+          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">
             Source
           </a>
         </div>
@@ -2018,7 +1996,7 @@
               </div>
 
               <!-- Modals live outside scaled canvas so mobile sheets render at full readable scale -->
-              <div class="s-overlay" id="paletteModal" role="dialog" aria-modal="true" aria-label="Nova Command Palette" aria-hidden="true" inert>
+              <div class="s-overlay" id="paletteModal" role="dialog" aria-modal="true" aria-label="Koma Command Palette" aria-hidden="true" inert>
                 <div class="modal-card">
                   <div class="modal-head">
                     KOMA COMMAND PALETTE
@@ -2144,13 +2122,22 @@
         </div>
 
         <div class="mobile-dual-bar" id="mobileDualBar" hidden>
-          <div class="mob-dual-tabs" role="tablist" aria-label="Dual screen companion tabs">
-            <button type="button" class="mob-dtab active" data-mob-dual-tab="0" role="tab" aria-selected="true">DECK</button>
-            <button type="button" class="mob-dtab" data-mob-dual-tab="1" role="tab" aria-selected="false">JUMP</button>
-            <button type="button" class="mob-dtab" data-mob-dual-tab="2" role="tab" aria-selected="false">WHEEL</button>
-            <button type="button" class="mob-dtab" data-mob-dual-tab="3" role="tab" aria-selected="false">SYSTEM</button>
+          <div class="mob-dual-nav" role="group" aria-label="Dual screen shelf controls">
+            <button class="mpad-btn" data-act="prev" type="button" aria-label="Previous game">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
+            </button>
+            <button class="mpad-btn" data-act="next" type="button" aria-label="Next game">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+            </button>
+            <button class="mpad-btn" id="mobDualFlipBtn" data-act="flip" type="button" aria-pressed="false">Flip case</button>
+            <button class="mpad-btn" id="mobDualAction" type="button">Filter: ALL</button>
           </div>
-          <button type="button" class="mob-dual-act" id="mobDualAction">Flip Chrono Trigger in 3D</button>
+          <div class="mob-dual-tabs" role="tablist" aria-label="Dual screen companion workspaces">
+            <button type="button" class="mob-dtab active" data-mob-dual-tab="0" role="tab" aria-selected="true">SHELF</button>
+            <button type="button" class="mob-dtab" data-mob-dual-tab="1" role="tab" aria-selected="false">SAVES</button>
+            <button type="button" class="mob-dtab" data-mob-dual-tab="2" role="tab" aria-selected="false">GUIDE</button>
+            <button type="button" class="mob-dtab" data-mob-dual-tab="3" role="tab" aria-selected="false">DOCK</button>
+          </div>
         </div>
 
         <div class="hero-controls">
@@ -2177,34 +2164,30 @@
     </header>
 
     <section id="ecosystem">
-      <h2>What stays with you when you pick it up.</h2>
+      <h2>Built to stay out of the way.</h2>
       <p class="sec-intro">
-        Try switching to <strong>Dual Screen Clamshell</strong> above: drag across the bottom deck to rotate the top 3D case, jump A-Z across the shelf, or spin Roulette.
+        Switch to <strong>Dual Screen Clamshell</strong> above to try the second display: tap covers directly on the bottom Shelf, jump into RetroArch save slots and field notes, keep hotkeys and walkthroughs open on bottom while playing, or slide brightness and volume from the Dock.
       </p>
 
       <div class="story-grid">
         <div class="story-col">
-          <h3>Case memory, skins, and stand clocks</h3>
+          <h3>Case backs, skins, and stand clocks</h3>
           <p>
-            Pull L2 on any cover to check your latest save-state thumbnails and a short stopping note. Morph across seven skins from OLED Noir to Archival Paper, or dock on USB-C into six pure-black desk clocks.
+            Pull L2 on any cover to read your stopping note and jump back into RetroArch save states (standalone emulators launch normally and keep their own save menus). Switch live across seven skins or dock on USB-C into six pure-black desk clocks.
           </p>
         </div>
         <div class="story-col">
           <h3>Emulator and DroidDeck setup</h3>
           <p>
-            Open <code>R2 &rarr; Emulator &amp; DroidDeck Setup</code> inside Koma to see which emulators your ROM folders need, open upstream project releases, or export an Obtainium pack for GitHub-hosted tools.
+            Open <code>R2 &rarr; Emulator &amp; DroidDeck Setup</code> to see which emulators your ROM folders need, open upstream release pages (DroidDeck, RetroArch, DuckStation, NetherSX2, Dolphin, Azahar, Eden, and more), or export a stable-channel Obtainium pack.
           </p>
         </div>
         <div class="story-col">
           <h3>Verified updates and Safe Mode</h3>
           <p>
-            Check for Koma updates in-app with fail-closed SHA-256 checksum verification before Android installs. Repeated crashes automatically open Safe Mode with an app-cache reset (leaving user box art untouched) and an Android Home escape hatch.
+            In-app updates verify exact asset names, SHA-256 digests, package ID, and signing certificate before Android opens the installer. Repeated crashes automatically open Safe Mode with a private temp-cache clear (leaving ROMs and box art untouched) and an Android Home escape hatch.
           </p>
         </div>
-      </div>
-
-      <div class="stack-line">
-        <strong>Upstream project links inside Setup:</strong> DroidDeck (ARM64 Steam / Proton / FEX), Obtainium, Syncthing-Fork, Winlator CMOD, GameHub, RetroArch, DuckStation, Flycast, NetherSX2, Dolphin, PPSSPP, Azahar, melonDS, Cemu (Android fork), Eden, and Vita3K.
       </div>
     </section>
 
@@ -2252,7 +2235,7 @@
 
       <div class="install-cta-row">
         <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
-          Download Koma <span class="mono-sub">232.5 KiB</span>
+          Download Koma <span class="mono-sub">240.5 KiB</span>
         </a>
         <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
           Add in Obtainium
@@ -2286,10 +2269,10 @@
 
       <div class="sponsor-strip">
         <p class="sponsor-copy">
-          <strong>Free and open source.</strong> I built Koma because I wanted my handheld to feel like a dedicated console again. Sponsors help fund real test hardware like the AYN Thor and Retroid Pocket 6.
+          <strong>Free and open source.</strong> I built Koma because I wanted my handheld to feel like a dedicated console again. If you try it on an AYN Thor, Retroid Pocket 6, or another Android handheld, let me know how it behaves.
         </p>
-        <a class="btn-ghost" href="https://github.com/sponsors/maxwellyoung" target="_blank" rel="noopener">
-          Sponsor on GitHub
+        <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/issues" target="_blank" rel="noopener">
+          Report a device or bug
         </a>
       </div>
     </section>
@@ -2298,7 +2281,7 @@
   <footer>
     <span>Koma &middot; Open-source Android handheld launcher</span>
     <div class="footer-links">
-      <a href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">Repository</a>
+      <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">Repository</a>
       <a href="https://github.com/maxwellyoung/nova-library/releases" target="_blank" rel="noopener">Releases</a>
       <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">Build notes</a>
     </div>
@@ -2417,7 +2400,7 @@
         { label: "Tower B", text: "Disc 1 · Comm Tower B stairs, equip Stinger" },
         { label: "Before Hind D", text: "Disc 1 · Roof elevator, stocked rations for Hind D" }
       ],
-      intent: 'am start -n com.github.stenzek.duckstation/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/psx/Metal%20Gear%20Solid.m3u" --grant-read-uri-permission'
+      intent: 'am start -n com.github.stenzek.duckstation/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/f/psx/Metal%20Gear%20Solid.m3u" --grant-read-uri-permission'
     },
     {
       id: "ssx3", title: "SSX 3", year: "2003", sys: "ps2", sysShort: "PS2",
@@ -2428,7 +2411,7 @@
         { label: "Peak 2", text: "Peak 2 Big Challenge cleared, drop into Peak 3 next" },
         { label: "Freeride", text: "All-Mountain freeride from Peak 3 summit to Metro City" }
       ],
-      intent: 'am start -n xyz.aethersx2.android/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/ps2/SSX%203%20(USA).chd" --grant-read-uri-permission'
+      intent: 'am start -n xyz.aethersx2.android/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/f/ps2/SSX%203%20(USA).chd" --grant-read-uri-permission'
     },
     {
       id: "fzero", title: "F-Zero GX", year: "2003", sys: "gc", sysShort: "GC",
@@ -2439,7 +2422,7 @@
         { label: "Sapphire", text: "Sapphire Cup Master, Big Blue boost timing" },
         { label: "Trial", text: "Time Attack · Mute City Twist Road ghost beat" }
       ],
-      intent: 'am start -n org.dolphinemu.dolphinemu/.ui.main.MainActivity -a android.intent.action.VIEW -d "content://info.maxwellyoung.nova.files/gc/F-Zero%20GX%20(USA).rvz" --grant-read-uri-permission --ez AutoStart true'
+      intent: 'am start -n org.dolphinemu.dolphinemu/.ui.main.MainActivity -a android.intent.action.VIEW -d "content://info.maxwellyoung.nova.files/f/gc/F-Zero%20GX%20(USA).rvz" --grant-read-uri-permission --ez AutoStart true'
     },
     {
       id: "tetris", title: "Tetris DX", year: "1998", sys: "gbc", sysShort: "GBC",
@@ -3165,14 +3148,37 @@
     <div style="margin-top:12px;padding:5px 12px;border-radius:5px;background:#121418;border:1px solid #3A3F4A;font-family:var(--font-mono);font-size:9px;color:#EBECEF;">GATE · ${gameTxt}</div>`;
   }
 
+  function updateDualClockInPlace() {
+    if (hwMode !== "dual" || !deskClockOpen) return;
+    const topCanvas = document.getElementById("dualTopCanvas");
+    const botCanvas = document.getElementById("dualBotCanvas");
+    const faceHost = topCanvas ? topCanvas.querySelector(".dual-clock-face") : null;
+    const faceName = topCanvas ? topCanvas.querySelector("[data-dual-clk-name]") : null;
+    const standbyTime = botCanvas ? botCanvas.querySelector(".db-standby-time") : null;
+    const f = CLOCK_FACES[deskClockIdx] || CLOCK_FACES[0];
+    if (faceHost) {
+      faceHost.innerHTML = deskClockMarkup(f.id, false);
+      if (faceName) faceName.textContent = f.name;
+      if (standbyTime) {
+        const now = new Date();
+        const mins = String(now.getMinutes()).padStart(2, "0");
+        standbyTime.textContent = clock24h
+          ? `${String(now.getHours()).padStart(2, "0")}:${mins}`
+          : `${now.getHours() % 12 || 12}:${mins} ${now.getHours() >= 12 ? "PM" : "AM"}`;
+      }
+    } else {
+      renderDualClamshell();
+    }
+  }
+
   function renderDeskClock() {
     if (!deskClockStage || !dcFaceLabel) return;
     const f = CLOCK_FACES[deskClockIdx];
     deskClockStage.innerHTML = deskClockMarkup(f.id, false);
     dcFaceLabel.textContent = f.name;
-    if (hwMode === "dual") renderDualClamshell();
+    updateDualClockInPlace();
     if (clocksShowcaseEl) {
-      if (clocksShowcaseEl) clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
+      clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
         c.classList.toggle("active", deskClockOpen && i === deskClockIdx);
         c.setAttribute("aria-pressed", String(deskClockOpen && i === deskClockIdx));
       });
@@ -3748,7 +3754,13 @@
         else openPalette(!!opts.instant);
         break;
       case "roulette":
-        if (hwMode === "dual") { dualTab = 2; renderDualClamshell(); spinDualWheel(); break; }
+        if (hwMode === "dual") {
+          const pick = (index + 1 + Math.floor(Math.random() * (GAMES.length - 1))) % GAMES.length;
+          dualTab = 0;
+          selectGame(pick, true);
+          setDualNotice(`Roulette picked ${GAMES[pick].title}`);
+          break;
+        }
         openRoulette();
         break;
       case "rouletteGo":
@@ -3971,14 +3983,16 @@
     const btns = pad.buttons.map(b => !!(b && (b.pressed || b.value > 0.5)));
     const edge = (i) => btns[i] && !gpPrevBtns[i];
 
+    const confirmAct = dualSwapAB ? "closeModals" : "play";
+    const backAct = dualSwapAB ? "play" : "closeModals";
     if (edge(14)) dispatchAction("prev");
     else if (edge(15)) dispatchAction("next");
     else if (edge(12)) dispatchAction("up");
     else if (edge(13)) dispatchAction("down");
-    else if (edge(0)) dispatchAction("play");
-    else if (edge(1)) dispatchAction("closeModals");
+    else if (edge(0)) dispatchAction(confirmAct);
+    else if (edge(1)) dispatchAction(backAct);
     else if (edge(2) || edge(6)) dispatchAction("flip");
-    else if (edge(3)) dispatchAction("skin");
+    else if (edge(3)) dispatchAction("fav");
     else if (edge(7) || edge(9)) dispatchAction("palette");
     else if (edge(8)) dispatchAction("roulette");
 
@@ -4023,6 +4037,11 @@
       mobFlip.textContent = flipped ? "Front" : "Flip";
       mobFlip.setAttribute("aria-pressed", String(flipped));
     }
+    const mobDualFlip = document.getElementById("mobDualFlipBtn");
+    if (mobDualFlip) {
+      mobDualFlip.textContent = flipped ? "Front" : "Flip case";
+      mobDualFlip.setAttribute("aria-pressed", String(flipped));
+    }
   }
 
   function updateClockButtonLabel() {
@@ -4045,7 +4064,7 @@
     { name: "Cocoon", bytes: 218509596, source: "beta-3.12 release APK" },
     { name: "ES-DE (Android)", bytes: 84304106, source: "installed APK binary on Android" },
     { name: "Pegasus", bytes: 18165810, source: "installed APK binary on Android" },
-    { name: "Koma", bytes: 238124, source: "v0.2.1 signed APK (plain Java on one Android Canvas)", highlight: true }
+    { name: "Koma", bytes: 246308, source: "v0.2.2 release-signed APK (plain Java on one Android Canvas)", highlight: true }
   ];
 
   function fmtBinaryBytes(b) {
@@ -4078,17 +4097,82 @@
     }).join("");
   }
 
-  // Unified Hardware Mode Switcher: Single Screen <-> 4-Surface Dual Screen Clamshell
+  // Unified Hardware Mode Switcher: Single Screen <-> 4-Workspace Dual Screen Clamshell
   let hwMode = "single";
-  let dualTab = 0; // 0 = DECK, 1 = JUMP, 2 = WHEEL, 3 = SYSTEM
+  let dualTab = 0; // 0 = SHELF, 1 = SAVES, 2 = COMPANION, 3 = DOCK
+  let dualShelfFilter = "all";
+  let dualBrightness = 80;
+  let dualVolume = 65;
   let dualSwapAB = false;
   let dualNotice = "";
   let dualNoticeTimer = null;
   let dualScrubDeg = 0;
   let dualActiveLetter = "";
-  let wheelPhase = 0;
-  let wheelSpinning = false;
   const ALPHA_BUCKETS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  const QUICK_TAGS = ["Boss ahead", "Need key", "Sidequest"];
+  const RETROARCH_SYS = new Set(["snes", "n64", "gb", "gbc", "gba", "nes", "megadrive"]);
+
+  function supportsStateLaunch(sys) {
+    return RETROARCH_SYS.has((sys || "").toLowerCase());
+  }
+
+  function hotkeysForSystem(sys) {
+    const s = (sys || "").toLowerCase();
+    if (s === "ps1" || s === "psx") {
+      return [
+        ["Back / Sel+Start", "DuckStation Pause & Save Menu"],
+        ["R2 + Select", "Toggle PGXP / Widescreen"],
+        ["L3 / R3", "Analog Mode / Fast Forward"],
+        ["Start + Select", "Disc Swap & Memory Card"]
+      ];
+    }
+    if (s === "ps2") {
+      return [
+        ["Back", "NetherSX2 Pause & State Slots"],
+        ["L1 + R1 + Select", "Toggle 2x / 3x Upscale"],
+        ["R3", "Fast Forward (Turbo)"],
+        ["L2 / R2", "Analog Triggers (Pressure)"]
+      ];
+    }
+    if (s === "gc" || s === "gamecube") {
+      return [
+        ["Back", "Dolphin Quick Menu & States"],
+        ["Right Stick", "GameCube C-Stick"],
+        ["R1", "Z-Button (GameCube)"],
+        ["L2 / R2", "Analog L / R Triggers"]
+      ];
+    }
+    if (s === "dc" || s === "dreamcast") {
+      return [
+        ["Back", "Flycast Menu & VMU States"],
+        ["L2 / R2", "Analog Triggers"],
+        ["Start", "Pause / VMU LCD Status"],
+        ["A / B / X / Y", "Dreamcast Face Layout"]
+      ];
+    }
+    if (s === "n64") {
+      return [
+        ["L1 + Select", "RetroArch Quick Load State"],
+        ["R1 + Select", "RetroArch Quick Save State"],
+        ["Right Stick", "N64 Yellow C-Buttons"],
+        ["L2 / R2", "N64 Z-Trigger / R-Button"]
+      ];
+    }
+    return [
+      ["L1 + Select", "RetroArch Quick Load State"],
+      ["R1 + Select", "RetroArch Quick Save State"],
+      ["L3 + R3", "RetroArch Quick Menu"],
+      ["R2 + Select", "Fast Forward Toggle"]
+    ];
+  }
+
+  function dualClockString() {
+    const now = new Date();
+    const mins = String(now.getMinutes()).padStart(2, "0");
+    return clock24h
+      ? `${String(now.getHours()).padStart(2, "0")}:${mins}`
+      : `${now.getHours() % 12 || 12}:${mins} ${now.getHours() >= 12 ? "PM" : "AM"}`;
+  }
 
   function setDualNotice(msg) {
     dualNotice = msg;
@@ -4124,6 +4208,29 @@
     return Array.from(map.values());
   }
 
+  function shelfFilterOptions() {
+    const out = [{ id: "all", label: "ALL" }, { id: "fav", label: "FAV" }];
+    groupedSystems().forEach((s) => out.push({ id: s.id, label: s.shortName.toUpperCase() }));
+    return out;
+  }
+
+  function filteredShelfEntries() {
+    const all = GAMES.map((item, gi) => ({ item, gi }));
+    if (dualShelfFilter === "all") return all;
+    if (dualShelfFilter === "fav") return all.filter((x) => favourites.has(x.item.id));
+    return all.filter((x) => x.item.sys === dualShelfFilter);
+  }
+
+  function appendQuickNote(tag) {
+    const g = GAMES[index] || GAMES[0];
+    if (!g.note.includes(tag)) {
+      g.note = g.note ? `${g.note} · ${tag}` : tag;
+    }
+    Synth.confirm();
+    selectGame(index, false);
+    setDualNotice(`Saved field note: + ${tag}`);
+  }
+
   function jumpToLetter(ch) {
     dualActiveLetter = ch;
     const upper = ch.toUpperCase();
@@ -4148,27 +4255,6 @@
     else renderDualClamshell();
   }
 
-  function spinDualWheel() {
-    if (wheelSpinning) return;
-    wheelSpinning = true;
-    const steps = 10 + Math.floor(Math.random() * 5);
-    let step = 0;
-    function tick() {
-      step++;
-      wheelPhase = (wheelPhase + 1) % 24;
-      selectGame((index + 1) % GAMES.length, true);
-      if (step < steps) {
-        const delay = 48 + Math.round((step / steps) * (step / steps) * 200);
-        setTimeout(tick, delay);
-      } else {
-        wheelSpinning = false;
-        Synth.confirm();
-        setDualNotice(`Roulette landed on ${GAMES[index].title}`);
-      }
-    }
-    tick();
-  }
-
   function syncMobileDualBar() {
     const wrap = document.getElementById("mobileDualBar");
     if (!wrap) return;
@@ -4180,11 +4266,17 @@
     });
     const actBtn = document.getElementById("mobDualAction");
     if (actBtn) {
-      const g = GAMES[index] || GAMES[0];
-      if (dualTab === 0) actBtn.textContent = flipped ? "Show cover front" : `Flip ${g.title} in 3D`;
-      else if (dualTab === 1) actBtn.textContent = `Jump next system (${g.sysShort})`;
-      else if (dualTab === 2) actBtn.textContent = wheelSpinning ? "Spinning..." : "Spin Roulette wheel";
-      else actBtn.textContent = `Layout: ${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}`;
+      if (dualTab === 0) {
+        const opts = shelfFilterOptions();
+        const cur = opts.find((o) => o.id === dualShelfFilter) || opts[0];
+        actBtn.textContent = `Filter: ${cur.label}`;
+      } else if (dualTab === 1) {
+        actBtn.textContent = "+ Boss ahead";
+      } else if (dualTab === 2) {
+        actBtn.textContent = "Guide on bottom";
+      } else {
+        actBtn.textContent = dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)";
+      }
     }
   }
 
@@ -4194,7 +4286,6 @@
     const m = MEDIA[g.id] || {};
     const acc = t.accent || t.focus;
     const onAcc = inkOnHex(acc);
-    const isFav = favourites.has(g.id);
 
     const topCanvas = document.getElementById("dualTopCanvas");
     const botCanvas = document.getElementById("dualBotCanvas");
@@ -4215,7 +4306,7 @@
       el.dataset.skin = t.id;
     });
 
-    // 1. TOP 16:9 STAGE (760 x 406 logical canvas)
+    // 1. TOP 16:9 STAGE (760 x 406 logical canvas) - clean hero cinema, zero bottom clutter
     if (deskClockOpen) {
       const f = CLOCK_FACES[deskClockIdx] || CLOCK_FACES[0];
       topCanvas.innerHTML = `
@@ -4223,7 +4314,7 @@
           <div class="dual-clock-face">${deskClockMarkup(f.id, false)}</div>
           <div class="dual-clock-ctrl">
             <button type="button" class="dc-btn" data-dual-clk-prev aria-label="Previous clock face">◀</button>
-            <span>${f.name}</span>
+            <span data-dual-clk-name>${f.name}</span>
             <button type="button" class="dc-btn" data-dual-clk-next aria-label="Next clock face">▶</button>
             <button type="button" class="dc-btn" data-dual-clk-exit>Exit</button>
           </div>
@@ -4242,6 +4333,7 @@
         { item: GAMES[nextIdx], gi: nextIdx, active: false }
       ];
       const rotStyle = dualScrubDeg ? `transform: perspective(900px) rotateY(${dualScrubDeg}deg);` : "";
+      const hasState = supportsStateLaunch(g.sys);
       topCanvas.innerHTML = `
         <div class="dt-bar">
           <span>CONTINUE &middot; ${index + 1} / ${GAMES.length}</span>
@@ -4252,9 +4344,9 @@
             const im = MEDIA[item.id] || {};
             if (active && flipped) {
               return `
-                <button type="button" class="dt-cover is-active is-flipped" data-dual-pick="${gi}" style="${rotStyle}" aria-label="${item.title} save-state case back">
+                <button type="button" class="dt-cover is-active is-flipped" data-dual-pick="${gi}" style="${rotStyle}" aria-label="${item.title} case back">
                   <div class="dt-back-top"><span>${item.year} &middot; ${item.sysShort}</span><span>L2 FRONT</span></div>
-                  <div class="dt-back-snap"><img src="${im.snap || im.box || ""}" alt="${item.title} saved frame"><span>SLOT 00</span></div>
+                  <div class="dt-back-snap"><img src="${im.snap || im.box || ""}" alt="${item.title} frame"><span>${hasState ? "SLOT 00" : "SNAP"}</span></div>
                   <div class="dt-back-note">${item.note}</div>
                 </button>
               `;
@@ -4283,16 +4375,11 @@
       });
     }
 
-    // 2. BOTTOM 8:7 COMPANION (620 x 478 logical canvas) - Exact 1:1 native DualScreenPresentation.java strings
+    // 2. BOTTOM 8:7 COMPANION (620 x 478 logical canvas) - 1:1 mirror of DualScreenPresentation.java
     if (deskClockOpen) {
-      const now = new Date();
-      const mins = String(now.getMinutes()).padStart(2, "0");
-      const timeStr = clock24h
-        ? `${String(now.getHours()).padStart(2, "0")}:${mins}`
-        : `${now.getHours() % 12 || 12}:${mins} ${now.getHours() >= 12 ? "PM" : "AM"}`;
       botCanvas.innerHTML = `
         <button type="button" class="db-standby" id="dualWakeClockBtn">
-          <div class="db-standby-time">${timeStr}</div>
+          <div class="db-standby-time">${dualClockString()}</div>
           <div class="db-standby-sub">KOMA DUAL STANDBY &middot; 88% &middot; TAP TO WAKE</div>
         </button>
       `;
@@ -4305,45 +4392,26 @@
 
     let bodyHtml = "";
     if (dualTab === 0) {
-      const snapSrc = m.snap || m.box || "";
+      // SHELF: Touch cartridge cover grid + system filter pills + A-Z quick rail (zero top-screen duplication)
+      const filters = shelfFilterOptions();
+      const entries = filteredShelfEntries();
       bodyHtml = `
-        <div class="db-hero-card">
-          <img class="db-cover" src="${m.box || ""}" alt="${g.title} cover">
-          <div class="db-hero-copy">
-            <div class="db-sys-tag">${g.sysName.toUpperCase()}</div>
-            <div class="db-game-title">${g.title}</div>
-            <div class="db-ready"><span class="db-ready-dot"></span>Ready &middot; ${g.emu}</div>
-          </div>
-          <div class="db-hero-btns">
-            <button type="button" class="db-play-btn" data-db-play>PLAY</button>
-            <button type="button" class="db-fav-btn${isFav ? " on" : ""}" data-db-fav aria-pressed="${isFav}">${isFav ? "★ FAVOURITE" : "☆ FAVOURITE"}</button>
-          </div>
+        <div class="db-pills" role="group" aria-label="Filter touch shelf">
+          ${filters.map((f) => `
+            <button type="button" class="db-pill${dualShelfFilter === f.id ? " on" : ""}" data-db-filter="${f.id}" aria-pressed="${dualShelfFilter === f.id}">${f.label}</button>
+          `).join("")}
         </div>
-        <div class="db-tm-card" id="dbScrubPad">
-          <div class="db-tm-head">
-            <span>TAP SAVE OR DRAG TO FLIP TOP CASE</span>
-            <button type="button" class="db-flip-mini" data-db-flip>FLIP 3D CASE</button>
-          </div>
-          <button type="button" class="db-polaroid" data-db-state>
-            <img src="${snapSrc}" alt="${g.title} saved frame">
-            <div class="db-pol-info">
-              <strong>▶ Auto state &middot; Slot 00</strong>
-              <span>${g.note}</span>
-            </div>
-          </button>
-          ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : ""}
-        </div>
-      `;
-    } else if (dualTab === 1) {
-      const systems = groupedSystems();
-      bodyHtml = `
-        <div class="db-sys-grid">
-          ${systems.map((sys) => {
-            const active = sys.id === g.sys;
+        <div class="db-cart-grid">
+          ${entries.slice(0, 8).map(({ item, gi }) => {
+            const im = MEDIA[item.id] || {};
+            const active = gi === index;
             return `
-              <button type="button" class="db-sys-tile${active ? " on" : ""}" data-db-sys="${sys.id}">
-                <strong>${sys.shortName}</strong>
-                <span>${sys.count} ${sys.count === 1 ? "game" : "games"}</span>
+              <button type="button" class="db-cart${active ? " on" : ""}" data-db-cart="${gi}" aria-label="${item.title} (${item.sysShort})" aria-pressed="${active}">
+                <div class="db-cart-art">
+                  <img src="${im.box || ""}" alt="${item.title}">
+                  <span class="db-cart-sys">${item.sysShort}</span>
+                </div>
+                <div class="db-cart-title">${item.title}</div>
               </button>
             `;
           }).join("")}
@@ -4356,25 +4424,86 @@
           </div>
         </div>
       `;
-    } else if (dualTab === 2) {
-      const ticks = [];
-      for (let i = -8; i <= 8; i++) {
-        const major = ((i + wheelPhase + 24) % 5) === 0;
-        ticks.push(`<span class="db-tick${major ? " major" : ""}${i === 0 ? " center" : ""}"></span>`);
-      }
+    } else if (dualTab === 1) {
+      // SAVES: 2x2 Visual Memory Card (RetroArch) or honest standalone notice + Field Notes quick-tags
+      const stateOk = supportsStateLaunch(g.sys);
+      const snapSrc = m.snap || m.box || "";
       bodyHtml = `
-        <div class="db-wheel-drum">
-          <div class="db-slab-kicker">MECHANICAL ROULETTE &middot; FLICK OR TAP TO SPIN</div>
-          <div class="db-wheel-ticks" aria-hidden="true">${ticks.join("")}</div>
-          <div class="db-wheel-cur">${g.title}</div>
-          ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : `<div class="db-wheel-sub">${g.sysName} &middot; ${g.year}</div>`}
+        <div class="db-mem-card" id="dbScrubPad">
+          <div class="db-tm-head">
+            <span>${stateOk ? "MEMORY CARD · TAP SLOT OR DRAG TO FLIP TOP CASE" : "STANDALONE EMULATOR · SAVES MANAGED IN-APP"}</span>
+            <button type="button" class="db-flip-mini" data-db-flip>FLIP 3D CASE</button>
+          </div>
+          ${stateOk ? `
+            <div class="db-slot-grid">
+              <button type="button" class="db-slot has-save" data-db-slot="Auto · Slot 00">
+                <img src="${snapSrc}" alt="${g.title} auto save">
+                <div class="db-slot-bar"><span>▶ AUTO · SLOT 00</span><span>RETROARCH</span></div>
+              </button>
+              <button type="button" class="db-slot has-save" data-db-slot="Slot 01">
+                <img src="${snapSrc}" alt="${g.title} slot 01" style="filter:saturate(0.82) contrast(1.06)">
+                <div class="db-slot-bar"><span>▶ SLOT 01</span><span>2H AGO</span></div>
+              </button>
+              <div class="db-slot"><div class="db-slot-empty">Slot 02 empty</div></div>
+              <div class="db-slot"><div class="db-slot-empty">Slot 03 empty</div></div>
+            </div>
+          ` : `
+            <div class="db-standalone-box">
+              <p><strong>${g.emu}</strong> manages save slots inside its own pause menu. Koma launches <strong>${g.title}</strong> directly and keeps your stopping note below.</p>
+              <button type="button" class="db-standalone-btn" data-db-launch>LAUNCH VIA ${g.emu.toUpperCase()}</button>
+            </div>
+          `}
         </div>
-        <button type="button" class="db-spin-btn" data-db-spin ${wheelSpinning ? "disabled" : ""}>
-          ${wheelSpinning ? "SPINNING..." : "SPIN ROULETTE ON TOP DISPLAY"}
-        </button>
+        <div class="db-notes-pad">
+          <div class="db-notes-kicker">FIELD NOTES &middot; QUICK APPEND</div>
+          <div class="db-notes-text">${g.note}</div>
+          <div class="db-tags-row">
+            ${QUICK_TAGS.map((tag) => `<button type="button" class="db-tag-btn" data-db-tag="${tag}">+ ${tag}</button>`).join("")}
+          </div>
+        </div>
+      `;
+    } else if (dualTab === 2) {
+      // COMPANION: Per-system emulator hotkeys + bottom-display companion launchers
+      const hotkeys = hotkeysForSystem(g.sys);
+      bodyHtml = `
+        <div class="db-hotkey-sheet">
+          <div class="db-notes-kicker">${g.sysName.toUpperCase()} &middot; CONTROLS &amp; HOTKEYS</div>
+          <div class="db-hk-list">
+            ${hotkeys.map(([combo, act]) => `
+              <div class="db-hk-row"><span class="db-hk-key">${combo}</span><span class="db-hk-act">${act}</span></div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="db-comp-grid">
+          <button type="button" class="db-comp-btn" data-db-comp="guide">
+            <strong>Game Guide</strong><span>Open walkthrough on bottom screen</span>
+          </button>
+          <button type="button" class="db-comp-btn" data-db-comp="ra">
+            <strong>RetroAchievements</strong><span>Check trophy set on bottom screen</span>
+          </button>
+          <button type="button" class="db-comp-btn" data-db-comp="faq">
+            <strong>Boss &amp; Item Notes</strong><span>Search GameFAQs on bottom screen</span>
+          </button>
+          <button type="button" class="db-comp-btn" data-db-comp="droiddeck">
+            <strong>DroidDeck</strong><span>Launch ARM64 Steam layer</span>
+          </button>
+        </div>
       `;
     } else {
+      // DOCK: Live Brightness & Volume sliders + telemetry + 7 skins + compact utilities
       bodyHtml = `
+        <div class="db-sliders">
+          <label class="db-slider-card">
+            <div class="db-slider-fill" style="width:${dualBrightness}%"></div>
+            <div class="db-slider-head"><span>BRIGHTNESS</span><strong id="dbBrightVal">${dualBrightness}%</strong></div>
+            <input class="db-range" type="range" min="10" max="100" value="${dualBrightness}" data-db-bright aria-label="Display brightness">
+          </label>
+          <label class="db-slider-card">
+            <div class="db-slider-fill" style="width:${dualVolume}%"></div>
+            <div class="db-slider-head"><span>VOLUME</span><strong id="dbVolVal">${dualVolume}%</strong></div>
+            <input class="db-range" type="range" min="0" max="100" value="${dualVolume}" data-db-vol aria-label="Media volume">
+          </label>
+        </div>
         <div class="db-stats">
           <div class="db-stat"><span>REFRESH</span><strong class="is-acc">120 Hz</strong></div>
           <div class="db-stat"><span>THERMAL</span><strong>31.4&deg;C</strong></div>
@@ -4391,35 +4520,35 @@
           </div>
         </div>
         <div class="db-util-grid">
-          <button type="button" class="db-util-btn" data-db-swap>
-            <strong>Confirm Buttons</strong><span>${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
-          </button>
           <button type="button" class="db-util-btn" data-db-clock>
             <strong>OLED Desk Clock</strong><span>Pure #000 stand mode</span>
           </button>
-          <button type="button" class="db-util-btn" data-db-update>
-            <strong>Check for Updates</strong><span>GitHub Releases + SHA-256</span>
+          <button type="button" class="db-util-btn" data-db-swap>
+            <strong>Confirm Buttons</strong><span>${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
           </button>
           <button type="button" class="db-util-btn" data-db-setup>
-            <strong>Emulator Setup</strong><span>DroidDeck, Eden, Azahar...</span>
+            <strong>Emulator Setup</strong><span>DroidDeck &amp; Obtainium</span>
+          </button>
+          <button type="button" class="db-util-btn" data-db-update>
+            <strong>Check Updates</strong><span>GitHub + SHA-256</span>
           </button>
         </div>
-        ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : ""}
       `;
     }
 
     botCanvas.innerHTML = `
       <div class="db-hinge-rule"></div>
       <div class="db-top">
-        <div><span class="db-brand">KOMA DUAL</span><span class="db-skin-tag"> &middot; ${t.name.toUpperCase()}</span></div>
-        <div class="db-clock-tag">88% &middot; 120 Hz</div>
+        <div><span class="db-brand">KOMA</span><span class="db-skin-tag"> &middot; ${g.title}</span></div>
+        <div class="db-clock-tag">88% &middot; ${dualClockString()}</div>
       </div>
       <div class="db-body">${bodyHtml}</div>
-      <div class="db-dock" role="tablist" aria-label="Dual screen companion tabs">
-        <button type="button" class="db-tab${dualTab === 0 ? " on" : ""}" data-db-tab="0" role="tab" aria-selected="${dualTab === 0}">DECK</button>
-        <button type="button" class="db-tab${dualTab === 1 ? " on" : ""}" data-db-tab="1" role="tab" aria-selected="${dualTab === 1}">JUMP</button>
-        <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">WHEEL</button>
-        <button type="button" class="db-tab${dualTab === 3 ? " on" : ""}" data-db-tab="3" role="tab" aria-selected="${dualTab === 3}">SYSTEM</button>
+      ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : ""}
+      <div class="db-dock" role="tablist" aria-label="Dual screen companion workspaces">
+        <button type="button" class="db-tab${dualTab === 0 ? " on" : ""}" data-db-tab="0" role="tab" aria-selected="${dualTab === 0}">SHELF</button>
+        <button type="button" class="db-tab${dualTab === 1 ? " on" : ""}" data-db-tab="1" role="tab" aria-selected="${dualTab === 1}">SAVES</button>
+        <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">COMPANION</button>
+        <button type="button" class="db-tab${dualTab === 3 ? " on" : ""}" data-db-tab="3" role="tab" aria-selected="${dualTab === 3}">DOCK</button>
       </div>
     `;
 
@@ -4445,24 +4574,48 @@
       });
     });
 
+    // SHELF bindings
+    botCanvas.querySelectorAll("[data-db-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dualShelfFilter = btn.dataset.dbFilter;
+        Synth.tick();
+        renderDualClamshell();
+      });
+    });
+    botCanvas.querySelectorAll("[data-db-cart]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const gi = Number(btn.dataset.dbCart);
+        if (gi === index) toggleFlip();
+        else selectGame(gi, true);
+      });
+    });
+    botCanvas.querySelectorAll("[data-db-alpha]").forEach((btn) => {
+      btn.addEventListener("click", () => jumpToLetter(btn.dataset.dbAlpha));
+    });
+
+    // SAVES bindings (drag anywhere on #dbScrubPad except FLIP button; <10px movement clicks slot)
     const scrubPad = botCanvas.querySelector("#dbScrubPad");
     if (scrubPad) {
-      let dragging = false, startX = 0;
+      let dragging = false, didScrub = false, startX = 0;
       scrubPad.addEventListener("pointerdown", (ev) => {
-        if (ev.target.closest("button")) return;
+        if (ev.target.closest("[data-db-flip]") || ev.target.closest("[data-db-launch]")) return;
         dragging = true;
+        didScrub = false;
         startX = ev.clientX;
-        scrubPad.setPointerCapture(ev.pointerId);
       });
       scrubPad.addEventListener("pointermove", (ev) => {
         if (!dragging) return;
-        dualScrubDeg = Math.max(-75, Math.min(75, (ev.clientX - startX) * 0.65));
+        const dx = ev.clientX - startX;
+        if (Math.abs(dx) >= 10) didScrub = true;
+        if (!didScrub) return;
+        dualScrubDeg = Math.max(-75, Math.min(75, dx * 0.65));
         const activeCover = topCanvas.querySelector(".dt-cover.is-active");
         if (activeCover) activeCover.style.transform = `perspective(900px) rotateY(${dualScrubDeg}deg)`;
       });
       const endDrag = () => {
         if (!dragging) return;
         dragging = false;
+        if (!didScrub) return;
         const shouldFlip = Math.abs(dualScrubDeg) > 36;
         dualScrubDeg = 0;
         if (shouldFlip) toggleFlip();
@@ -4470,41 +4623,55 @@
       };
       scrubPad.addEventListener("pointerup", endDrag);
       scrubPad.addEventListener("pointercancel", endDrag);
-    }
 
-    const playEl = botCanvas.querySelector("[data-db-play]");
-    if (playEl) playEl.addEventListener("click", () => {
+      scrubPad.querySelectorAll("[data-db-slot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (didScrub) return;
+          Synth.confirm();
+          setDualNotice(`Preview: resuming ${g.title} (${btn.dataset.dbSlot}) via RetroArch`);
+        });
+      });
+    }
+    const flipEl = botCanvas.querySelector("[data-db-flip]");
+    if (flipEl) flipEl.addEventListener("click", () => toggleFlip());
+    const launchEl = botCanvas.querySelector("[data-db-launch]");
+    if (launchEl) launchEl.addEventListener("click", () => {
       Synth.confirm();
       setDualNotice(`Preview: launching ${g.title} via ${g.emu}`);
     });
-    const favEl = botCanvas.querySelector("[data-db-fav]");
-    if (favEl) favEl.addEventListener("click", () => toggleFavourite());
-    const flipEl = botCanvas.querySelector("[data-db-flip]");
-    if (flipEl) flipEl.addEventListener("click", () => toggleFlip());
-    const stateEl = botCanvas.querySelector("[data-db-state]");
-    if (stateEl) stateEl.addEventListener("click", () => {
-      Synth.confirm();
-      setDualNotice(`Preview: resuming ${g.title} (Slot 00)`);
+    botCanvas.querySelectorAll("[data-db-tag]").forEach((btn) => {
+      btn.addEventListener("click", () => appendQuickNote(btn.dataset.dbTag));
     });
-    botCanvas.querySelectorAll("[data-db-sys]").forEach((btn) => {
+
+    // COMPANION bindings
+    botCanvas.querySelectorAll("[data-db-comp]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const sysId = btn.dataset.dbSys;
-        const sysGames = GAMES.map((item, gi) => ({ item, gi })).filter((x) => x.item.sys === sysId);
-        if (sysGames.length) {
-          const curPos = sysGames.findIndex((x) => x.gi === index);
-          selectGame(sysGames[(curPos + 1) % sysGames.length].gi, true);
-        }
-        dualTab = 0;
-        renderDualClamshell();
-        const nextPlay = botCanvas.querySelector("[data-db-play]");
-        if (nextPlay) nextPlay.focus();
+        const k = btn.dataset.dbComp;
+        Synth.confirm();
+        if (k === "guide") setDualNotice(`Bottom display: opening ${g.title} guide via setLaunchDisplayId`);
+        else if (k === "ra") setDualNotice(`Bottom display: opening RetroAchievements for ${g.title}`);
+        else if (k === "faq") setDualNotice(`Bottom display: opening GameFAQs notes for ${g.title}`);
+        else setDualNotice("Preview: launching DroidDeck (ARM64 Steam layer)");
       });
     });
-    botCanvas.querySelectorAll("[data-db-alpha]").forEach((btn) => {
-      btn.addEventListener("click", () => jumpToLetter(btn.dataset.dbAlpha));
+
+    // DOCK bindings
+    const brInput = botCanvas.querySelector("[data-db-bright]");
+    if (brInput) brInput.addEventListener("input", () => {
+      dualBrightness = Number(brInput.value);
+      const vEl = botCanvas.querySelector("#dbBrightVal");
+      if (vEl) vEl.textContent = `${dualBrightness}%`;
+      const fEl = brInput.closest(".db-slider-card")?.querySelector(".db-slider-fill");
+      if (fEl) fEl.style.width = `${dualBrightness}%`;
     });
-    const spinEl = botCanvas.querySelector("[data-db-spin]");
-    if (spinEl) spinEl.addEventListener("click", spinDualWheel);
+    const volInput = botCanvas.querySelector("[data-db-vol]");
+    if (volInput) volInput.addEventListener("input", () => {
+      dualVolume = Number(volInput.value);
+      const vEl = botCanvas.querySelector("#dbVolVal");
+      if (vEl) vEl.textContent = `${dualVolume}%`;
+      const fEl = volInput.closest(".db-slider-card")?.querySelector(".db-slider-fill");
+      if (fEl) fEl.style.width = `${dualVolume}%`;
+    });
     botCanvas.querySelectorAll("[data-db-skin]").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyTheme(Number(btn.dataset.dbSkin), true);
@@ -4525,12 +4692,12 @@
     const updEl = botCanvas.querySelector("[data-db-update]");
     if (updEl) updEl.addEventListener("click", () => {
       Synth.tick();
-      setDualNotice("Preview: in the app, this checks GitHub Releases + SHA-256");
+      setDualNotice("Preview: verifies GitHub SHA-256 + signing cert before install");
     });
     const setEl = botCanvas.querySelector("[data-db-setup]");
     if (setEl) setEl.addEventListener("click", () => {
       Synth.tick();
-      setDualNotice("Preview: opens upstream links (DroidDeck, Eden, Azahar...)");
+      setDualNotice("Preview: opens Setup Hub (DroidDeck, RetroArch, Azahar, Eden...)");
     });
 
     syncMobileDualBar();
@@ -4539,13 +4706,14 @@
 
   function setHwMode(mode, playSound) {
     hwMode = mode === "dual" ? "dual" : "single";
+    focusZone = "shelf";
     const stageShell = document.getElementById("hardwareStage");
     const singleWrap = document.getElementById("singleHardwareWrap");
     const dualWrap = document.getElementById("dualHardwareWrap");
     if (stageShell) stageShell.dataset.hwMode = hwMode;
     if (singleWrap) singleWrap.hidden = hwMode !== "single";
     if (dualWrap) dualWrap.hidden = hwMode !== "dual";
-    document.querySelectorAll("[data-hw-mode]").forEach((btn) => {
+    document.querySelectorAll("button[data-hw-mode]").forEach((btn) => {
       const on = btn.dataset.hwMode === hwMode;
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-pressed", String(on));
@@ -4558,7 +4726,7 @@
     });
   }
 
-  document.querySelectorAll("[data-hw-mode]").forEach((btn) => {
+  document.querySelectorAll("button[data-hw-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setHwMode(btn.dataset.hwMode, true));
   });
 
@@ -4568,14 +4736,38 @@
       Synth.tick();
       renderDualClamshell();
     });
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        dualTab = (dualTab + (e.key === "ArrowRight" ? 1 : 3)) % 4;
+        Synth.tick();
+        renderDualClamshell();
+        const nextBtn = document.querySelector(`[data-mob-dual-tab="${dualTab}"]`);
+        if (nextBtn) nextBtn.focus();
+      }
+    });
   });
 
   const mobDualAct = document.getElementById("mobDualAction");
   if (mobDualAct) mobDualAct.addEventListener("click", () => {
-    if (dualTab === 0) toggleFlip();
-    else if (dualTab === 1) selectGame((index + 1) % GAMES.length, true);
-    else if (dualTab === 2) spinDualWheel();
-    else { dualSwapAB = !dualSwapAB; Synth.tick(); renderDualClamshell(); }
+    if (dualTab === 0) {
+      const opts = shelfFilterOptions();
+      const pos = opts.findIndex((o) => o.id === dualShelfFilter);
+      dualShelfFilter = opts[(pos + 1) % opts.length].id;
+      const entries = filteredShelfEntries();
+      if (entries.length && !entries.some((x) => x.gi === index)) selectGame(entries[0].gi, true);
+      else { Synth.tick(); renderDualClamshell(); }
+    } else if (dualTab === 1) {
+      appendQuickNote("Boss ahead");
+    } else if (dualTab === 2) {
+      const g = GAMES[index] || GAMES[0];
+      Synth.confirm();
+      setDualNotice(`Bottom display: opening ${g.title} guide`);
+    } else {
+      dualSwapAB = !dualSwapAB;
+      Synth.tick();
+      renderDualClamshell();
+    }
   });
 
   const heroFlipBtn = document.getElementById("heroFlipBtn");

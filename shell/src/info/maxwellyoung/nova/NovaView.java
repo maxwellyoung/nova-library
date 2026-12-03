@@ -322,6 +322,30 @@ public final class NovaView extends View {
     }
 
     /** Companion secondary-display hooks (AYN Thor / dual-screen). */
+    public void selectGameFromCompanion(Catalogue.Game target) {
+        if (library == null || target == null) return;
+        wake();
+        while (stack.size() > 1) stack.remove(stack.size() - 1);
+        List<Catalogue.Game> row = activeHomeDeck().games;
+        for (int i = 0; i < row.size(); i++) {
+            if (row.get(i).noteKey().equals(target.noteKey())) {
+                Screen home = stack.get(0);
+                if (home.focus == i) {
+                    toggleFlip();
+                } else {
+                    home.focus = i;
+                    home.focusId = null;
+                    home.followFocus = true;
+                    clearFlip();
+                    tickSound(target.systemId());
+                    invalidate();
+                }
+                return;
+            }
+        }
+        openSystemFromCompanion(target.systemId());
+    }
+
     public void openSystemFromCompanion(String sysId) {
         if (library == null || sysId == null) return;
         wake();
@@ -1500,7 +1524,7 @@ public final class NovaView extends View {
     }
 
     private void handleTap(Screen s, float x, float y) {
-        if (s.kind != Kind.KEYBOARD && statusHit.contains(x, y)) {
+        if (s.kind != Kind.KEYBOARD && s.kind != Kind.SAFE_MODE && !host.isSafeMode() && statusHit.contains(x, y)) {
             openSettings();
             return;
         }
@@ -3415,7 +3439,7 @@ public final class NovaView extends View {
         // 1. Live skin switcher + Settings (+ 1-tap Default Home fix if another launcher owns Home/Clear All)
         if (!host.isDefaultHome()) {
             String curHome = host.defaultHomeLabel();
-            titles.add("Set Nova as Default Home");
+            titles.add("Set Koma as Default Home");
             subs.add("Currently " + curHome + " · stops Clear All returning there");
             icons.add("@settings");
             acts.add(() -> {
@@ -4804,7 +4828,7 @@ public final class NovaView extends View {
             pr.brightnessLabel(),
             pr.batteryLabel(),
             pr.buttonLayoutLabel(),
-            host.isDefaultHome() ? "Nova (active)" : (host.defaultHomeLabel() + " -> Switch")
+            host.isDefaultHome() ? "Koma (active)" : (host.defaultHomeLabel() + " -> Switch")
         };
 
         float lx = 64, lw = Math.min(620f, Math.max(460f, (W - 164f) * 0.49f));
@@ -5139,7 +5163,7 @@ public final class NovaView extends View {
                 p.setColor(cBorderStrong());
                 c.drawRoundRect(card, stageR, stageR, p);
                 p.setStyle(Paint.Style.FILL);
-                caption = pr.gyroEnabled ? "Tilt Nova to catch the cover foil" : "Sensor unregistered · zero tilt draw";
+                caption = pr.gyroEnabled ? "Tilt handheld to catch the cover foil" : "Sensor unregistered · zero tilt draw";
                 detail = "Foreground-only accelerometer parallax and glossy jewel-case specular sheen. Turn off to disable motion entirely.";
                 break;
             }
@@ -5303,8 +5327,8 @@ public final class NovaView extends View {
                     ? "Nova is your Default Home app"
                     : ("Press A to switch Default Home from " + curHome);
                 detail = activeHome
-                    ? "Swiping up and tapping Clear All or pressing Home always stays on Nova. Press A anytime if you want to switch back."
-                    : ("Right now Android Recents Clear All drops back to " + curHome + ". Set Nova as Default Home so Clear All and Home stay in Nova.");
+                    ? "Swiping up and tapping Clear All or pressing Home always stays on Koma. Press A anytime if you want to switch back."
+                    : ("Right now Android Recents Clear All drops back to " + curHome + ". Set Koma as Default Home so Clear All and Home stay in Koma.");
                 break;
             }
         }
@@ -5464,7 +5488,7 @@ public final class NovaView extends View {
         int beatenCnt = host.beaten() != null ? host.beaten().count() : 0;
         p.setFontFeatureSettings("tnum");
         metaText(c, History.formatPlayTime(totalMs) + " total tracked", sum.left + 18, sum.top + 66, 21.5f, cInk(), true, sum.width() - (beatenCnt > 0 ? 174 : 36));
-        metaText(c, totalPlayed + " played · " + beatenCnt + " beaten · local on Nova", sum.left + 18, sum.top + 94, 15.5f, cQuiet(), false, sum.width() - 36);
+        metaText(c, totalPlayed + " played · " + beatenCnt + " beaten · local on device", sum.left + 18, sum.top + 94, 15.5f, cQuiet(), false, sum.width() - 36);
         if (beatenCnt > 0) {
             String bTag = "★ " + beatenCnt + " BEATEN";
             p.setTextSize(theme.monoMeta ? 12.2f : 13f);

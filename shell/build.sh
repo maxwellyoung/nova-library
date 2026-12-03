@@ -1,13 +1,30 @@
 #!/usr/bin/env bash
-# Build the Nova shell with plain SDK tools (no Gradle, no downloads): javac -> d8 -> aapt2 ->
-# zipalign -> apksigner, as Nova Links does. Runs the logic tests first.
-# Output: shell/outputs/nova.apk, signed with a local throwaway key kept in shell/build/.
+# Build Koma with plain SDK tools (no Gradle, no downloads): javac -> d8 -> aapt2 ->
+# zipalign -> apksigner. Runs pure-Java logic tests first.
+# Signing: uses KOMA_KEYSTORE (or ~/.config/koma/release.env when present). Set KOMA_RELEASE=1
+# to fail loudly if the release keystore is missing instead of falling back to a local debug key.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUILD="$ROOT/build"; OUT_APK="$ROOT/outputs/nova.apk"
+BUILD="$ROOT/build"; OUT_APK="$ROOT/outputs/koma.apk"; COMPAT_APK="$ROOT/outputs/nova.apk"
 PACKAGE=info.maxwellyoung.nova; MIN_SDK=30; TARGET_SDK=33
-VERSION_CODE="${NOVA_VERSION_CODE:-3}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.1}"
-KEYSTORE="$BUILD/debug.keystore"; KEY_ALIAS=novadebug; KEY_PASS=android # local throwaway key
+VERSION_CODE="${NOVA_VERSION_CODE:-4}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.2}"
+if [[ -z "${KOMA_KEYSTORE:-}" && -f "$HOME/.config/koma/release.env" ]]; then
+  # shellcheck disable=SC1091
+  source "$HOME/.config/koma/release.env"
+fi
+if [[ -n "${KOMA_KEYSTORE:-}" ]]; then
+  KEYSTORE="$KOMA_KEYSTORE"; KEY_ALIAS="${KOMA_KEY_ALIAS:-koma}"; KEY_PASS="${KOMA_KEY_PASS:-}"
+  [[ -f "$KEYSTORE" ]] || { echo "build: KOMA_KEYSTORE not found: $KEYSTORE" >&2; exit 1; }
+  [[ -n "$KEY_PASS" ]] || { echo "build: KOMA_KEY_PASS is required for $KEYSTORE" >&2; exit 1; }
+  SIGN_MODE="release"
+else
+  if [[ "${KOMA_RELEASE:-0}" == "1" ]]; then
+    echo "build: KOMA_RELEASE=1 requires KOMA_KEYSTORE / ~/.config/koma/release.env" >&2
+    exit 1
+  fi
+  KEYSTORE="$BUILD/debug.keystore"; KEY_ALIAS=novadebug; KEY_PASS=android # local contributor debug fallback
+  SIGN_MODE="debug"
+fi
 die() { echo "build: $*" >&2; exit 1; }; log() { echo "==> $*"; }
 
 SDK=""
@@ -46,12 +63,12 @@ log "package, align, sign"
 cp "$BUILD/resources.apk" "$BUILD/unaligned.apk"
 (cd "$BUILD/dex" && zip -q -X "$BUILD/unaligned.apk" classes.dex)
 "$BT/zipalign" -p -f 4 "$BUILD/unaligned.apk" "$BUILD/aligned.apk"
-if [[ ! -f "$KEYSTORE" ]]; then
+if [[ ! -f "$KEYSTORE" && "$SIGN_MODE" == "debug" ]]; then
   keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
-    -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Nova Debug, O=Local Debug Build" >/dev/null
+    -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Koma Local Debug, O=Local Build" >/dev/null
 fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass "pass:$KEY_PASS" --key-pass "pass:$KEY_PASS" \
-  --out "$BUILD/nova.apk" "$BUILD/aligned.apk"; rm -f "$BUILD/nova.apk.idsig"
-"$BT/apksigner" verify --min-sdk-version "$MIN_SDK" "$BUILD/nova.apk" || die "signature verification failed"
-"$BT/aapt2" dump badging "$BUILD/nova.apk" | grep -E "^(package|launchable-activity):"
-mkdir -p "$(dirname "$OUT_APK")"; cp "$BUILD/nova.apk" "$OUT_APK"; log "APK $OUT_APK"; shasum -a 256 "$OUT_APK"
+  --out "$BUILD/koma.apk" "$BUILD/aligned.apk"; rm -f "$BUILD/koma.apk.idsig"
+"$BT/apksigner" verify --min-sdk-version "$MIN_SDK" --print-certs "$BUILD/koma.apk" | grep -E "certificate (DN|SHA-256)" || die "signature verification failed"
+"$BT/aapt2" dump badging "$BUILD/koma.apk" | grep -E "^(package|launchable-activity):"
+mkdir -p "$(dirname "$OUT_APK")"; cp "$BUILD/koma.apk" "$OUT_APK"; cp "$BUILD/koma.apk" "$COMPAT_APK"; log "APK ($SIGN_MODE) $OUT_APK"; shasum -a 256 "$OUT_APK"
