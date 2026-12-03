@@ -31,15 +31,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Native 4-workspace secondary-display Presentation for dual-screen Android handhelds
- * (AYN Thor 1240x1080 bottom AMOLED, AYANEO Pocket DS, Retroid Dual Screen add-on).
+ * Experimental 4-workspace secondary-display Presentation for dual-screen Android handhelds
+ * (simulator-tested; pending physical AYN Thor hardware verification).
  * Stays completely dormant on single-screen handhelds.
  *
  * Clean split of jobs (zero duplication of top-screen hero):
- * 0. SHELF     - Touch cartridge cover grid + system filter pills + A-Z thumb rail.
- * 1. SAVES     - Visual Memory Card slots (RetroArch) + Field Notes quick-tag pad + 3D case scrub.
- * 2. COMPANION - Per-system emulator hotkey legend + bottom-screen guide/RetroAchievements launchers.
- * 3. DOCK      - Live brightness/volume sliders + honest telemetry + 7 skins + quick utilities.
+ * 0. SHELF - Touch cartridge cover grid + system filter pills + filtered A-Z thumb rail.
+ * 1. SAVES - Captured save/screenshot frames + Field Notes quick-tag pad + 3D case scrub.
+ * 2. GUIDE - Live game/route metadata + bottom-display companion launchers (setLaunchDisplayId).
+ * 3. DOCK  - Launcher brightness/volume sliders + honest telemetry + 7 skins + quick utilities.
  */
 public final class DualScreenPresentation extends Presentation {
     public interface Listener {
@@ -55,7 +55,7 @@ public final class DualScreenPresentation extends Presentation {
         void onDualAppendNote(Catalogue.Game game, String tag);
         void onDualOpenCompanionUrl(String url);
         void onDualOpenDroidDeck();
-        void onDualSetBrightness(int pct);
+        void onDualSetBrightness(int pct, boolean persist);
         void onDualSetVolume(int pct);
         int dualVolumePct();
         void onDualCycleSkin();
@@ -110,17 +110,11 @@ public final class DualScreenPresentation extends Presentation {
         final String gameKey;
         final Bitmap bmp;
         final String label;
-        final boolean isState;
-        final boolean isAutoState;
-        final int slot;
 
-        FrameThumb(String gameKey, Bitmap bmp, String label, boolean isState, boolean isAutoState, int slot) {
+        FrameThumb(String gameKey, Bitmap bmp, String label) {
             this.gameKey = gameKey;
             this.bmp = bmp;
             this.label = label;
-            this.isState = isState;
-            this.isAutoState = isAutoState;
-            this.slot = slot;
         }
     }
 
@@ -144,7 +138,6 @@ public final class DualScreenPresentation extends Presentation {
         private final SimpleDateFormat fmt24 = new SimpleDateFormat("HH:mm", Locale.getDefault());
         private final Date clockDate = new Date();
 
-        // Bounded cover cache for the touch cartridge shelf
         private final Map<String, Bitmap> tileCovers = new LinkedHashMap<String, Bitmap>(24, 0.75f, true) {
             @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> eldest) {
                 return size() > 24;
@@ -163,10 +156,10 @@ public final class DualScreenPresentation extends Presentation {
         private int tab = DualScreenMath.TAB_SHELF;
         private String shelfFilter = "all";
         private int shelfPage = 0;
+        private int lastShelfPerPage = 7;
         private String loadedFrameKey = "";
         private List<FrameThumb> thumbs = new ArrayList<>();
 
-        // Hit targets
         private final List<RectF> filterPillHits = new ArrayList<>();
         private final List<String> filterPillIds = new ArrayList<>();
         private final List<RectF> shelfTileHits = new ArrayList<>();
@@ -176,11 +169,11 @@ public final class DualScreenPresentation extends Presentation {
 
         private final RectF savesScrubArea = new RectF();
         private final List<RectF> thumbHits = new ArrayList<>();
-        private final RectF standaloneLaunchBtn = new RectF();
+        private final RectF launchBtn = new RectF();
         private final List<RectF> quickTagHits = new ArrayList<>();
 
-        private final List<RectF> companionBtnHits = new ArrayList<>();
-        private final List<Runnable> companionBtnActs = new ArrayList<>();
+        private final List<RectF> guideBtnHits = new ArrayList<>();
+        private final List<Runnable> guideBtnActs = new ArrayList<>();
 
         private final RectF brightSlider = new RectF();
         private final RectF volSlider = new RectF();
@@ -196,6 +189,7 @@ public final class DualScreenPresentation extends Presentation {
         private float lastScrubFrac = 0f;
         private boolean draggingBright = false;
         private boolean draggingVol = false;
+        private int pendingBrightPct = 0;
         private char activeJumpLetter = 0;
 
         CompanionView(Context ctx, Listener listener) {
@@ -289,7 +283,7 @@ public final class DualScreenPresentation extends Presentation {
                     o.inSampleSize = 2;
                     Bitmap b = BitmapFactory.decodeFile(f.image.getPath(), o);
                     if (b != null) {
-                        decoded.add(new FrameThumb(key, b, f.source, f.isState, f.isAutoState, f.stateSlot));
+                        decoded.add(new FrameThumb(key, b, f.source));
                     }
                 }
                 ui.post(() -> {
@@ -316,7 +310,7 @@ public final class DualScreenPresentation extends Presentation {
             c.drawRect(0f, 0f, w, 3f, p);
             p.setAlpha(255);
 
-            float pad = Math.max(22f, w * 0.030f);
+            float pad = Math.max(20f, w * 0.032f);
             float dockH = Math.max(76f, h * 0.10f);
             float dockTop = h - pad - dockH;
             float contentBottom = dockTop - 16f;
@@ -328,8 +322,8 @@ public final class DualScreenPresentation extends Presentation {
                 drawShelfTab(c, pad, bodyTop, w - pad, contentBottom);
             } else if (tab == DualScreenMath.TAB_SAVES) {
                 drawSavesTab(c, pad, bodyTop, w - pad, contentBottom);
-            } else if (tab == DualScreenMath.TAB_COMPANION) {
-                drawCompanionTab(c, pad, bodyTop, w - pad, contentBottom);
+            } else if (tab == DualScreenMath.TAB_GUIDE) {
+                drawGuideTab(c, pad, bodyTop, w - pad, contentBottom);
             } else {
                 drawDockTab(c, pad, bodyTop, w - pad, contentBottom);
             }
@@ -375,7 +369,7 @@ public final class DualScreenPresentation extends Presentation {
             c.drawText(rightTxt, right - p.measureText(rightTxt), y, p);
         }
 
-        /** Workspace 0: SHELF - Touch cartridge cover grid + system filter pills + A-Z thumb rail. */
+        /** Workspace 0: SHELF - Touch cartridge cover grid + lossless pagination + filtered A-Z rail. */
         private void drawShelfTab(Canvas c, float left, float top, float right, float bottom) {
             float r = Math.min(12f, theme.tileRadius);
             filterPillHits.clear();
@@ -384,7 +378,6 @@ public final class DualScreenPresentation extends Presentation {
             shelfTileGames.clear();
             shelfNextBtn.setEmpty();
 
-            // 1. Filter pill bar: ALL, FAV, then top library systems
             float pillH = 44f;
             List<String> ids = new ArrayList<>();
             List<String> labels = new ArrayList<>();
@@ -422,7 +415,6 @@ public final class DualScreenPresentation extends Presentation {
                 px += pw + 8f;
             }
 
-            // 2. Filtered games list
             List<Catalogue.Game> filtered = filteredShelfGames();
             float alphaH = 54f;
             float gridTop = top + pillH + 14f;
@@ -431,12 +423,11 @@ public final class DualScreenPresentation extends Presentation {
             int cols = DualScreenMath.shelfGridCols(right - left, gridBottom - gridTop);
             int rows = 2;
             int pageSize = cols * rows;
-            int totalPages = Math.max(1, (int) Math.ceil(filtered.size() / (double) pageSize));
-            if (shelfPage >= totalPages) shelfPage = 0;
-            int start = shelfPage * pageSize;
-            int end = Math.min(filtered.size(), start + pageSize);
-            boolean hasMore = filtered.size() > pageSize;
-            if (hasMore && (end - start) == pageSize) end = start + pageSize - 1;
+            int[] pg = DualScreenMath.shelfPageRange(filtered.size(), pageSize, shelfPage);
+            int start = pg[0], end = pg[1], totalPages = pg[2];
+            shelfPage = pg[3];
+            lastShelfPerPage = pg[4];
+            boolean hasMore = pg[5] == 1;
 
             float gap = 12f;
             float cellW = (right - left - (cols - 1) * gap) / cols;
@@ -489,7 +480,6 @@ public final class DualScreenPresentation extends Presentation {
                 c.drawText(nextLbl, shelfNextBtn.centerX() - p.measureText(nextLbl) / 2f, shelfNextBtn.centerY() + 6f, p);
             }
 
-            // 3. A-Z thumb jump rail
             alphaStrip.set(left, bottom - alphaH, right, bottom);
             fillSlab(c, alphaStrip, r, false);
             String buckets = DualScreenMath.ALPHA_BUCKETS;
@@ -527,14 +517,13 @@ public final class DualScreenPresentation extends Presentation {
             return out;
         }
 
-        /** Workspace 1: SAVES - Visual 2x2 Memory Card (RetroArch) + Field Notes quick-tag pad. */
+        /** Workspace 1: SAVES - Honest captured save/screenshot frames + Field Notes quick-tag pad. */
         private void drawSavesTab(Canvas c, float left, float top, float right, float bottom) {
             float r = Math.min(14f, theme.tileRadius);
             thumbHits.clear();
             quickTagHits.clear();
-            standaloneLaunchBtn.setEmpty();
+            launchBtn.setEmpty();
 
-            boolean stateSupported = focused != null && DualScreenMath.supportsStateLaunch(focused.systemId());
             float notesH = 148f;
             float memBottom = bottom - notesH - 14f;
             savesScrubArea.set(left, top, right, memBottom);
@@ -543,14 +532,14 @@ public final class DualScreenPresentation extends Presentation {
             p.setTypeface(monoBold);
             p.setTextSize(15f);
             p.setColor(theme.quiet);
-            String hdr = stateSupported
-                ? "MEMORY CARD · TAP SAVE TO RESUME OR DRAG TO FLIP TOP CASE"
-                : "STANDALONE EMULATOR · SAVES MANAGED IN-APP (DRAG TO FLIP CASE)";
+            String hdr = !thumbs.isEmpty()
+                ? "LAST SAVED FRAMES · TAP TO LAUNCH OR DRAG TO FLIP TOP CASE"
+                : "SAVE FRAMES & LAUNCH · DRAG HORIZONTALLY TO FLIP TOP CASE";
             c.drawText(trim(hdr, savesScrubArea.width() - 32f), savesScrubArea.left + 18f, savesScrubArea.top + 30f, p);
 
             float gTop = savesScrubArea.top + 44f;
             float gBot = savesScrubArea.bottom - 14f;
-            if (stateSupported) {
+            if (!thumbs.isEmpty()) {
                 int cols = 2, rows = 2;
                 float gap = 12f;
                 float cw = (savesScrubArea.width() - 36f - gap) / cols;
@@ -568,8 +557,7 @@ public final class DualScreenPresentation extends Presentation {
                         p.setTypeface(monoBold);
                         p.setTextSize(14f);
                         p.setColor(theme.ink);
-                        String lbl = (ft.isState ? "RESUME · " : "") + ft.label;
-                        c.drawText(trim(lbl, cw - 16f), card.left + 10f, card.bottom - 9f, p);
+                        c.drawText(trim("LAUNCH · " + ft.label, cw - 16f), card.left + 10f, card.bottom - 9f, p);
                         p.setStyle(Paint.Style.STROKE);
                         p.setStrokeWidth(1.2f);
                         p.setColor(theme.borderStrong);
@@ -587,27 +575,26 @@ public final class DualScreenPresentation extends Presentation {
                         p.setTypeface(mono);
                         p.setTextSize(14f);
                         p.setColor(theme.quiet);
-                        String empty = i == 0 ? "Auto slot empty" : ("Slot 0" + i + " empty");
+                        String empty = "No frame captured yet";
                         c.drawText(empty, card.centerX() - p.measureText(empty) / 2f, card.centerY() + 5f, p);
                     }
                 }
             } else {
                 p.setTypeface(sans);
-                p.setTextSize(20f);
+                p.setTextSize(19.5f);
                 p.setColor(theme.ink);
-                String msg = "This system runs in a standalone emulator, so Koma launches the game normally and leaves save slots to the emulator's own menu.";
-                c.drawText(trim(msg, savesScrubArea.width() - 40f), savesScrubArea.left + 20f, gTop + 34f, p);
-                standaloneLaunchBtn.set(savesScrubArea.left + 20f, gBot - 58f, savesScrubArea.left + 280f, gBot - 6f);
+                String msg = "No save-state thumbnails found for this game yet. Launch it normally and pick your save slot inside the emulator menu.";
+                drawWrappedText(c, msg, savesScrubArea.left + 20f, gTop + 26f, savesScrubArea.width() - 40f, 27f, 3);
+                launchBtn.set(savesScrubArea.left + 20f, gBot - 58f, savesScrubArea.left + 270f, gBot - 6f);
                 p.setColor(theme.accent);
-                c.drawRoundRect(standaloneLaunchBtn, 10f, 10f, p);
+                c.drawRoundRect(launchBtn, 10f, 10f, p);
                 p.setTypeface(bold);
                 p.setTextSize(18f);
                 p.setColor(inkOn(theme.accent));
                 String l = "LAUNCH GAME";
-                c.drawText(l, standaloneLaunchBtn.centerX() - p.measureText(l) / 2f, standaloneLaunchBtn.centerY() + 6f, p);
+                c.drawText(l, launchBtn.centerX() - p.measureText(l) / 2f, launchBtn.centerY() + 6f, p);
             }
 
-            // Field Notes pad + 1-tap quick tags
             RectF noteBox = new RectF(left, bottom - notesH, right, bottom);
             fillSlab(c, noteBox, r, false);
             p.setTypeface(monoBold);
@@ -644,28 +631,39 @@ public final class DualScreenPresentation extends Presentation {
             }
         }
 
-        /** Workspace 2: COMPANION - Per-system emulator hotkeys + bottom-display guide/RA launchers. */
-        private void drawCompanionTab(Canvas c, float left, float top, float right, float bottom) {
+        /** Workspace 2: GUIDE - Honest game/route metadata + bottom-display companion launchers. */
+        private void drawGuideTab(Canvas c, float left, float top, float right, float bottom) {
             float r = Math.min(14f, theme.tileRadius);
-            companionBtnHits.clear();
-            companionBtnActs.clear();
+            guideBtnHits.clear();
+            guideBtnActs.clear();
 
-            String sysId = focused != null ? focused.systemId() : "snes";
-            String sysLabel = (library != null && focused != null)
-                ? library.longName(sysId).toUpperCase(Locale.ROOT)
-                : sysId.toUpperCase(Locale.ROOT);
-            DualScreenMath.HotkeyRow[] rows = DualScreenMath.systemHotkeys(sysId);
+            String sysName = (library != null && focused != null) ? library.longName(focused.systemId()) : "Handheld";
+            Launcher.Readiness rd = focused != null ? listener.dualReadiness(focused) : null;
+            String routeTxt = (rd != null && rd.ready)
+                ? "Ready to launch"
+                : (rd != null && rd.reason != null && !rd.reason.isEmpty() ? rd.reason : "Check Setup Hub");
+            String playTxt = (library != null && focused != null)
+                ? (History.formatPlayTime(library.totalPlayMs(focused)) + " · " + library.starts(focused) + " starts")
+                : "No sessions recorded";
+            String framesTxt = thumbs.isEmpty() ? "None cached yet" : (thumbs.size() + " captured");
 
-            float launchAreaH = 178f;
+            String[][] rows = {
+                {"SYSTEM", sysName},
+                {"LAUNCH ROUTE", routeTxt},
+                {"PLAY LOG", playTxt},
+                {"CAPTURED FRAMES", framesTxt}
+            };
+
+            float launchAreaH = 186f;
             RectF sheet = new RectF(left, top, right, bottom - launchAreaH - 14f);
             fillSlab(c, sheet, r, false);
             p.setTypeface(monoBold);
             p.setTextSize(15f);
             p.setColor(theme.accent);
-            c.drawText(sysLabel + " · CONTROLS & HOTKEYS", sheet.left + 20f, sheet.top + 32f, p);
+            c.drawText("GAME ROUTE & BOTTOM-DISPLAY COMPANION", sheet.left + 20f, sheet.top + 32f, p);
 
-            float rowTop = sheet.top + 48f;
-            float rowH = Math.max(44f, (sheet.bottom - rowTop - 16f) / rows.length);
+            float rowTop = sheet.top + 46f;
+            float rowH = Math.max(42f, (sheet.bottom - rowTop - 14f) / rows.length);
             for (int i = 0; i < rows.length; i++) {
                 float ry = rowTop + i * rowH;
                 if (i > 0) {
@@ -673,25 +671,24 @@ public final class DualScreenPresentation extends Presentation {
                     c.drawLine(sheet.left + 20f, ry, sheet.right - 20f, ry, p);
                 }
                 p.setTypeface(monoBold);
-                p.setTextSize(17f);
-                p.setColor(theme.ink);
-                c.drawText(rows[i].combo, sheet.left + 20f, ry + rowH * 0.62f, p);
+                p.setTextSize(15.5f);
+                p.setColor(theme.quiet);
+                c.drawText(rows[i][0], sheet.left + 20f, ry + rowH * 0.62f, p);
 
                 p.setTypeface(sans);
                 p.setTextSize(18f);
-                p.setColor(theme.quiet);
-                String act = trim(rows[i].action, sheet.width() * 0.56f);
-                c.drawText(act, sheet.right - 20f - p.measureText(act), ry + rowH * 0.62f, p);
+                p.setColor(theme.ink);
+                String val = trim(rows[i][1], sheet.width() * 0.58f);
+                c.drawText(val, sheet.right - 20f - p.measureText(val), ry + rowH * 0.62f, p);
             }
 
-            // Bottom-display companion launchers (stays open on bottom while game runs on top)
             final String qTitle = focused != null ? Uri.encode(focused.setTitle()) : "retro+gaming";
             String[] titles = {"Game Guide", "RetroAchievements", "Walkthrough", "DroidDeck"};
             String[] subs = {
-                "Open guide on bottom screen",
-                "Check trophy set on bottom",
-                "Search boss & item notes",
-                "Launch ARM64 Steam layer"
+                "Browser guide on bottom screen",
+                "Trophy set on bottom screen",
+                "GameFAQs notes on bottom screen",
+                "Open ARM64 Steam layer"
             };
             Runnable[] acts = {
                 () -> listener.onDualOpenCompanionUrl("https://duckduckgo.com/?q=" + qTitle + "+walkthrough+guide"),
@@ -717,28 +714,26 @@ public final class DualScreenPresentation extends Presentation {
                 p.setTextSize(14f);
                 p.setColor(theme.quiet);
                 c.drawText(trim(subs[i], bw - 36f), btn.left + 18f, btn.bottom - 16f, p);
-                companionBtnHits.add(btn);
-                companionBtnActs.add(acts[i]);
+                guideBtnHits.add(btn);
+                guideBtnActs.add(acts[i]);
             }
         }
 
-        /** Workspace 3: DOCK - Live Brightness & Volume sliders + honest telemetry + 7 skins + utilities. */
+        /** Workspace 3: DOCK - Launcher Brightness (0=Auto) & Volume sliders + telemetry + 7 skins + utilities. */
         private void drawDockTab(Canvas c, float left, float top, float right, float bottom) {
             float r = Math.min(14f, theme.tileRadius);
             float gap = 12f;
 
-            // 1. Brightness & Volume tactile sliders
             Prefs pr = listener.dualPrefs();
-            int bPct = pr != null && pr.brightnessPct > 0 ? pr.brightnessPct : 75;
+            int bPct = pr != null ? pr.brightnessPct : 0;
             int vPct = listener.dualVolumePct();
             float sH = 68f;
             float sW = (right - left - gap) / 2f;
             brightSlider.set(left, top, left + sW, top + sH);
             volSlider.set(left + sW + gap, top, right, top + sH);
-            drawSlider(c, brightSlider, "BRIGHTNESS", bPct, r);
-            drawSlider(c, volSlider, "VOLUME", vPct, r);
+            drawSlider(c, brightSlider, "LAUNCHER BRIGHTNESS", bPct, bPct <= 0 ? "Auto" : (bPct + "%"), r);
+            drawSlider(c, volSlider, "MEDIA VOLUME", vPct, vPct + "%", r);
 
-            // 2. Honest telemetry row (never invents 120 Hz if hwHz <= 0)
             float statTop = top + sH + 12f;
             float statH = 88f;
             float cardW = (right - left - gap * 2f) / 3f;
@@ -761,7 +756,6 @@ public final class DualScreenPresentation extends Presentation {
                 c.drawText(vals[i], box.left + 16f, box.top + 68f, p);
             }
 
-            // 3. 7-skin tactile faceplate switcher
             float skinTop = statTop + statH + 12f;
             float skinH = 104f;
             RectF skinRow = new RectF(left, skinTop, right, skinTop + skinH);
@@ -799,7 +793,6 @@ public final class DualScreenPresentation extends Presentation {
                 p.setStyle(Paint.Style.FILL);
             }
 
-            // 4. Compact 2x2 utilities
             float utilTop = skinTop + skinH + 12f;
             float btnW = (right - left - gap) / 2f;
             float btnH = Math.max(66f, (bottom - utilTop - gap) / 2f);
@@ -814,7 +807,7 @@ public final class DualScreenPresentation extends Presentation {
             drawUtilBtn(c, updateBtn, r, "Check Updates", "GitHub + SHA-256");
         }
 
-        private void drawSlider(Canvas c, RectF box, String label, int pct, float r) {
+        private void drawSlider(Canvas c, RectF box, String label, int pct, String displayVal, float r) {
             fillSlab(c, box, r, false);
             float fillW = Math.max(0f, Math.min(box.width(), box.width() * (pct / 100f)));
             if (fillW > 2f) {
@@ -824,14 +817,13 @@ public final class DualScreenPresentation extends Presentation {
                 p.setAlpha(255);
             }
             p.setTypeface(monoBold);
-            p.setTextSize(14f);
+            p.setTextSize(13f);
             p.setColor(theme.quiet);
-            c.drawText(label, box.left + 16f, box.top + 28f, p);
+            c.drawText(trim(label, box.width() - 90f), box.left + 16f, box.top + 28f, p);
             p.setTypeface(monoBold);
-            p.setTextSize(22f);
+            p.setTextSize(21f);
             p.setColor(theme.ink);
-            String val = pct + "%";
-            c.drawText(val, box.right - 16f - p.measureText(val), box.top + 44f, p);
+            c.drawText(displayVal, box.right - 16f - p.measureText(displayVal), box.top + 44f, p);
         }
 
         private void drawUtilBtn(Canvas c, RectF box, float r, String title, String sub) {
@@ -888,6 +880,32 @@ public final class DualScreenPresentation extends Presentation {
             c.drawBitmap(bmp, src, dst, null);
         }
 
+        private void drawWrappedText(Canvas c, String text, float x, float y, float maxW, float lineH, int maxLines) {
+            if (text == null || text.isEmpty()) return;
+            String[] words = text.split("\\s+");
+            StringBuilder line = new StringBuilder();
+            int drawn = 0;
+            for (String w : words) {
+                String cand = line.length() == 0 ? w : (line + " " + w);
+                if (p.measureText(cand) <= maxW) {
+                    line.setLength(0);
+                    line.append(cand);
+                } else {
+                    if (drawn + 1 >= maxLines) {
+                        c.drawText(trim(line.toString() + " " + w, maxW), x, y + drawn * lineH, p);
+                        return;
+                    }
+                    c.drawText(line.toString(), x, y + drawn * lineH, p);
+                    drawn++;
+                    line.setLength(0);
+                    line.append(w);
+                }
+            }
+            if (line.length() > 0 && drawn < maxLines) {
+                c.drawText(line.toString(), x, y + drawn * lineH, p);
+            }
+        }
+
         private String trim(String s, float maxW) {
             if (s == null) return "";
             if (p.measureText(s) <= maxW) return s;
@@ -905,12 +923,15 @@ public final class DualScreenPresentation extends Presentation {
                 return true;
             }
 
-            // Dock sliders (brightness & volume) live drag
+            // Dock sliders (brightness persisted once on ACTION_UP; <=6% snaps cleanly to 0 = Auto)
             if (tab == DualScreenMath.TAB_DOCK) {
                 if (action == MotionEvent.ACTION_DOWN) {
                     if (brightSlider.contains(x, y)) {
                         draggingBright = true;
-                        listener.onDualSetBrightness(Math.round(DualScreenMath.sliderFraction(x, brightSlider.left, brightSlider.right) * 100f));
+                        int raw = Math.round(DualScreenMath.sliderFraction(x, brightSlider.left, brightSlider.right) * 100f);
+                        pendingBrightPct = raw <= 6 ? 0 : raw;
+                        listener.onDualSetBrightness(pendingBrightPct, false);
+                        invalidate();
                         return true;
                     }
                     if (volSlider.contains(x, y)) {
@@ -920,33 +941,44 @@ public final class DualScreenPresentation extends Presentation {
                     }
                 } else if (action == MotionEvent.ACTION_MOVE && (draggingBright || draggingVol)) {
                     if (draggingBright) {
-                        listener.onDualSetBrightness(Math.round(DualScreenMath.sliderFraction(x, brightSlider.left, brightSlider.right) * 100f));
+                        int raw = Math.round(DualScreenMath.sliderFraction(x, brightSlider.left, brightSlider.right) * 100f);
+                        pendingBrightPct = raw <= 6 ? 0 : raw;
+                        listener.onDualSetBrightness(pendingBrightPct, false);
+                        invalidate();
                     } else {
                         listener.onDualSetVolume(Math.round(DualScreenMath.sliderFraction(x, volSlider.left, volSlider.right) * 100f));
                     }
                     return true;
                 } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     if (draggingBright || draggingVol) {
+                        if (draggingBright) listener.onDualSetBrightness(pendingBrightPct, true);
                         draggingBright = false;
                         draggingVol = false;
+                        invalidate();
                         return true;
                     }
                 }
             }
 
-            // Shelf A-Z live scrub
+            // Filtered Shelf A-Z live scrub (updates bottom shelfPage AND focuses matching game on top)
             if (tab == DualScreenMath.TAB_SHELF && alphaStrip.contains(x, y)
                     && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE)) {
                 char ch = DualScreenMath.hitAlphaJump(x, alphaStrip.left, alphaStrip.right);
                 if (ch != 0 && ch != activeJumpLetter) {
                     activeJumpLetter = ch;
-                    listener.onDualJumpLetter(ch);
+                    List<Catalogue.Game> filtered = filteredShelfGames();
+                    List<String> titles = new ArrayList<>(filtered.size());
+                    for (Catalogue.Game g : filtered) titles.add(g.setTitle());
+                    int idx = DualScreenMath.findLetterIndex(titles, ch);
+                    if (idx >= 0) {
+                        shelfPage = idx / Math.max(1, lastShelfPerPage);
+                        listener.onDualSelectGame(filtered.get(idx));
+                    }
                     invalidate();
                 }
                 return true;
             }
 
-            // Saves horizontal 3D case scrub
             if (tab == DualScreenMath.TAB_SAVES) {
                 if (action == MotionEvent.ACTION_DOWN && savesScrubArea.contains(x, y)) {
                     scrubPointerActive = true;
@@ -974,8 +1006,13 @@ public final class DualScreenPresentation extends Presentation {
                 }
             }
 
-            if (action == MotionEvent.ACTION_UP) {
-                activeJumpLetter = 0;
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (activeJumpLetter != 0) {
+                    activeJumpLetter = 0;
+                    invalidate();
+                }
+                if (action == MotionEvent.ACTION_CANCEL) return true;
+
                 int hitTab = DualScreenMath.hitTab(x, y, getWidth(), getHeight());
                 if (hitTab >= 0) {
                     tab = hitTab;
@@ -1008,15 +1045,11 @@ public final class DualScreenPresentation extends Presentation {
                             if (thumbHits.get(i).contains(x, y)) {
                                 FrameThumb ft = thumbs.get(i);
                                 if (!ft.gameKey.equals(focused.noteKey())) return true;
-                                if (ft.isState && DualScreenMath.supportsStateLaunch(focused.systemId())) {
-                                    listener.onDualPlayState(focused, ft.slot, ft.isAutoState);
-                                } else {
-                                    listener.onDualPlay(focused);
-                                }
+                                listener.onDualPlay(focused);
                                 return true;
                             }
                         }
-                        if (!standaloneLaunchBtn.isEmpty() && standaloneLaunchBtn.contains(x, y)) {
+                        if (!launchBtn.isEmpty() && launchBtn.contains(x, y)) {
                             listener.onDualPlay(focused);
                             return true;
                         }
@@ -1027,10 +1060,10 @@ public final class DualScreenPresentation extends Presentation {
                             }
                         }
                     }
-                } else if (tab == DualScreenMath.TAB_COMPANION) {
-                    for (int i = 0; i < companionBtnHits.size() && i < companionBtnActs.size(); i++) {
-                        if (companionBtnHits.get(i).contains(x, y)) {
-                            companionBtnActs.get(i).run();
+                } else if (tab == DualScreenMath.TAB_GUIDE) {
+                    for (int i = 0; i < guideBtnHits.size() && i < guideBtnActs.size(); i++) {
+                        if (guideBtnHits.get(i).contains(x, y)) {
+                            guideBtnActs.get(i).run();
                             return true;
                         }
                     }

@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$ROOT/build"; OUT_APK="$ROOT/outputs/koma.apk"; COMPAT_APK="$ROOT/outputs/nova.apk"
 PACKAGE=info.maxwellyoung.nova; MIN_SDK=30; TARGET_SDK=33
-VERSION_CODE="${NOVA_VERSION_CODE:-4}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.2}"
+VERSION_CODE="${NOVA_VERSION_CODE:-5}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.3}"
 if [[ -z "${KOMA_KEYSTORE:-}" && -f "$HOME/.config/koma/release.env" ]]; then
   # shellcheck disable=SC1091
   source "$HOME/.config/koma/release.env"
@@ -63,12 +63,24 @@ log "package, align, sign"
 cp "$BUILD/resources.apk" "$BUILD/unaligned.apk"
 (cd "$BUILD/dex" && zip -q -X "$BUILD/unaligned.apk" classes.dex)
 "$BT/zipalign" -p -f 4 "$BUILD/unaligned.apk" "$BUILD/aligned.apk"
+export KOMA_SIGN_PASS="$KEY_PASS"
 if [[ ! -f "$KEYSTORE" && "$SIGN_MODE" == "debug" ]]; then
-  keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
+  keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env KOMA_SIGN_PASS -keypass:env KOMA_SIGN_PASS \
     -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Koma Local Debug, O=Local Build" >/dev/null
 fi
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass "pass:$KEY_PASS" --key-pass "pass:$KEY_PASS" \
-  --out "$BUILD/koma.apk" "$BUILD/aligned.apk"; rm -f "$BUILD/koma.apk.idsig"
-"$BT/apksigner" verify --min-sdk-version "$MIN_SDK" --print-certs "$BUILD/koma.apk" | grep -E "certificate (DN|SHA-256)" || die "signature verification failed"
+if [[ "$SIGN_MODE" == "release" && -n "${KOMA_LINEAGE:-}" && -f "${KOMA_LINEAGE:-}" && -f "${KOMA_OLD_KEYSTORE:-}" ]]; then
+  export KOMA_OLD_SIGN_PASS="${KOMA_OLD_PASS:-android}"
+  "$BT/apksigner" sign \
+    --ks "$KOMA_OLD_KEYSTORE" --ks-key-alias "${KOMA_OLD_ALIAS:-novadebug}" --ks-pass env:KOMA_OLD_SIGN_PASS --key-pass env:KOMA_OLD_SIGN_PASS \
+    --next-signer \
+    --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KOMA_SIGN_PASS --key-pass env:KOMA_SIGN_PASS \
+    --lineage "$KOMA_LINEAGE" --v3-signing-enabled true --rotation-min-sdk-version "$MIN_SDK" \
+    --out "$BUILD/koma.apk" "$BUILD/aligned.apk"
+else
+  "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KOMA_SIGN_PASS --key-pass env:KOMA_SIGN_PASS \
+    --out "$BUILD/koma.apk" "$BUILD/aligned.apk"
+fi
+rm -f "$BUILD/koma.apk.idsig"
+"$BT/apksigner" verify --min-sdk-version "$MIN_SDK" --print-certs "$BUILD/koma.apk" | grep -E "certificate (DN|SHA-256)|Signer" || die "signature verification failed"
 "$BT/aapt2" dump badging "$BUILD/koma.apk" | grep -E "^(package|launchable-activity):"
 mkdir -p "$(dirname "$OUT_APK")"; cp "$BUILD/koma.apk" "$OUT_APK"; cp "$BUILD/koma.apk" "$COMPAT_APK"; log "APK ($SIGN_MODE) $OUT_APK"; shasum -a 256 "$OUT_APK"

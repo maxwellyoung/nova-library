@@ -24,11 +24,12 @@ public final class SetupHub {
         public final String role;
         public final String url;
         public final String obtainiumUrl;
+        public final String apkFilterRegEx;
         public final String[] packages;
         public final String[] systems;
 
         public Entry(String id, String name, String author, String category, String role, String url,
-                     String obtainiumUrl, String[] packages, String[] systems) {
+                     String obtainiumUrl, String apkFilterRegEx, String[] packages, String[] systems) {
             this.id = id;
             this.name = name;
             this.author = author;
@@ -36,6 +37,7 @@ public final class SetupHub {
             this.role = role;
             this.url = url;
             this.obtainiumUrl = obtainiumUrl;
+            this.apkFilterRegEx = apkFilterRegEx == null ? "" : apkFilterRegEx;
             this.packages = packages;
             this.systems = systems;
         }
@@ -84,6 +86,7 @@ public final class SetupHub {
             "Native ARM64 Steam Big Picture, Proton & FEX for Android handhelds",
             "https://github.com/Droid-Deck/DroidDeck/releases",
             "https://github.com/Droid-Deck/DroidDeck",
+            "^DroidDeck-[0-9.]+\\.apk$",
             new String[] {"com.droiddeck.launcher", "com.droiddeck.app", "dev.droiddeck.app"},
             new String[] {"windows", "pc"}
         ));
@@ -92,6 +95,7 @@ public final class SetupHub {
             "Automatic GitHub APK updates for Koma and GitHub-hosted emulators",
             "https://github.com/ImranR98/Obtainium/releases",
             "https://github.com/ImranR98/Obtainium",
+            "app-arm64-v8a-release\\.apk$",
             new String[] {"dev.imranr.obtainium", "dev.imranr.obtainium.fdroid"},
             new String[] {}
         ));
@@ -100,6 +104,7 @@ public final class SetupHub {
             "Keep saves and save states in sync across handhelds and PC",
             "https://github.com/researchxxl/syncthing-android/releases",
             "https://github.com/researchxxl/syncthing-android",
+            "\\.apk$",
             new String[] {"com.github.catfriend1.syncthingfork", "com.github.catfriend1.syncthingandroid"},
             new String[] {}
         ));
@@ -108,6 +113,7 @@ public final class SetupHub {
             "Windows PC games via Wine / Box64 / Turnip drivers",
             "https://github.com/coffincolors/winlator/releases",
             "https://github.com/coffincolors/winlator",
+            "\\.apk$",
             new String[] {"com.winlator.cmod", "com.winlator"},
             new String[] {"windows", "pc"}
         ));
@@ -115,6 +121,7 @@ public final class SetupHub {
             "gamehub", "GameHub", "GameSir", CAT_ECOSYSTEM,
             "Plug-and-play Steam & PC game launcher for Snapdragon handhelds",
             "https://gamehub.xiaoji.com/",
+            "",
             "",
             new String[] {"com.xiaoji.egggame"},
             new String[] {"windows", "pc"}
@@ -126,6 +133,7 @@ public final class SetupHub {
             "SNES, NES, GBA, GB/GBC, Mega Drive, N64, Arcade, PICO-8 + save-state snaps",
             "https://buildbot.libretro.com/stable/",
             "",
+            "",
             new String[] {"com.retroarch.aarch64", "com.retroarch"},
             new String[] {"snes", "nes", "gba", "gb", "gbc", "megadrive", "mastersystem", "gamegear", "pce", "arcade", "n64", "pico8"}
         ));
@@ -133,6 +141,7 @@ public final class SetupHub {
             "duckstation", "DuckStation", "stenzek", CAT_RETRO,
             "PlayStation 1 with upscaling and PGXP (Android releases via Google Play)",
             "https://play.google.com/store/apps/details?id=com.github.stenzek.duckstation",
+            "",
             "",
             new String[] {"com.github.stenzek.duckstation"},
             new String[] {"psx", "ps1"}
@@ -142,15 +151,17 @@ public final class SetupHub {
             "Sega Dreamcast, Naomi & Atomiswave",
             "https://github.com/flyinghead/flycast/releases",
             "https://github.com/flyinghead/flycast",
+            "\\.apk$",
             new String[] {"com.flycast.emulator"},
             new String[] {"dreamcast", "dc"}
         ));
 
-        // 3D & Modern Handhelds (Only repos publishing direct Android APKs on GitHub Releases get obtainiumUrl)
+        // 3D & Modern Handhelds (Only repos publishing direct vanilla Android APKs on GitHub Releases get obtainiumUrl)
         list.add(new Entry(
             "nethersx2", "NetherSX2", "Trixarian", CAT_MODERN,
-            "PlayStation 2 (community patch of AetherSX2 with frontend intents)",
+            "PlayStation 2 (community patch of AetherSX2; open releases to choose build)",
             "https://github.com/Trixarian/NetherSX2-patch/releases",
+            "",
             "",
             new String[] {"xyz.aethersx2.android"},
             new String[] {"ps2"}
@@ -160,6 +171,7 @@ public final class SetupHub {
             "GameCube & Wii with Vulkan + per-game controller profiles",
             "https://dolphin-emu.org/download/",
             "",
+            "",
             new String[] {"org.dolphinemu.dolphinemu", "org.dolphinemu.dolphinemu.debug"},
             new String[] {"gc", "gamecube", "wii"}
         ));
@@ -167,6 +179,7 @@ public final class SetupHub {
             "ppsspp", "PPSSPP", "Henrik Rydgard", CAT_MODERN,
             "PlayStation Portable at 4x resolution and 60fps",
             "https://www.ppsspp.org/download/",
+            "",
             "",
             new String[] {"org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"},
             new String[] {"psp"}
@@ -176,6 +189,7 @@ public final class SetupHub {
             "Nintendo 3DS (active Citra successor; dual-screen ready)",
             "https://github.com/azahar-emu/azahar/releases",
             "https://github.com/azahar-emu/azahar",
+            "azahar-android-vanilla-.*\\.apk$",
             new String[] {"org.azahar_emu.azahar", "io.github.lime3ds.android"},
             new String[] {"3ds", "n3ds"}
         ));
@@ -184,6 +198,7 @@ public final class SetupHub {
             "Nintendo DS with dual-screen presentation support",
             "https://github.com/rafaelvcaetano/melonDS-android/releases",
             "https://github.com/rafaelvcaetano/melonDS-android",
+            "\\.apk$",
             new String[] {"me.magnum.melonds", "me.magnum.melonds.nightly"},
             new String[] {"nds", "ds"}
         ));
@@ -192,6 +207,7 @@ public final class SetupHub {
             "Nintendo Wii U community Android port with Vulkan support",
             "https://github.com/SSimco/Cemu/releases",
             "https://github.com/SSimco/Cemu",
+            "\\.apk$",
             new String[] {"info.cemu.cemu"},
             new String[] {"wiiu"}
         ));
@@ -199,6 +215,7 @@ public final class SetupHub {
             "eden", "Eden", "eden-emu", CAT_MODERN,
             "Nintendo Switch (active community successor to Yuzu / Sudachi)",
             "https://git.eden-emu.dev/eden-emu",
+            "",
             "",
             new String[] {"dev.eden.eden_emulator", "dev.legacy.eden_emulator"},
             new String[] {"switch"}
@@ -208,6 +225,7 @@ public final class SetupHub {
             "PlayStation Vita with custom Turnip Vulkan driver support",
             "https://github.com/Vita3K/Vita3K-Android/releases",
             "https://github.com/Vita3K/Vita3K-Android",
+            "\\.apk$",
             new String[] {"org.vita3k.emulator"},
             new String[] {"psvita", "vita"}
         ));
@@ -245,7 +263,7 @@ public final class SetupHub {
             if (e.obtainiumUrl == null || e.obtainiumUrl.isEmpty()) continue;
             String pkg = e.packages.length > 0 ? e.packages[0] : ("app." + e.id);
             sb.append(",\n");
-            appendObtainiumApp(sb, pkg, e.obtainiumUrl, e.author, e.name, "", true);
+            appendObtainiumApp(sb, pkg, e.obtainiumUrl, e.author, e.name, e.apkFilterRegEx, true);
         }
         sb.append("\n  ]\n}\n");
         return sb.toString();

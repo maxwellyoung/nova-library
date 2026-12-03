@@ -1,45 +1,38 @@
 package info.maxwellyoung.nova;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Pure-Java layout, hit-testing, and companion reference math for Koma's 4-workspace
- * Dual-Screen Companion OS (AYN Thor, AYANEO Pocket DS, Retroid Dual Screen add-on,
- * or USB-C secondary display). Zero Android imports so all logic is host-tested.
+ * Pure-Java layout, pagination, and hit-testing math for Koma's 4-workspace
+ * experimental Dual-Screen Companion Presentation (simulator-tested; pending
+ * physical AYN Thor hardware verification). Zero Android imports so all logic
+ * is host-tested.
  *
  * Workspaces (zero duplication of top-screen hero):
- *   0. SHELF     - Touch cartridge cover grid + system filter pills + A-Z thumb rail.
- *   1. SAVES     - Visual Memory Card slots (RetroArch) + Field Notes quick-tag pad.
- *   2. COMPANION - Per-system emulator hotkey legend + bottom-screen guide/RA launchers.
- *   3. DOCK      - Live brightness/volume sliders + hardware telemetry + 7 skins + utilities.
+ *   0. SHELF - Touch cartridge cover grid + system filter pills + filtered A-Z thumb rail.
+ *   1. SAVES - Captured save/screenshot frames + Field Notes quick-tag pad + 3D case scrub.
+ *   2. GUIDE - Live game/route metadata + bottom-display companion launchers (setLaunchDisplayId).
+ *   3. DOCK  - Launcher brightness/volume sliders + honest telemetry + 7 skins + quick utilities.
  */
 public final class DualScreenMath {
     public static final int TAB_SHELF = 0;
     public static final int TAB_SAVES = 1;
-    public static final int TAB_COMPANION = 2;
+    public static final int TAB_GUIDE = 2;
     public static final int TAB_DOCK = 3;
     public static final int TAB_COUNT = 4;
 
     // Backwards-compatible aliases
+    public static final int TAB_COMPANION = TAB_GUIDE;
     public static final int TAB_DECK = TAB_SHELF;
     public static final int TAB_JUMP = TAB_SAVES;
-    public static final int TAB_WHEEL = TAB_COMPANION;
+    public static final int TAB_WHEEL = TAB_GUIDE;
     public static final int TAB_SYSTEM = TAB_DOCK;
     public static final int TAB_SYSTEMS = TAB_SHELF;
     public static final int TAB_MONITOR = TAB_DOCK;
 
-    public static final String[] TAB_LABELS = {"SHELF", "SAVES", "COMPANION", "DOCK"};
+    public static final String[] TAB_LABELS = {"SHELF", "SAVES", "GUIDE", "DOCK"};
     public static final String ALPHA_BUCKETS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-    public static final class HotkeyRow {
-        public final String combo;
-        public final String action;
-
-        public HotkeyRow(String combo, String action) {
-            this.combo = combo;
-            this.action = action;
-        }
-    }
 
     private DualScreenMath() {}
 
@@ -64,6 +57,43 @@ public final class DualScreenMath {
         return 4;
     }
 
+    /**
+     * Lossless Shelf pagination math: reserves the last tile for a Next button only when
+     * total > pageSize, advancing by (pageSize - 1) so no game is ever skipped.
+     * Returns int[] { start, end, totalPages, clampedPage, perPage, hasNext (1/0) }.
+     */
+    public static int[] shelfPageRange(int total, int pageSize, int page) {
+        int safeSize = Math.max(2, pageSize);
+        if (total <= 0) return new int[] {0, 0, 1, 0, safeSize, 0};
+        boolean hasNext = total > safeSize;
+        int perPage = hasNext ? (safeSize - 1) : safeSize;
+        int totalPages = Math.max(1, (total + perPage - 1) / perPage);
+        int clamped = ((page % totalPages) + totalPages) % totalPages;
+        int start = clamped * perPage;
+        int end = Math.min(total, start + perPage);
+        return new int[] {start, end, totalPages, clamped, perPage, hasNext ? 1 : 0};
+    }
+
+    /** Finds the best matching title index in a filtered list for an A-Z rail letter, or -1 if empty. */
+    public static int findLetterIndex(List<String> titles, char letter) {
+        if (titles == null || titles.isEmpty()) return -1;
+        char target = Character.toUpperCase(letter);
+        int exact = -1, nearest = -1, bestDist = 999;
+        for (int i = 0; i < titles.size(); i++) {
+            String t = titles.get(i);
+            if (t == null || t.trim().isEmpty()) continue;
+            char c0 = Character.toUpperCase(t.trim().charAt(0));
+            if (target == '#') {
+                if (c0 < 'A' || c0 > 'Z') { exact = i; break; }
+            } else {
+                if (c0 == target) { exact = i; break; }
+                int d = Math.abs(c0 - target);
+                if (d < bestDist) { bestDist = d; nearest = i; }
+            }
+        }
+        return exact >= 0 ? exact : nearest;
+    }
+
     /** Number of system tiles per row (kept for compatibility). */
     public static int systemGridCols(float w, float h) {
         if (w <= 0f || h <= 0f) return 3;
@@ -73,7 +103,7 @@ public final class DualScreenMath {
         return 3;
     }
 
-    /** Computes hit index inside a uniform tile grid (Shelf or System cells), or -1 if outside. */
+    /** Computes hit index inside a uniform tile grid, or -1 if outside. */
     public static int hitSystemCell(float x, float y, float left, float top, float right, float bottom,
                                     int cols, int count, float gap) {
         if (count <= 0 || cols <= 0 || x < left || x > right || y < top || y > bottom) return -1;
@@ -115,7 +145,7 @@ public final class DualScreenMath {
         return Math.max(0f, Math.min(1f, Math.abs(dragDx) / (padWidth * 0.55f)));
     }
 
-    /** True only for RetroArch-backed systems where Koma passes direct save-state launch extras. */
+    /** True for RetroArch-backed systems (where Koma reads state thumbnails from RetroArch/states). */
     public static boolean supportsStateLaunch(String systemId) {
         if (systemId == null) return false;
         String s = systemId.toLowerCase(Locale.ROOT);
@@ -124,57 +154,6 @@ public final class DualScreenMath {
             || s.equals("megadrive") || s.equals("genesis") || s.equals("mastersystem")
             || s.equals("gamegear") || s.equals("pce") || s.equals("arcade")
             || s.equals("pico8") || s.equals("fba") || s.equals("mame");
-    }
-
-    /** Per-system emulator hotkey and control cheat sheet for the Companion bottom workspace. */
-    public static HotkeyRow[] systemHotkeys(String systemId) {
-        String s = systemId == null ? "" : systemId.toLowerCase(Locale.ROOT);
-        if (s.equals("ps1") || s.equals("psx")) {
-            return new HotkeyRow[] {
-                new HotkeyRow("Back / Select+Start", "DuckStation Pause & Save Menu"),
-                new HotkeyRow("R2 + Select", "Toggle PGXP / Widescreen"),
-                new HotkeyRow("L3 / R3", "Analog Mode / Fast Forward"),
-                new HotkeyRow("Start + Select", "Disc Swap & Memory Card")
-            };
-        }
-        if (s.equals("ps2")) {
-            return new HotkeyRow[] {
-                new HotkeyRow("Back", "NetherSX2 Pause & State Slots"),
-                new HotkeyRow("L1 + R1 + Select", "Toggle 2x / 3x Upscale"),
-                new HotkeyRow("R3", "Fast Forward (Turbo)"),
-                new HotkeyRow("L2 / R2", "Analog Triggers (Pressure)")
-            };
-        }
-        if (s.equals("gc") || s.equals("gamecube") || s.equals("wii")) {
-            return new HotkeyRow[] {
-                new HotkeyRow("Back", "Dolphin Quick Menu & States"),
-                new HotkeyRow("Right Stick", "GameCube C-Stick"),
-                new HotkeyRow("R1", "Z-Button (GameCube)"),
-                new HotkeyRow("L2 / R2", "Analog L / R Triggers")
-            };
-        }
-        if (s.equals("dreamcast") || s.equals("dc")) {
-            return new HotkeyRow[] {
-                new HotkeyRow("Back", "Flycast Menu & VMU States"),
-                new HotkeyRow("L2 / R2", "Analog Triggers"),
-                new HotkeyRow("Start", "Pause / VMU LCD Status"),
-                new HotkeyRow("A / B / X / Y", "Dreamcast Face Layout")
-            };
-        }
-        if (s.equals("n64")) {
-            return new HotkeyRow[] {
-                new HotkeyRow("L1 + Select", "RetroArch Quick Load State"),
-                new HotkeyRow("R1 + Select", "RetroArch Quick Save State"),
-                new HotkeyRow("Right Stick", "N64 Yellow C-Buttons"),
-                new HotkeyRow("L2 / R2", "N64 Z-Trigger / R-Button")
-            };
-        }
-        return new HotkeyRow[] {
-            new HotkeyRow("L1 + Select", "RetroArch Quick Load State"),
-            new HotkeyRow("R1 + Select", "RetroArch Quick Save State"),
-            new HotkeyRow("L3 + R3", "RetroArch Quick Menu"),
-            new HotkeyRow("R2 + Select", "Fast Forward Toggle")
-        };
     }
 
     /** Bounded OLED pixel drift offset for the secondary standby display (max +/- 18px). */

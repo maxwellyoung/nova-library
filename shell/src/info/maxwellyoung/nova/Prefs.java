@@ -256,6 +256,11 @@ public final class Prefs {
         return brightnessPct <= 0 ? -1f : Math.max(0.08f, Math.min(1f, brightnessPct / 100f));
     }
 
+    public static int clampBrightnessPct(int pct) {
+        if (pct <= 0) return 0;
+        return Math.min(100, pct);
+    }
+
     public static int normalizeBrightnessPct(int pct) {
         for (int s : BRIGHTNESS_STEPS) if (s == pct) return s;
         if (pct <= 0) return 0;

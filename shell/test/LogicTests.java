@@ -782,17 +782,25 @@ public final class LogicTests {
         check(DualScreenMath.systemGridCols(1920, 1080) == 4, "16:9 secondary display uses 4-column system grid");
         check(DualScreenMath.hitTab(150, 1010, 1240, 1080) == DualScreenMath.TAB_SHELF, "Thor bottom dock hits SHELF tab");
         check(DualScreenMath.hitTab(460, 1010, 1240, 1080) == DualScreenMath.TAB_SAVES, "Thor bottom dock hits SAVES tab");
-        check(DualScreenMath.hitTab(780, 1010, 1240, 1080) == DualScreenMath.TAB_COMPANION, "Thor bottom dock hits COMPANION tab");
+        check(DualScreenMath.hitTab(780, 1010, 1240, 1080) == DualScreenMath.TAB_GUIDE, "Thor bottom dock hits GUIDE tab");
         check(DualScreenMath.hitTab(1090, 1010, 1240, 1080) == DualScreenMath.TAB_DOCK, "Thor bottom dock hits DOCK tab");
         check(DualScreenMath.hitTab(620, 400, 1240, 1080) == -1, "mid-screen tap outside dock returns -1");
         check(DualScreenMath.hitSystemCell(100, 150, 40, 100, 1200, 800, 3, 9, 14) == 0, "system grid hits cell 0");
         check(DualScreenMath.hitAlphaJump(50, 40, 1200) == '#', "alpha jump left edge hits #");
         check(DualScreenMath.hitAlphaJump(1190, 40, 1200) == 'Z', "alpha jump right edge hits Z");
+        // Lossless Shelf pagination: 16 games on 8-slot grid -> 0..7, 7..14, 14..16 (zero games skipped)
+        int[] pg0 = DualScreenMath.shelfPageRange(16, 8, 0);
+        int[] pg1 = DualScreenMath.shelfPageRange(16, 8, 1);
+        int[] pg2 = DualScreenMath.shelfPageRange(16, 8, 2);
+        check(pg0[0] == 0 && pg0[1] == 7 && pg1[0] == 7 && pg1[1] == 14 && pg2[0] == 14 && pg2[1] == 16 && pg0[2] == 3,
+            "shelfPageRange paginates losslessly with zero skipped games");
+        int[] pgFit = DualScreenMath.shelfPageRange(8, 8, 0);
+        check(pgFit[0] == 0 && pgFit[1] == 8 && pgFit[5] == 0, "shelfPageRange uses all 8 slots when total <= 8");
+        check(DualScreenMath.findLetterIndex(Arrays.asList("Chrono Trigger", "Metal Gear Solid", "Super Metroid"), 'S') == 2,
+            "findLetterIndex finds exact letter in filtered shelf");
         check(Math.abs(DualScreenMath.sliderFraction(150f, 100f, 300f) - 0.25f) < 0.01f, "sliderFraction maps horizontal touch");
         check(DualScreenMath.supportsStateLaunch("snes") && !DualScreenMath.supportsStateLaunch("ps2")
             && !DualScreenMath.supportsStateLaunch("gc"), "supportsStateLaunch matches RetroArch vs standalone routes");
-        check(DualScreenMath.systemHotkeys("ps2").length == 4 && DualScreenMath.systemHotkeys("snes").length == 4,
-            "systemHotkeys provides per-system companion cheat sheets");
         check(DualScreenMath.scrubPeekFraction(220f, 800f) >= 0.49f && DualScreenMath.scrubPeekFraction(0f, 800f) == 0f,
             "saves 3D case scrub maps drag delta to normalized peek fraction");
         check(Math.abs(DualScreenMath.standbyDriftX(90_000L)) <= 18.01f
@@ -856,6 +864,12 @@ public final class LogicTests {
             "two crashes within 30s automatically enter Safe Mode");
         CrashGuard.State s3 = CrashGuard.exitSafeMode(cgState);
         check(!s3.safeMode && s3.rapidCrashes == 0, "exitSafeMode clears Safe Mode cleanly");
+        // markStable clears recentCrashMs without letting load() resurrect lastCrashMs
+        CrashGuard.recordCrash(cgState, cgLog, 900_000L, "0.2.3", 33, new RuntimeException("once"));
+        CrashGuard.markStable(cgState);
+        CrashGuard.State afterStable = CrashGuard.load(cgState);
+        check(!afterStable.safeMode && afterStable.recentCrashMs.length == 0,
+            "CrashGuard.load does not resurrect cleared recentCrashMs after markStable");
 
         // SetupHub ecosystem catalog, Syncthing-Fork ID, DuckStation Play URL, and double-parsed Obtainium pack
         java.util.Set<String> mySys = new java.util.HashSet<>(Arrays.asList("snes", "ps2", "3ds", "windows"));
@@ -879,6 +893,7 @@ public final class LogicTests {
         List<Object> packApps = Json.arr(parsedPack.get("apps"));
         check(packApps.size() >= 8, "SetupHub exports valid parseable Obtainium pack JSON");
         boolean allValidInner = true, badRepo = false, anyPrerelease = false;
+        boolean droidFilterOk = false, obtFilterOk = false, azaharFilterOk = false;
         for (Object o : packApps) {
             Map<String, Object> app = Json.obj(o);
             String add = Json.str(app, "additionalSettings");
@@ -889,13 +904,25 @@ public final class LogicTests {
             Map<String, Object> inner = Json.obj(Json.parse(add));
             if (inner.isEmpty() || Json.str(inner, "appName").isEmpty()) allValidInner = false;
             if (Boolean.TRUE.equals(inner.get("includePrereleases"))) anyPrerelease = true;
+            String rx = Json.str(inner, "apkFilterRegEx");
+            String id = Json.str(app, "id");
+            if ("com.droiddeck.launcher".equals(id)) {
+                droidFilterOk = java.util.regex.Pattern.compile(rx).matcher("DroidDeck-0.7.11.apk").find()
+                    && !java.util.regex.Pattern.compile(rx).matcher("DroidDeck-0.7.11-antutu.apk").find();
+            } else if ("dev.imranr.obtainium".equals(id)) {
+                obtFilterOk = java.util.regex.Pattern.compile(rx).matcher("app-arm64-v8a-release.apk").find()
+                    && !java.util.regex.Pattern.compile(rx).matcher("app-arm64-v8a-fdroid-release.apk").find();
+            } else if ("org.azahar_emu.azahar".equals(id)) {
+                azaharFilterOk = java.util.regex.Pattern.compile(rx).matcher("azahar-android-vanilla-2127.1.apk").find()
+                    && !java.util.regex.Pattern.compile(rx).matcher("azahar-android-googleplay-2127.1.apk").find();
+            }
             String u = Json.str(app, "url");
             if (u.contains("dolphin-emu/dolphin") || u.contains("hrydgard/ppsspp") || u.contains("stenzek/duckstation")) {
                 badRepo = true;
             }
         }
-        check(allValidInner && !badRepo && !anyPrerelease,
-            "Obtainium pack inner additionalSettings parses cleanly for every app with stable-only channel");
+        check(allValidInner && !badRepo && !anyPrerelease && droidFilterOk && obtFilterOk && azaharFilterOk,
+            "Obtainium pack inner additionalSettings parses cleanly with exact APK filters and stable channel");
     }
 
     static String hex(byte[] b) {

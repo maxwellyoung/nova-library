@@ -51,6 +51,7 @@ public final class CrashGuard {
             int rapid = 0, window = 0;
             long lastMs = 0L;
             long[] recent = new long[0];
+            boolean sawRecent = false;
             boolean safe = false;
             String err = "";
             for (String line : lines) {
@@ -61,11 +62,11 @@ public final class CrashGuard {
                 if ("rapidCrashes".equals(k)) rapid = parseInt(v, 0);
                 else if ("windowCrashes".equals(k)) window = parseInt(v, 0);
                 else if ("lastCrashMs".equals(k)) lastMs = parseLong(v, 0L);
-                else if ("recentCrashMs".equals(k)) recent = parseLongList(v);
+                else if ("recentCrashMs".equals(k)) { recent = parseLongList(v); sawRecent = true; }
                 else if ("safeMode".equals(k)) safe = "1".equals(v) || "true".equalsIgnoreCase(v);
                 else if ("lastError".equals(k)) err = v;
             }
-            if (recent.length == 0 && lastMs > 0L) recent = new long[] { lastMs };
+            if (!sawRecent && recent.length == 0 && lastMs > 0L) recent = new long[] { lastMs };
             return new State(rapid, window, lastMs, recent, safe, err);
         } catch (IOException e) {
             return new State(0, 0, 0L, new long[0], false, "");

@@ -210,7 +210,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.curtainFace = Prefs.clampCurtainFace(sp.getInt("curtain_face", Prefs.FACE_AUTO));
         prefs.dockClock = sp.getBoolean("dock_clock", false);
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
-        prefs.brightnessPct = Prefs.normalizeBrightnessPct(sp.getInt("brightness_pct", 0));
+        prefs.brightnessPct = Prefs.clampBrightnessPct(sp.getInt("brightness_pct", 0));
         prefs.swapAB = sp.getBoolean("swap_ab", false);
         synth.setMode(prefs.audioMode);
         refreshDefaultHome();
@@ -329,11 +329,18 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
 
     private void applyWindowBrightness() {
-        WindowManager.LayoutParams lp = getWindow().getAttributes();
         float target = prefs.brightnessFloat();
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
         if (lp.screenBrightness != target) {
             lp.screenBrightness = target;
             getWindow().setAttributes(lp);
+        }
+        if (dualScreen != null && dualScreen.getWindow() != null) {
+            WindowManager.LayoutParams dlp = dualScreen.getWindow().getAttributes();
+            if (dlp.screenBrightness != target) {
+                dlp.screenBrightness = target;
+                dualScreen.getWindow().setAttributes(dlp);
+            }
         }
     }
 
@@ -423,10 +430,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        ui.removeCallbacks(markStableBoot);
         artFetchCancel.set(true);
         if (launcher != null) launcher.cancel();
         if (synth != null) synth.release();
         worker.shutdownNow();
+        controlWorker.shutdownNow();
         if (view != null) view.shutdown();
     }
 
@@ -986,12 +995,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             view.say("DroidDeck not installed yet · open in Setup Hub");
         }
     }
-    @Override public void onDualSetBrightness(int pct) {
-        int clamped = Math.max(10, Math.min(100, pct));
+    @Override public void onDualSetBrightness(int pct, boolean persist) {
+        int clamped = Prefs.clampBrightnessPct(pct);
         if (prefs.brightnessPct != clamped) {
             prefs.brightnessPct = clamped;
-            savePrefs();
-            syncDualScreen();
+            applyWindowBrightness();
+        }
+        if (persist) {
+            getPreferences(MODE_PRIVATE).edit().putInt("brightness_pct", prefs.brightnessPct).apply();
         }
     }
     @Override public void onDualSetVolume(int pct) {
@@ -1075,8 +1086,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         });
     }
 
-    /** Verifies downloaded APK package name, versionCode upgrade, and signing certificate match before installer handoff. */
-    @SuppressWarnings("deprecation")
+    /** Fail-closed verification of downloaded APK package ID, version upgrade, and signing lineage. */
     private String verifyUpdateArchive(File apkFile) {
         try {
             android.content.pm.PackageManager pm = getPackageManager();
@@ -1087,25 +1097,33 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                 return "package mismatch (" + arch.packageName + ")";
             }
             android.content.pm.PackageInfo installed = pm.getPackageInfo(getPackageName(), flags);
-            if (installed != null && arch.getLongVersionCode() <= installed.getLongVersionCode()) {
+            if (installed == null || installed.signingInfo == null || arch.signingInfo == null) {
+                return "missing APK signing certificate metadata";
+            }
+            if (arch.getLongVersionCode() <= installed.getLongVersionCode()) {
                 return "archive version is not newer";
             }
-            if (installed != null && installed.signingInfo != null && arch.signingInfo != null) {
-                android.content.pm.Signature[] curSigs = installed.signingInfo.getApkContentsSigners();
-                android.content.pm.Signature[] newSigs = arch.signingInfo.getApkContentsSigners();
-                boolean matched = false;
-                if (curSigs != null && newSigs != null) {
-                    for (android.content.pm.Signature a : curSigs) {
-                        for (android.content.pm.Signature b : newSigs) {
-                            if (java.util.Arrays.equals(a.toByteArray(), b.toByteArray())) {
-                                matched = true;
-                                break;
-                            }
-                        }
+            android.content.pm.Signature[] curSigs = installed.signingInfo.getApkContentsSigners();
+            android.content.pm.Signature[] newCur = arch.signingInfo.getApkContentsSigners();
+            android.content.pm.Signature[] newHist = arch.signingInfo.getSigningCertificateHistory();
+            if (curSigs == null || curSigs.length == 0 || newCur == null || newCur.length == 0) {
+                return "empty APK signing certificate set";
+            }
+            // Accept either identical current signer sets or a v3 rotated lineage containing the current signer
+            boolean allCurMatched = true;
+            for (android.content.pm.Signature cur : curSigs) {
+                boolean found = false;
+                for (android.content.pm.Signature cand : newCur) {
+                    if (java.util.Arrays.equals(cur.toByteArray(), cand.toByteArray())) { found = true; break; }
+                }
+                if (!found && newHist != null) {
+                    for (android.content.pm.Signature cand : newHist) {
+                        if (java.util.Arrays.equals(cur.toByteArray(), cand.toByteArray())) { found = true; break; }
                     }
                 }
-                if (!matched) return "signing certificate mismatch";
+                if (!found) { allCurMatched = false; break; }
             }
+            if (!allCurMatched) return "signing certificate mismatch";
             return null;
         } catch (RuntimeException | android.content.pm.PackageManager.NameNotFoundException e) {
             return "archive verification failed";

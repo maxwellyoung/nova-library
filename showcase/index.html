@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Koma - Fast, Tactile Android Handheld Launcher</title>
-<meta name="description" content="Flip any game case to see where you stopped and jump straight back into a save state. A 232.5 KiB plain-Java Android 11+ handheld launcher with seven skins, OLED desk clocks, and a dual-screen companion.">
+<meta name="description" content="Flip any game case to see your last saved frame and stopping note, then launch right back in. A 244.5 KiB plain-Java Android 11+ handheld launcher with seven skins, OLED desk clocks, and an experimental dual-screen companion.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nova-shell-lac.vercel.app/">
 <meta property="og:title" content="Koma - Your Handheld, Like a Console Again">
-<meta property="og:description" content="Flip any game case to see where you stopped. 232.5 KiB native Android 11+ handheld launcher with seven skins, OLED desk clocks, and a dual-screen companion.">
+<meta property="og:description" content="Flip any game case to see your last saved frame and stopping note. 244.5 KiB plain-Java Android 11+ handheld launcher with seven skins and OLED desk clocks.">
 <meta property="og:image" content="https://nova-shell-lac.vercel.app/og-koma.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Koma - Your Handheld, Like a Console Again">
-<meta name="twitter:description" content="Flip any game case to see where you stopped. 232.5 KiB native Android 11+ handheld launcher.">
+<meta name="twitter:description" content="Flip any game case to see your last saved frame and stopping note. 244.5 KiB Android 11+ handheld launcher.">
 <meta name="twitter:image" content="https://nova-shell-lac.vercel.app/og-koma.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23FFFFFF'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23FFFFFF' opacity='0.45'/%3E%3C/svg%3E">
 <style>
@@ -161,7 +161,7 @@
   .preview-caption { font-size: 12px; color: var(--p-muted); text-align: center; }
 
   /* Bespoke Dual-Screen Crystal Clamshell Stage */
-  .dual-stage-wrap { max-width: 468px; margin: 0 auto; position: relative; }
+  .dual-stage-wrap { max-width: 416px; margin: 0 auto; position: relative; }
   .clamshell-shell { position: relative; width: 100%; user-select: none; filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.48)); }
   html[data-page-light="1"] .clamshell-shell { filter: drop-shadow(0 22px 36px rgba(24, 23, 21, 0.22)); }
   .clamshell-photo { display: block; width: 100%; height: auto; pointer-events: none; }
@@ -1805,7 +1805,15 @@
     .mob-dual-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .mob-dtab { min-height: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-muted); font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer; }
     .mob-dtab.active { background: var(--p-accent); border-color: var(--p-accent); color: var(--p-on-accent); }
-    .mob-dual-act { min-height: 44px; width: 100%; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-raised); color: var(--p-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .mob-dual-card { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--p-border); background: var(--p-surface); display: flex; flex-direction: column; gap: 8px; }
+    .mob-dual-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mob-chip { min-height: 44px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-raised); color: var(--p-ink); font-family: var(--font-mono); font-size: 12px; font-weight: 650; cursor: pointer; }
+    .mob-chip.active { background: var(--p-accent); border-color: var(--p-accent); color: var(--p-on-accent); }
+    .mob-dual-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .mob-slider-row { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--p-muted); }
+    .mob-slider-head { display: flex; justify-content: space-between; font-family: var(--font-mono); color: var(--p-ink); }
+    .mob-slider-row input[type="range"] { width: 100%; height: 32px; accent-color: var(--p-accent); }
+    .mob-dual-note { font-family: var(--font-mono); font-size: 12px; color: var(--p-accent); }
 
     .action-strip { width: 100%; }
     #heroFlipBtn { display: none; }
@@ -1861,11 +1869,11 @@
       <div class="hero-intro">
         <h1>Your handheld, like a console again.</h1>
         <p class="hero-lead">
-          Flip any game case to see where you stopped, or jump back into RetroArch save states. Built in plain Java for Android 11+ handhelds.
+          Flip any game case to see your last saved frame and stopping note, then launch right back in. Built in plain Java for Android 11+ handhelds.
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
-            Download Koma <span class="mono-sub">240.5 KiB</span>
+            Download Koma <span class="mono-sub">244.5 KiB</span>
           </a>
           <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
             Add in Obtainium
@@ -2130,7 +2138,7 @@
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
             </button>
             <button class="mpad-btn" id="mobDualFlipBtn" data-act="flip" type="button" aria-pressed="false">Flip case</button>
-            <button class="mpad-btn" id="mobDualAction" type="button">Filter: ALL</button>
+            <button class="mpad-btn" data-act="play" type="button">Launch</button>
           </div>
           <div class="mob-dual-tabs" role="tablist" aria-label="Dual screen companion workspaces">
             <button type="button" class="mob-dtab active" data-mob-dual-tab="0" role="tab" aria-selected="true">SHELF</button>
@@ -2138,6 +2146,7 @@
             <button type="button" class="mob-dtab" data-mob-dual-tab="2" role="tab" aria-selected="false">GUIDE</button>
             <button type="button" class="mob-dtab" data-mob-dual-tab="3" role="tab" aria-selected="false">DOCK</button>
           </div>
+          <div class="mob-dual-card" id="mobileDualCard"></div>
         </div>
 
         <div class="hero-controls">
@@ -2166,26 +2175,26 @@
     <section id="ecosystem">
       <h2>Built to stay out of the way.</h2>
       <p class="sec-intro">
-        Switch to <strong>Dual Screen Clamshell</strong> above to try the second display: tap covers directly on the bottom Shelf, jump into RetroArch save slots and field notes, keep hotkeys and walkthroughs open on bottom while playing, or slide brightness and volume from the Dock.
+        Try <strong>Dual Screen Clamshell</strong> above to preview the experimental bottom screen: browse your covers by touch, jot quick field notes, send a walkthrough to the lower display, or tune launcher brightness and skins from the Dock.
       </p>
 
       <div class="story-grid">
         <div class="story-col">
-          <h3>Case backs, skins, and stand clocks</h3>
+          <h3>Case backs, skins, and desk clocks</h3>
           <p>
-            Pull L2 on any cover to read your stopping note and jump back into RetroArch save states (standalone emulators launch normally and keep their own save menus). Switch live across seven skins or dock on USB-C into six pure-black desk clocks.
+            Pull L2 on any cover to see the last screenshot or save frame alongside a note on where you stopped, then launch straight back in. Seven skins morph live, and USB-C docking drops into six pure-black desk clocks.
           </p>
         </div>
         <div class="story-col">
           <h3>Emulator and DroidDeck setup</h3>
           <p>
-            Open <code>R2 &rarr; Emulator &amp; DroidDeck Setup</code> to see which emulators your ROM folders need, open upstream release pages (DroidDeck, RetroArch, DuckStation, NetherSX2, Dolphin, Azahar, Eden, and more), or export a stable-channel Obtainium pack.
+            Open <code>R2 &rarr; Emulator &amp; DroidDeck Setup</code> to spot any missing emulators for your ROM folders, jump straight to upstream releases, or export a stable Obtainium pack with exact APK filters.
           </p>
         </div>
         <div class="story-col">
-          <h3>Verified updates and Safe Mode</h3>
+          <h3>Safe updates and crash recovery</h3>
           <p>
-            In-app updates verify exact asset names, SHA-256 digests, package ID, and signing certificate before Android opens the installer. Repeated crashes automatically open Safe Mode with a private temp-cache clear (leaving ROMs and box art untouched) and an Android Home escape hatch.
+            In-app updates verify the asset checksum, package ID, and signing lineage before Android installs. If anything ever crash-loops, Koma boots into Safe Mode so you can clear private cache or switch launchers without touching your ROMs or art.
           </p>
         </div>
       </div>
@@ -2200,7 +2209,7 @@
       <div class="scale-bars" id="scaleBars"></div>
 
       <div class="hw-note-block">
-        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On an earlier 169 KiB build on that device, it cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, held <strong>93.1 MiB PSS</strong> on a 74-game shelf, and drew <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen companion and 16:9 layouts are simulator-tested until physical AYN Thor and Retroid Pocket 6 units are in hand.
+        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On an earlier 169 KiB build on that device, it cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, held <strong>93.1 MiB PSS</strong> on a 74-game shelf, and drew <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen companion support is experimental and simulator-tested until physical AYN Thor and Retroid Pocket 6 units are in hand.
         <div>
           <a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">
             Build notes and measurements in shell/README.md &rarr;
@@ -2235,7 +2244,7 @@
 
       <div class="install-cta-row">
         <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
-          Download Koma <span class="mono-sub">240.5 KiB</span>
+          Download Koma <span class="mono-sub">244.5 KiB</span>
         </a>
         <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
           Add in Obtainium
@@ -4064,7 +4073,7 @@
     { name: "Cocoon", bytes: 218509596, source: "beta-3.12 release APK" },
     { name: "ES-DE (Android)", bytes: 84304106, source: "installed APK binary on Android" },
     { name: "Pegasus", bytes: 18165810, source: "installed APK binary on Android" },
-    { name: "Koma", bytes: 246308, source: "v0.2.2 release-signed APK (plain Java on one Android Canvas)", highlight: true }
+    { name: "Koma", bytes: 250412, source: "v0.2.3 release-signed APK (plain Java on one Android Canvas)", highlight: true }
   ];
 
   function fmtBinaryBytes(b) {
@@ -4234,21 +4243,22 @@
   function jumpToLetter(ch) {
     dualActiveLetter = ch;
     const upper = ch.toUpperCase();
+    const entries = filteredShelfEntries();
     let best = -1;
-    for (let i = 0; i < GAMES.length; i++) {
-      const c0 = (GAMES[i].title || "").trim().charAt(0).toUpperCase();
+    for (let i = 0; i < entries.length; i++) {
+      const c0 = (entries[i].item.title || "").trim().charAt(0).toUpperCase();
       if (upper === "#") {
-        if (c0 < "A" || c0 > "Z") { best = i; break; }
+        if (c0 < "A" || c0 > "Z") { best = entries[i].gi; break; }
       } else if (c0 === upper) {
-        best = i; break;
+        best = entries[i].gi; break;
       }
     }
-    if (best < 0 && upper !== "#") {
+    if (best < 0 && upper !== "#" && entries.length) {
       let minDist = 999;
-      for (let i = 0; i < GAMES.length; i++) {
-        const c0 = (GAMES[i].title || "").trim().charAt(0).toUpperCase();
+      for (let i = 0; i < entries.length; i++) {
+        const c0 = (entries[i].item.title || "").trim().charAt(0).toUpperCase();
         const d = Math.abs(c0.charCodeAt(0) - upper.charCodeAt(0));
-        if (d < minDist) { minDist = d; best = i; }
+        if (d < minDist) { minDist = d; best = entries[i].gi; }
       }
     }
     if (best >= 0) selectGame(best, true);
@@ -4264,19 +4274,88 @@
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-selected", String(on));
     });
-    const actBtn = document.getElementById("mobDualAction");
-    if (actBtn) {
-      if (dualTab === 0) {
-        const opts = shelfFilterOptions();
-        const cur = opts.find((o) => o.id === dualShelfFilter) || opts[0];
-        actBtn.textContent = `Filter: ${cur.label}`;
-      } else if (dualTab === 1) {
-        actBtn.textContent = "+ Boss ahead";
-      } else if (dualTab === 2) {
-        actBtn.textContent = "Guide on bottom";
-      } else {
-        actBtn.textContent = dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)";
-      }
+    const card = document.getElementById("mobileDualCard");
+    if (!card || hwMode !== "dual") return;
+    const g = GAMES[index] || GAMES[0];
+    if (dualTab === 0) {
+      const opts = shelfFilterOptions();
+      card.innerHTML = `
+        <div class="mob-dual-chips" role="group" aria-label="Filter games by system">
+          ${opts.map((o) => `<button type="button" class="mob-chip${dualShelfFilter === o.id ? " active" : ""}" data-mob-filter="${o.id}" aria-pressed="${dualShelfFilter === o.id}">${o.label}</button>`).join("")}
+        </div>
+        ${dualNotice ? `<div class="mob-dual-note" role="status">${dualNotice}</div>` : ""}
+      `;
+      card.querySelectorAll("[data-mob-filter]").forEach((b) => {
+        b.addEventListener("click", () => {
+          dualShelfFilter = b.dataset.mobFilter;
+          const entries = filteredShelfEntries();
+          if (entries.length && !entries.some((x) => x.gi === index)) selectGame(entries[0].gi, true);
+          else { Synth.tick(); renderDualClamshell(); }
+        });
+      });
+    } else if (dualTab === 1) {
+      card.innerHTML = `
+        <div class="mob-dual-chips" role="group" aria-label="Quick field note tags">
+          ${QUICK_TAGS.map((tag) => `<button type="button" class="mob-chip" data-mob-tag="${tag}">+ ${tag}</button>`).join("")}
+        </div>
+        ${dualNotice ? `<div class="mob-dual-note" role="status">${dualNotice}</div>` : ""}
+      `;
+      card.querySelectorAll("[data-mob-tag]").forEach((b) => {
+        b.addEventListener("click", () => appendQuickNote(b.dataset.mobTag));
+      });
+    } else if (dualTab === 2) {
+      card.innerHTML = `
+        <div class="mob-dual-grid2">
+          <button type="button" class="mob-chip" data-mob-comp="guide">Game Guide</button>
+          <button type="button" class="mob-chip" data-mob-comp="ra">RetroAchievements</button>
+          <button type="button" class="mob-chip" data-mob-comp="faq">Walkthrough</button>
+          <button type="button" class="mob-chip" data-mob-comp="droiddeck">DroidDeck</button>
+        </div>
+        ${dualNotice ? `<div class="mob-dual-note" role="status">${dualNotice}</div>` : ""}
+      `;
+      card.querySelectorAll("[data-mob-comp]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const k = b.dataset.mobComp;
+          Synth.confirm();
+          if (k === "guide") setDualNotice(`Bottom display: opening ${g.title} guide`);
+          else if (k === "ra") setDualNotice(`Bottom display: RetroAchievements for ${g.title}`);
+          else if (k === "faq") setDualNotice(`Bottom display: walkthrough for ${g.title}`);
+          else setDualNotice("Preview: launching DroidDeck");
+        });
+      });
+    } else {
+      card.innerHTML = `
+        <label class="mob-slider-row">
+          <div class="mob-slider-head"><span>Launcher brightness</span><strong id="mobBrightVal">${dualBrightness <= 0 ? "Auto" : dualBrightness + "%"}</strong></div>
+          <input type="range" min="0" max="100" value="${dualBrightness}" data-mob-bright aria-label="Launcher brightness">
+        </label>
+        <label class="mob-slider-row">
+          <div class="mob-slider-head"><span>Media volume</span><strong id="mobVolVal">${dualVolume}%</strong></div>
+          <input type="range" min="0" max="100" value="${dualVolume}" data-mob-vol aria-label="Media volume">
+        </label>
+        <button type="button" class="mob-chip" data-mob-swap>Confirm buttons: ${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</button>
+        ${dualNotice ? `<div class="mob-dual-note" role="status">${dualNotice}</div>` : ""}
+      `;
+      const mb = card.querySelector("[data-mob-bright]");
+      if (mb) mb.addEventListener("input", () => {
+        dualBrightness = Number(mb.value) <= 6 ? 0 : Number(mb.value);
+        const v = card.querySelector("#mobBrightVal");
+        if (v) v.textContent = dualBrightness <= 0 ? "Auto" : `${dualBrightness}%`;
+        renderDualClamshell();
+      });
+      const mv = card.querySelector("[data-mob-vol]");
+      if (mv) mv.addEventListener("input", () => {
+        dualVolume = Number(mv.value);
+        const v = card.querySelector("#mobVolVal");
+        if (v) v.textContent = `${dualVolume}%`;
+        renderDualClamshell();
+      });
+      const ms = card.querySelector("[data-mob-swap]");
+      if (ms) ms.addEventListener("click", () => {
+        dualSwapAB = !dualSwapAB;
+        Synth.tick();
+        renderDualClamshell();
+      });
     }
   }
 
@@ -4425,34 +4504,26 @@
         </div>
       `;
     } else if (dualTab === 1) {
-      // SAVES: 2x2 Visual Memory Card (RetroArch) or honest standalone notice + Field Notes quick-tags
-      const stateOk = supportsStateLaunch(g.sys);
+      // SAVES: Honest captured save/screenshot frames + Field Notes quick-tags
       const snapSrc = m.snap || m.box || "";
       bodyHtml = `
         <div class="db-mem-card" id="dbScrubPad">
           <div class="db-tm-head">
-            <span>${stateOk ? "MEMORY CARD · TAP SLOT OR DRAG TO FLIP TOP CASE" : "STANDALONE EMULATOR · SAVES MANAGED IN-APP"}</span>
+            <span>LAST SAVED FRAMES &middot; TAP TO LAUNCH OR DRAG TO FLIP CASE</span>
             <button type="button" class="db-flip-mini" data-db-flip>FLIP 3D CASE</button>
           </div>
-          ${stateOk ? `
-            <div class="db-slot-grid">
-              <button type="button" class="db-slot has-save" data-db-slot="Auto · Slot 00">
-                <img src="${snapSrc}" alt="${g.title} auto save">
-                <div class="db-slot-bar"><span>▶ AUTO · SLOT 00</span><span>RETROARCH</span></div>
-              </button>
-              <button type="button" class="db-slot has-save" data-db-slot="Slot 01">
-                <img src="${snapSrc}" alt="${g.title} slot 01" style="filter:saturate(0.82) contrast(1.06)">
-                <div class="db-slot-bar"><span>▶ SLOT 01</span><span>2H AGO</span></div>
-              </button>
-              <div class="db-slot"><div class="db-slot-empty">Slot 02 empty</div></div>
-              <div class="db-slot"><div class="db-slot-empty">Slot 03 empty</div></div>
-            </div>
-          ` : `
-            <div class="db-standalone-box">
-              <p><strong>${g.emu}</strong> manages save slots inside its own pause menu. Koma launches <strong>${g.title}</strong> directly and keeps your stopping note below.</p>
-              <button type="button" class="db-standalone-btn" data-db-launch>LAUNCH VIA ${g.emu.toUpperCase()}</button>
-            </div>
-          `}
+          <div class="db-slot-grid">
+            <button type="button" class="db-slot has-save" data-db-slot="Latest frame">
+              <img src="${snapSrc}" alt="${g.title} latest captured frame">
+              <div class="db-slot-bar"><span>▶ LAUNCH</span><span>LAST FRAME</span></div>
+            </button>
+            <button type="button" class="db-slot has-save" data-db-slot="Earlier snapshot">
+              <img src="${snapSrc}" alt="${g.title} earlier snapshot" style="filter:saturate(0.84) contrast(1.06)">
+              <div class="db-slot-bar"><span>▶ LAUNCH</span><span>SNAPSHOT</span></div>
+            </button>
+            <div class="db-slot"><div class="db-slot-empty">No frame captured yet</div></div>
+            <div class="db-slot"><div class="db-slot-empty">No frame captured yet</div></div>
+          </div>
         </div>
         <div class="db-notes-pad">
           <div class="db-notes-kicker">FIELD NOTES &middot; QUICK APPEND</div>
@@ -4463,44 +4534,49 @@
         </div>
       `;
     } else if (dualTab === 2) {
-      // COMPANION: Per-system emulator hotkeys + bottom-display companion launchers
-      const hotkeys = hotkeysForSystem(g.sys);
+      // GUIDE: Live game/route metadata + bottom-display companion launchers (honest, zero invented hotkeys)
+      const routeRows = [
+        ["SYSTEM", g.sysName],
+        ["LAUNCH ROUTE", g.emu],
+        ["PLAY LOG", `${g.hours || "4.2h"} · ${g.year}`],
+        ["CAPTURED FRAMES", "2 cached locally"]
+      ];
       bodyHtml = `
         <div class="db-hotkey-sheet">
-          <div class="db-notes-kicker">${g.sysName.toUpperCase()} &middot; CONTROLS &amp; HOTKEYS</div>
+          <div class="db-notes-kicker">GAME ROUTE &amp; BOTTOM-DISPLAY COMPANION</div>
           <div class="db-hk-list">
-            ${hotkeys.map(([combo, act]) => `
-              <div class="db-hk-row"><span class="db-hk-key">${combo}</span><span class="db-hk-act">${act}</span></div>
+            ${routeRows.map(([k, v]) => `
+              <div class="db-hk-row"><span class="db-hk-key">${k}</span><span class="db-hk-act">${v}</span></div>
             `).join("")}
           </div>
         </div>
         <div class="db-comp-grid">
           <button type="button" class="db-comp-btn" data-db-comp="guide">
-            <strong>Game Guide</strong><span>Open walkthrough on bottom screen</span>
+            <strong>Game Guide</strong><span>Browser guide on bottom screen</span>
           </button>
           <button type="button" class="db-comp-btn" data-db-comp="ra">
-            <strong>RetroAchievements</strong><span>Check trophy set on bottom screen</span>
+            <strong>RetroAchievements</strong><span>Trophy set on bottom screen</span>
           </button>
           <button type="button" class="db-comp-btn" data-db-comp="faq">
-            <strong>Boss &amp; Item Notes</strong><span>Search GameFAQs on bottom screen</span>
+            <strong>Walkthrough</strong><span>GameFAQs notes on bottom screen</span>
           </button>
           <button type="button" class="db-comp-btn" data-db-comp="droiddeck">
-            <strong>DroidDeck</strong><span>Launch ARM64 Steam layer</span>
+            <strong>DroidDeck</strong><span>Open ARM64 Steam layer</span>
           </button>
         </div>
       `;
     } else {
-      // DOCK: Live Brightness & Volume sliders + telemetry + 7 skins + compact utilities
+      // DOCK: Launcher Brightness (0 = Auto) & Media Volume sliders + telemetry + 7 skins + compact utilities
       bodyHtml = `
         <div class="db-sliders">
           <label class="db-slider-card">
             <div class="db-slider-fill" style="width:${dualBrightness}%"></div>
-            <div class="db-slider-head"><span>BRIGHTNESS</span><strong id="dbBrightVal">${dualBrightness}%</strong></div>
-            <input class="db-range" type="range" min="10" max="100" value="${dualBrightness}" data-db-bright aria-label="Display brightness">
+            <div class="db-slider-head"><span>LAUNCHER BRIGHTNESS</span><strong id="dbBrightVal">${dualBrightness <= 0 ? "Auto" : dualBrightness + "%"}</strong></div>
+            <input class="db-range" type="range" min="0" max="100" value="${dualBrightness}" data-db-bright aria-label="Launcher brightness">
           </label>
           <label class="db-slider-card">
             <div class="db-slider-fill" style="width:${dualVolume}%"></div>
-            <div class="db-slider-head"><span>VOLUME</span><strong id="dbVolVal">${dualVolume}%</strong></div>
+            <div class="db-slider-head"><span>MEDIA VOLUME</span><strong id="dbVolVal">${dualVolume}%</strong></div>
             <input class="db-range" type="range" min="0" max="100" value="${dualVolume}" data-db-vol aria-label="Media volume">
           </label>
         </div>
@@ -4547,7 +4623,7 @@
       <div class="db-dock" role="tablist" aria-label="Dual screen companion workspaces">
         <button type="button" class="db-tab${dualTab === 0 ? " on" : ""}" data-db-tab="0" role="tab" aria-selected="${dualTab === 0}">SHELF</button>
         <button type="button" class="db-tab${dualTab === 1 ? " on" : ""}" data-db-tab="1" role="tab" aria-selected="${dualTab === 1}">SAVES</button>
-        <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">COMPANION</button>
+        <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">GUIDE</button>
         <button type="button" class="db-tab${dualTab === 3 ? " on" : ""}" data-db-tab="3" role="tab" aria-selected="${dualTab === 3}">DOCK</button>
       </div>
     `;
@@ -4628,7 +4704,7 @@
         btn.addEventListener("click", () => {
           if (didScrub) return;
           Synth.confirm();
-          setDualNotice(`Preview: resuming ${g.title} (${btn.dataset.dbSlot}) via RetroArch`);
+          setDualNotice(`Preview: launching ${g.title} via ${g.emu}`);
         });
       });
     }
@@ -4658,9 +4734,10 @@
     // DOCK bindings
     const brInput = botCanvas.querySelector("[data-db-bright]");
     if (brInput) brInput.addEventListener("input", () => {
-      dualBrightness = Number(brInput.value);
+      const raw = Number(brInput.value);
+      dualBrightness = raw <= 6 ? 0 : raw;
       const vEl = botCanvas.querySelector("#dbBrightVal");
-      if (vEl) vEl.textContent = `${dualBrightness}%`;
+      if (vEl) vEl.textContent = dualBrightness <= 0 ? "Auto" : `${dualBrightness}%`;
       const fEl = brInput.closest(".db-slider-card")?.querySelector(".db-slider-fill");
       if (fEl) fEl.style.width = `${dualBrightness}%`;
     });
@@ -4746,28 +4823,6 @@
         if (nextBtn) nextBtn.focus();
       }
     });
-  });
-
-  const mobDualAct = document.getElementById("mobDualAction");
-  if (mobDualAct) mobDualAct.addEventListener("click", () => {
-    if (dualTab === 0) {
-      const opts = shelfFilterOptions();
-      const pos = opts.findIndex((o) => o.id === dualShelfFilter);
-      dualShelfFilter = opts[(pos + 1) % opts.length].id;
-      const entries = filteredShelfEntries();
-      if (entries.length && !entries.some((x) => x.gi === index)) selectGame(entries[0].gi, true);
-      else { Synth.tick(); renderDualClamshell(); }
-    } else if (dualTab === 1) {
-      appendQuickNote("Boss ahead");
-    } else if (dualTab === 2) {
-      const g = GAMES[index] || GAMES[0];
-      Synth.confirm();
-      setDualNotice(`Bottom display: opening ${g.title} guide`);
-    } else {
-      dualSwapAB = !dualSwapAB;
-      Synth.tick();
-      renderDualClamshell();
-    }
   });
 
   const heroFlipBtn = document.getElementById("heroFlipBtn");

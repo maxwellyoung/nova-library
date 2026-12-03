@@ -321,7 +321,7 @@ public final class NovaView extends View {
         invalidate();
     }
 
-    /** Companion secondary-display hooks (AYN Thor / dual-screen). */
+    /** Companion secondary-display hooks (experimental dual-screen Presentation). */
     public void selectGameFromCompanion(Catalogue.Game target) {
         if (library == null || target == null) return;
         wake();
@@ -343,7 +343,18 @@ public final class NovaView extends View {
                 return;
             }
         }
-        openSystemFromCompanion(target.systemId());
+        // Game is outside the Continue deck: open its System view and focus that exact title
+        Screen sys = new Screen(Kind.SYSTEM, target.systemId(), null, null, null);
+        List<Catalogue.Game> sysGames = library.browse(target.systemId());
+        for (int i = 0; i < sysGames.size(); i++) {
+            if (sysGames.get(i).noteKey().equals(target.noteKey())) {
+                sys.focus = i;
+                sys.followFocus = true;
+                break;
+            }
+        }
+        tickSound(target.systemId());
+        push(sys);
     }
 
     public void openSystemFromCompanion(String sysId) {
