@@ -358,18 +358,20 @@ public final class NovaView extends View {
         List<Catalogue.Game> row = activeHomeDeck().games;
         if (row.isEmpty()) return;
         char target = Character.toUpperCase(letter);
-        int best = -1;
+        int exact = -1, nearest = -1, bestDist = 999;
         for (int i = 0; i < row.size(); i++) {
             String t = row.get(i).setTitle();
             if (t == null || t.isEmpty()) continue;
             char c0 = Character.toUpperCase(t.charAt(0));
             if (target == '#') {
-                if (c0 < 'A' || c0 > 'Z') { best = i; break; }
-            } else if (c0 >= target) {
-                best = i;
-                break;
+                if (c0 < 'A' || c0 > 'Z') { exact = i; break; }
+            } else {
+                if (c0 == target) { exact = i; break; }
+                int d = Math.abs(c0 - target);
+                if (d < bestDist) { bestDist = d; nearest = i; }
             }
         }
+        int best = exact >= 0 ? exact : nearest;
         if (best >= 0) {
             Screen home = stack.get(0);
             home.focus = best;
@@ -3391,7 +3393,7 @@ public final class NovaView extends View {
         p.setStyle(Paint.Style.FILL);
 
         p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
-        metaText(c, "NOVA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw * 0.50f);
+        metaText(c, "KOMA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw * 0.50f);
         p.setLetterSpacing(0f);
         String hwStrip = Prefs.formatHwTelemetry(hwHz, hwTempTenths, battery, charging, hwChargeWatts);
         if (!hwStrip.isEmpty()) {
@@ -3502,9 +3504,9 @@ public final class NovaView extends View {
             }
         }
 
-        // 4. Storage, 2026 Setup Hub, Self-Update & Hotkeys
-        titles.add("2026 Emulators & DroidDeck");
-        subs.add("Official links + one-tap Obtainium bundle export");
+        // 4. Storage, Emulator Setup, Self-Update & Hotkeys
+        titles.add("Emulator & DroidDeck Setup");
+        subs.add("Upstream project links + Obtainium pack export");
         icons.add("@apps");
         acts.add(() -> {
             stack.remove(stack.size() - 1);
@@ -4581,7 +4583,7 @@ public final class NovaView extends View {
         pp.setTypeface(theme.monoMeta ? monoBold : heavy);
         pp.setTextSize(36f);
         pp.setColor(cInk());
-        pc.drawText("NOVA SHELL", 64f, 92f, pp);
+        pc.drawText("KOMA", 64f, 92f, pp);
         pp.setTypeface(theme.monoMeta ? mono : medium);
         pp.setTextSize(20f);
         pp.setColor(cQuiet());
@@ -4670,7 +4672,7 @@ public final class NovaView extends View {
         pp.setTypeface(mono);
         pp.setTextSize(15f);
         pp.setColor(cFaint());
-        String stamp = "NOVA SHELL · 100% OFFLINE · " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date());
+        String stamp = "KOMA · OFFLINE · " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date());
         pc.drawText(stamp, 64f, 922f, pp);
 
         final String fname = "nova-poster-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".png";
@@ -5450,7 +5452,7 @@ public final class NovaView extends View {
             c.drawRect(dx, sum.top + 8f, Math.min(dx + 6f, sum.right - 14f), sum.top + 9.4f, p);
         }
         p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
-        metaText(c, "NOVA SESSION LEDGER", sum.left + 18, sum.top + 32, 12.5f, cQuiet(), true, sum.width() - 36);
+        metaText(c, "KOMA SESSION LEDGER", sum.left + 18, sum.top + 32, 12.5f, cQuiet(), true, sum.width() - 36);
         p.setLetterSpacing(0f);
         long totalMs = h.totalAllPlayMs();
         Set<String> playedGames = new HashSet<>();
@@ -5527,7 +5529,7 @@ public final class NovaView extends View {
         // Right column: Nova Shell controls + sync note
         float rx = 788, rw = W - 64 - rx;
         p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
-        metaText(c, "NOVA SHELL", rx, topY, 16, cQuiet(), true, rw);
+        metaText(c, "KOMA", rx, topY, 16, cQuiet(), true, rw);
         p.setLetterSpacing(0f);
 
         float sy = topY + 36;
@@ -6624,21 +6626,21 @@ public final class NovaView extends View {
     }
 
     private void drawSetupHub(Canvas c, final Screen s) {
-        header(c, "2026 Emulators & Tools");
-        para(c, "Official upstream releases for late-2026 Android handhelds (DroidDeck, Obtainium, Syncthing, RetroArch, Eden, Azahar, NetherSX2, Dolphin, Cemu, Winlator). Zero mirrors, zero ROMs.", 64, 116, 19f, cQuiet(), W - 128, 2);
+        header(c, "Emulator & Tool Setup");
+        para(c, "Upstream project links for modern Android handhelds (DroidDeck, Obtainium, Syncthing, RetroArch, Eden, Azahar, NetherSX2, Dolphin, Cemu, Winlator). Bring your own games.", 64, 116, 19f, cQuiet(), W - 128, 2);
         java.util.Set<String> present = new java.util.HashSet<>();
         if (library != null) present.addAll(library.systems());
         List<SetupHub.StatusItem> items = SetupHub.evaluate(pkg -> host.isAppInstalled(pkg), present);
         List<Row> rows = new ArrayList<>();
         Row packRow = new Row();
-        packRow.title = "Export Obtainium 2026 Bundle (koma-2026-pack.json)";
-        packRow.note = "Writes official Obtainium pack to /sdcard/Download for 1-tap auto-updating";
+        packRow.title = "Export Obtainium Pack (koma-obtainium-pack.json)";
+        packRow.note = "Writes GitHub-release Obtainium pack to /sdcard/Download";
         packRow.select = () -> host.exportObtainiumPack();
         rows.add(packRow);
 
         Row updRow = new Row();
         updRow.title = "Check for Koma update now";
-        updRow.note = "Fetches latest GitHub release and verifies SHA-256 before Android install";
+        updRow.note = "Fetches latest GitHub release and requires a verified SHA-256 match";
         updRow.select = () -> host.checkForUpdates();
         rows.add(updRow);
 
@@ -6651,14 +6653,14 @@ public final class NovaView extends View {
             rows.add(r);
         }
         drawRows(c, s, rows, 196, 10, 0);
-        hints(c, "A", "Open official release", "B", "Back");
+        hints(c, "A", "Open project release", "B", "Back");
     }
 
     private void drawSafeMode(Canvas c, final Screen s) {
         header(c, "Koma Safe Mode");
         String reason = host.safeModeSummary();
-        String msg = "Koma noticed repeated startup crashes and switched to Safe Mode so you are never trapped. "
-            + "Dual-screen presentation and custom art decoding are paused."
+        String msg = "Koma noticed repeated crashes and switched to Safe Mode so you are never trapped. "
+            + "Dual-screen companion and custom skins are paused."
             + (reason != null && !reason.isEmpty() ? (" Last error: " + reason) : "");
         para(c, msg, 64, 118, 20f, cQuiet(), W - 128, 3);
         List<Row> rows = new ArrayList<>();
@@ -6670,8 +6672,8 @@ public final class NovaView extends View {
         rows.add(r1);
 
         Row r2 = new Row();
-        r2.title = "Clear art & temp cache (safe)";
-        r2.note = "Removes cached thumbnails without touching ROMs, saves, or stopping notes";
+        r2.title = "Clear app temp cache (safe)";
+        r2.note = "Clears Koma's private cache without touching ROMs, saves, notes, or user box art";
         r2.select = () -> host.clearArtCache();
         rows.add(r2);
 

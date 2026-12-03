@@ -792,57 +792,80 @@ public final class LogicTests {
         check(Math.abs(DualScreenMath.standbyDriftX(90_000L)) <= 18.01f
             && Math.abs(DualScreenMath.standbyDriftY(60_000L)) <= 12.01f, "dual standby OLED drift stays bounded");
 
-        // SelfUpdate pure-Java semver, release parsing, trusted-host and SHA-256 verification
-        check(SelfUpdate.compareSemver("v0.2.0-koma", "0.1.0") > 0, "SelfUpdate detects newer minor semver");
+        // SelfUpdate pure-Java semver, keyed SHA-256 / GitHub asset digest, fail-closed verification
+        check(SelfUpdate.compareSemver("v0.2.1", "0.1.0") > 0, "SelfUpdate detects newer minor semver");
         check(SelfUpdate.compareSemver("v0.1.0-nova-shell", "0.1.0") == 0, "SelfUpdate detects equal semver");
         check(SelfUpdate.compareSemver("v0.0.9", "0.1.0") < 0, "SelfUpdate detects older semver");
         String fakeSha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-        check(fakeSha.equals(SelfUpdate.extractSha256("Release notes\nsha256: " + fakeSha + "  koma.apk\n")),
-            "SelfUpdate extracts 64-hex SHA-256 from release body");
-        String fakeRelJson = "{\"tag_name\":\"v0.2.0\",\"body\":\"sha256 " + fakeSha + "\",\"assets\":["
-            + "{\"name\":\"koma.apk\",\"size\":230000,\"browser_download_url\":\"https://github.com/maxwellyoung/nova-library/releases/download/v0.2.0/koma.apk\"}"
+        check(fakeSha.equals(SelfUpdate.extractSha256ForAsset("Release notes\n" + fakeSha + "  koma.apk\n", "koma.apk")),
+            "SelfUpdate extracts keyed SHA-256 bound to asset name");
+        check("".equals(SelfUpdate.extractSha256ForAsset("Release notes\n" + fakeSha + "  other.zip\n", "koma.apk")),
+            "SelfUpdate ignores SHA-256 for a different asset");
+        String fakeRelJson = "{\"tag_name\":\"v0.2.1\",\"body\":\"notes\",\"assets\":["
+            + "{\"name\":\"koma.apk\",\"size\":240000,\"digest\":\"sha256:" + fakeSha + "\",\"browser_download_url\":\"https://github.com/maxwellyoung/nova-library/releases/download/v0.2.1/koma.apk\"}"
             + "]}";
-        SelfUpdate.Release rel = SelfUpdate.parseLatestRelease(fakeRelJson, "0.1.0");
+        SelfUpdate.Release rel = SelfUpdate.parseLatestRelease(fakeRelJson, "0.2.0");
         check(rel != null && rel.isNewer && "koma.apk".equals(rel.apkName) && fakeSha.equals(rel.sha256),
-            "SelfUpdate parses GitHub latest release JSON cleanly");
+            "SelfUpdate prefers GitHub asset digest and koma.apk");
         check(!SelfUpdate.isTrustedDownloadUrl("https://evil.example.com/koma.apk"), "SelfUpdate blocks untrusted hosts");
         File shaTmp = File.createTempFile("koma-sha-", ".bin");
         shaTmp.deleteOnExit();
         java.nio.file.Files.write(shaTmp.toPath(), "koma".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String computedSha = SelfUpdate.sha256File(shaTmp);
-        check(SelfUpdate.verifySha256(shaTmp, computedSha) && !SelfUpdate.verifySha256(shaTmp, fakeSha),
-            "SelfUpdate verifies file SHA-256 accurately");
+        check(SelfUpdate.verifySha256(shaTmp, computedSha)
+            && !SelfUpdate.verifySha256(shaTmp, fakeSha)
+            && !SelfUpdate.verifySha256(shaTmp, ""),
+            "SelfUpdate verifies SHA-256 and fails closed on empty digest");
 
-        // CrashGuard pure-Java crash-loop self-heal & Safe Mode state machine
+        // CrashGuard pure-Java rapid + rolling 2-minute window Safe Mode state machine
         File cgDir = java.nio.file.Files.createTempDirectory("koma-cg-").toFile();
         File cgState = new File(cgDir, "crash-guard.tsv");
         File cgLog = new File(cgDir, "crash-latest.txt");
         CrashGuard.State s0 = CrashGuard.load(cgState);
         check(!s0.safeMode && s0.rapidCrashes == 0, "CrashGuard starts clean");
-        CrashGuard.State s1 = CrashGuard.recordCrash(cgState, cgLog, 100_000L, "0.1.0", 33, new RuntimeException("bad bitmap"));
+        CrashGuard.State s1 = CrashGuard.recordCrash(cgState, cgLog, 100_000L, "0.2.1", 33, new RuntimeException("bad bitmap"));
         check(!s1.safeMode && s1.rapidCrashes == 1 && cgLog.isFile(), "single crash writes log without forcing Safe Mode");
-        CrashGuard.State s2 = CrashGuard.recordCrash(cgState, cgLog, 112_000L, "0.1.0", 33, new IllegalStateException("loop"));
+        // Post-boot crashes spaced 45s apart (outside 30s rapid window, inside 2-min rolling window)
+        CrashGuard.State s1b = CrashGuard.recordCrash(cgState, cgLog, 145_000L, "0.2.1", 33, new RuntimeException("bad cover 2"));
+        check(!s1b.safeMode && s1b.windowCrashes == 2, "two crashes 45s apart track rolling window");
+        CrashGuard.State s1c = CrashGuard.recordCrash(cgState, cgLog, 190_000L, "0.2.1", 33, new RuntimeException("bad cover 3"));
+        check(s1c.safeMode && s1c.windowCrashes == 3, "three crashes in rolling 2-min window enter Safe Mode");
+        CrashGuard.exitSafeMode(cgState);
+        CrashGuard.recordCrash(cgState, cgLog, 300_000L, "0.2.1", 33, new IllegalStateException("boot1"));
+        CrashGuard.State s2 = CrashGuard.recordCrash(cgState, cgLog, 312_000L, "0.2.1", 33, new IllegalStateException("boot2"));
         check(s2.safeMode && s2.rapidCrashes == 2 && s2.lastError.contains("IllegalStateException"),
             "two crashes within 30s automatically enter Safe Mode");
         CrashGuard.State s3 = CrashGuard.exitSafeMode(cgState);
         check(!s3.safeMode && s3.rapidCrashes == 0, "exitSafeMode clears Safe Mode cleanly");
 
-        // SetupHub late-2026 ecosystem catalog, priority sorting, and Obtainium bundle export
+        // SetupHub ecosystem catalog, DroidDeck launcher ID, and schema-valid Obtainium pack export
         java.util.Set<String> mySys = new java.util.HashSet<>(Arrays.asList("snes", "ps2", "3ds", "windows"));
-        List<SetupHub.StatusItem> hub = SetupHub.evaluate(pkg -> pkg.equals("com.retroarch.aarch64"), mySys);
-        check(hub.size() >= 15, "SetupHub includes complete late-2026 handheld stack");
-        boolean hasDroidDeck = false, hasEden = false, hasAzahar = false;
+        List<SetupHub.StatusItem> hub = SetupHub.evaluate(
+            pkg -> pkg.equals("com.retroarch.aarch64") || pkg.equals("com.droiddeck.launcher"), mySys);
+        check(hub.size() >= 15, "SetupHub includes complete modern handheld stack");
+        boolean droidInstalled = false, hasEden = false, hasAzahar = false;
         for (SetupHub.StatusItem it : hub) {
-            if ("droiddeck".equals(it.entry.id)) hasDroidDeck = true;
+            if ("droiddeck".equals(it.entry.id)) droidInstalled = it.installed;
             if ("eden".equals(it.entry.id)) hasEden = true;
             if ("azahar".equals(it.entry.id)) hasAzahar = true;
         }
-        check(hasDroidDeck && hasEden && hasAzahar, "SetupHub includes DroidDeck, Eden, and Azahar");
+        check(droidInstalled && hasEden && hasAzahar, "SetupHub detects com.droiddeck.launcher and includes Eden and Azahar");
         check(hub.get(0).needed && !hub.get(0).installed, "SetupHub prioritizes missing emulators needed by present ROMs first");
         String packJson = SetupHub.buildObtainiumPackJson();
         Map<String, Object> parsedPack = Json.obj(Json.parse(packJson));
         List<Object> packApps = Json.arr(parsedPack.get("apps"));
-        check(packApps.size() >= 10, "SetupHub exports valid parseable Obtainium multi-app pack JSON");
+        check(packApps.size() >= 8, "SetupHub exports valid parseable Obtainium pack JSON");
+        boolean allHaveAuthorAndSettings = true, badDolphinOrPpsspp = false;
+        for (Object o : packApps) {
+            Map<String, Object> app = Json.obj(o);
+            if (Json.str(app, "author").isEmpty() || Json.str(app, "additionalSettings").isEmpty()) {
+                allHaveAuthorAndSettings = false;
+            }
+            String u = Json.str(app, "url");
+            if (u.contains("dolphin-emu/dolphin") || u.contains("hrydgard/ppsspp")) badDolphinOrPpsspp = true;
+        }
+        check(allHaveAuthorAndSettings && !badDolphinOrPpsspp,
+            "Obtainium pack includes author + additionalSettings and excludes non-APK GitHub repos");
     }
 
     static String hex(byte[] b) {

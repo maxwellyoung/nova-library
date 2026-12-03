@@ -16,8 +16,9 @@ import java.util.Map;
 
 /**
  * Pure-Java opt-in self-updater for Koma. Checks GitHub Releases on user request, compares semver,
- * verifies optional SHA-256 digests from release notes, and downloads verified APKs over HTTPS.
- * Stays completely offline unless explicitly invoked by the user.
+ * requires a verified SHA-256 digest matching the selected APK asset (via GitHub's native asset
+ * digest field or a keyed "<sha256>  <filename>" release line), checks exact byte length when
+ * reported, and fails closed if verification data is missing or mismatched.
  */
 public final class SelfUpdate {
     public static final String LATEST_API =
@@ -50,7 +51,6 @@ public final class SelfUpdate {
 
     private SelfUpdate() {}
 
-    /** Normalizes tags like "v0.2.1-koma" or "0.2.1" into comparable [major, minor, patch]. */
     public static int[] parseSemver(String raw) {
         int[] out = new int[] {0, 0, 0};
         if (raw == null) return out;
@@ -76,7 +76,6 @@ public final class SelfUpdate {
         return out;
     }
 
-    /** Returns >0 if candidate is newer than current, 0 if equal, <0 if older. */
     public static int compareSemver(String candidate, String current) {
         int[] a = parseSemver(candidate);
         int[] b = parseSemver(current);
@@ -86,23 +85,52 @@ public final class SelfUpdate {
         return 0;
     }
 
-    /** Extracts a 64-character lowercase hex SHA-256 digest from release notes if present. */
-    public static String extractSha256(String body) {
-        if (body == null || body.length() < 64) return "";
+    public static boolean isHex64(String s) {
+        if (s == null || s.length() != 64) return false;
+        for (int i = 0; i < 64; i++) {
+            char c = s.charAt(i);
+            boolean ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    /** Extracts a 64-hex SHA-256 bound specifically to assetName (e.g. "<hex>  koma.apk" or "koma.apk: <hex>"). */
+    public static String extractSha256ForAsset(String body, String assetName) {
+        if (body == null || body.length() < 64 || assetName == null || assetName.isEmpty()) return "";
+        String target = assetName.toLowerCase(Locale.ROOT);
+        String[] lines = body.replace('\r', '\n').split("\n");
+        for (String rawLine : lines) {
+            String line = rawLine.trim();
+            if (!line.toLowerCase(Locale.ROOT).contains(target)) continue;
+            String hex = findFirstHex64(line);
+            if (!hex.isEmpty()) return hex;
+        }
+        return "";
+    }
+
+    private static String findFirstHex64(String text) {
         int run = 0;
-        for (int i = 0; i <= body.length(); i++) {
-            char c = i < body.length() ? body.charAt(i) : ' ';
+        for (int i = 0; i <= text.length(); i++) {
+            char c = i < text.length() ? text.charAt(i) : ' ';
             boolean hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
             if (hex) {
                 run++;
             } else {
-                if (run == 64) {
-                    return body.substring(i - 64, i).toLowerCase(Locale.ROOT);
-                }
+                if (run == 64) return text.substring(i - 64, i).toLowerCase(Locale.ROOT);
                 run = 0;
             }
         }
         return "";
+    }
+
+    private static String parseAssetDigestField(String rawDigest) {
+        if (rawDigest == null) return "";
+        String s = rawDigest.trim();
+        if (s.toLowerCase(Locale.ROOT).startsWith("sha256:")) {
+            s = s.substring(7).trim();
+        }
+        return isHex64(s) ? s.toLowerCase(Locale.ROOT) : "";
     }
 
     public static boolean isTrustedDownloadUrl(String url) {
@@ -112,7 +140,7 @@ public final class SelfUpdate {
             || url.startsWith("https://release-assets.githubusercontent.com/");
     }
 
-    /** Parses GitHub's /releases/latest JSON response and chooses the best APK asset. */
+    /** Parses GitHub /releases/latest JSON, preferring koma.apk over nova.apk and binding SHA-256 to that exact asset. */
     public static Release parseLatestRelease(String json, String currentVersion) {
         Map<String, Object> root = Json.obj(Json.parse(json));
         String tag = Json.str(root, "tag_name");
@@ -120,8 +148,9 @@ public final class SelfUpdate {
         int[] v = parseSemver(tag);
         String ver = v[0] + "." + v[1] + "." + v[2];
 
-        String bestName = "", bestUrl = "";
+        String bestName = "", bestUrl = "", bestDigest = "";
         long bestBytes = 0L;
+        int bestRank = -1;
         Object rawAssets = root.get("assets");
         if (rawAssets instanceof List) {
             for (Object item : Json.arr(rawAssets)) {
@@ -129,18 +158,21 @@ public final class SelfUpdate {
                 String name = Json.str(a, "name");
                 String dl = Json.str(a, "browser_download_url");
                 long sz = Json.num(a, "size");
+                String dig = parseAssetDigestField(Json.str(a, "digest"));
                 if (!name.toLowerCase(Locale.ROOT).endsWith(".apk") || !isTrustedDownloadUrl(dl)) continue;
-                boolean preferred = name.equalsIgnoreCase("koma.apk") || name.equalsIgnoreCase("nova.apk");
-                if (bestUrl.isEmpty() || preferred) {
+                int rank = name.equalsIgnoreCase("koma.apk") ? 3
+                    : (name.equalsIgnoreCase("nova.apk") ? 2 : 1);
+                if (rank > bestRank) {
+                    bestRank = rank;
                     bestName = name;
                     bestUrl = dl;
                     bestBytes = Math.max(0L, sz);
-                    if (preferred) break;
+                    bestDigest = dig;
                 }
             }
         }
         if (bestUrl.isEmpty()) return null;
-        String sha = extractSha256(body);
+        String sha = !bestDigest.isEmpty() ? bestDigest : extractSha256ForAsset(body, bestName);
         boolean newer = compareSemver(ver, currentVersion) > 0;
         String firstLine = body.trim();
         int nl = firstLine.indexOf('\n');
@@ -165,12 +197,12 @@ public final class SelfUpdate {
         }
     }
 
+    /** Fails closed: returns false whenever expectedHex is missing, malformed, or does not match file SHA-256. */
     public static boolean verifySha256(File file, String expectedHex) throws IOException {
-        if (expectedHex == null || expectedHex.isEmpty()) return true;
+        if (file == null || !file.isFile() || !isHex64(expectedHex)) return false;
         return sha256File(file).equalsIgnoreCase(expectedHex.trim());
     }
 
-    /** Fetches latest release metadata from GitHub over HTTPS. Must be called off the UI thread. */
     public static Release fetchLatest(String currentVersion) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(LATEST_API).openConnection();
         conn.setConnectTimeout(8000);
@@ -190,15 +222,19 @@ public final class SelfUpdate {
         return parseLatestRelease(new String(raw, StandardCharsets.UTF_8), currentVersion);
     }
 
-    /** Downloads a verified APK to dest (max 16 MiB) and checks SHA-256 when provided. */
+    /** Downloads a release APK, requires a valid SHA-256 digest and matching byte length, and fails closed otherwise. */
     public static File downloadApk(Release rel, File dest) throws IOException {
         if (rel == null || !isTrustedDownloadUrl(rel.downloadUrl)) {
             throw new IOException("Untrusted release download URL");
+        }
+        if (!isHex64(rel.sha256)) {
+            throw new IOException("Release is missing a SHA-256 checksum for " + rel.apkName);
         }
         File parent = dest.getParentFile();
         if (parent != null && !parent.isDirectory()) parent.mkdirs();
         File tmp = new File(dest.getPath() + ".part");
         HttpURLConnection conn = openFollowingTrustedRedirects(rel.downloadUrl, 5);
+        long total = 0L;
         try {
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) throw new IOException("APK download HTTP " + code);
@@ -206,7 +242,6 @@ public final class SelfUpdate {
                  FileOutputStream out = new FileOutputStream(tmp)) {
                 byte[] buf = new byte[16384];
                 int n;
-                long total = 0L;
                 while ((n = in.read(buf)) > 0) {
                     total += n;
                     if (total > 16L * 1024L * 1024L) throw new IOException("APK exceeds 16 MiB safety bound");
@@ -215,6 +250,10 @@ public final class SelfUpdate {
             }
         } finally {
             conn.disconnect();
+        }
+        if (rel.bytes > 0L && total != rel.bytes) {
+            tmp.delete();
+            throw new IOException("Downloaded APK size mismatch (" + total + " vs " + rel.bytes + " B)");
         }
         if (!verifySha256(tmp, rel.sha256)) {
             tmp.delete();

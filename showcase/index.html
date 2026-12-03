@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Koma - Fast, Tactile Android Handheld Launcher</title>
-<meta name="description" content="Koma is a 233 KiB plain-Java Android 11+ handheld launcher with 3D save-state case flips, seven live skins, pure-black OLED desk clocks, built-in 2026 emulator setup (DroidDeck, Eden, Azahar), self-updates, Safe Mode, and a 4-surface dual-screen OS.">
+<meta name="description" content="Flip any game case to see where you stopped and jump straight back into a save state. A 232.5 KiB plain-Java Android 11+ handheld launcher with seven skins, OLED desk clocks, and a dual-screen companion.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nova-shell-lac.vercel.app/">
 <meta property="og:title" content="Koma - Your Handheld, Like a Console Again">
-<meta property="og:description" content="A 233 KiB native Android handheld launcher with 3D save-state cases, seven live skins, built-in 2026 emulator setup, self-updates, Safe Mode, and a 4-surface dual-screen OS.">
+<meta property="og:description" content="Flip any game case to see where you stopped. 232.5 KiB native Android 11+ handheld launcher with seven skins, OLED desk clocks, and a dual-screen companion.">
+<meta property="og:image" content="https://nova-shell-lac.vercel.app/og-koma.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Koma - Fast, Tactile Android Handheld Launcher">
-<meta name="twitter:description" content="Tactile 3D save-state case flips, seven live skins, built-in DroidDeck & 2026 emulator setup, SHA-256 self-updates, Safe Mode, and a 4-surface dual-screen OS.">
+<meta name="twitter:title" content="Koma - Your Handheld, Like a Console Again">
+<meta name="twitter:description" content="Flip any game case to see where you stopped. 232.5 KiB native Android 11+ handheld launcher.">
+<meta name="twitter:image" content="https://nova-shell-lac.vercel.app/og-koma.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23FFFFFF'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23FFFFFF' opacity='0.45'/%3E%3C/svg%3E">
 <style>
 
@@ -77,6 +81,10 @@
     font-family: var(--font-mono);
     letter-spacing: -0.04em;
   }
+  html[data-page-skin="dmg"] h1 {
+    font-size: clamp(24px, 3.05vw, 34px);
+    line-height: 1.27;
+  }
   body {
     min-height: 100vh;
     background: var(--p-bg);
@@ -94,48 +102,17 @@
 
   .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
 
-  nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 62px;
-    gap: 16px;
-  }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    font-family: var(--font-display);
-    font-size: 16.5px;
-    font-weight: 650;
-    letter-spacing: -0.025em;
-  }
-  .brand-mark {
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 240ms var(--ease-spring);
-  }
+  nav { display: flex; align-items: center; justify-content: space-between; min-height: 60px; gap: 16px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--font-display); font-size: 16.5px; font-weight: 650; letter-spacing: -0.025em; }
+  .brand-mark { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; transition: transform 240ms var(--ease-spring); }
   .brand:hover .brand-mark { transform: rotate(90deg); }
   .nav-links { display: flex; align-items: center; gap: 4px; }
-  .nav-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 12px;
-    font-size: 14px;
-    color: var(--p-muted);
-    transition: color 140ms ease;
-  }
+  .nav-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; color: var(--p-muted); transition: color 140ms ease; }
   .nav-link:hover { color: var(--p-ink); }
 
+  /* Single Centered Hero Axis */
   .hero { padding: 10px 0 38px; }
-  .hero-intro { max-width: 912px; margin-bottom: 16px; }
+  .hero-intro { max-width: 780px; margin: 0 auto 16px; text-align: center; }
   h1 {
     font-family: var(--font-display);
     font-size: clamp(28px, 3.6vw, 40px);
@@ -146,13 +123,14 @@
     margin-bottom: 10px;
   }
   .hero-lead {
-    max-width: 680px;
+    max-width: 580px;
+    margin: 0 auto 14px;
     font-size: clamp(15px, 1.55vw, 17px);
-    line-height: 1.56;
+    line-height: 1.54;
     color: var(--p-muted);
-    margin-bottom: 18px;
   }
-  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
+  .hero-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 12px; }
+  .hero-subnote { margin-top: 8px; font-size: 12.5px; color: var(--p-muted); }
   .btn-primary, .btn-ghost {
     display: inline-flex;
     align-items: center;
@@ -174,109 +152,40 @@
   .btn-ghost:hover { background: var(--p-surface); }
   .btn-ghost:active { transform: scale(0.97); }
 
-  .stage-mode-bar { display: flex; justify-content: center; margin-bottom: 12px; }
-  .mode-pills {
-    display: inline-flex;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--p-surface);
-    border: 1px solid var(--p-border);
-    gap: 4px;
-  }
-  .mode-pill {
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 8px;
-    font-size: 13.5px;
-    font-weight: 550;
-    color: var(--p-muted);
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease, transform 120ms var(--ease-out);
-  }
+  .stage-mode-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .mode-pills { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--p-surface); border: 1px solid var(--p-border); gap: 4px; }
+  .mode-pill { min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 13.5px; font-weight: 550; color: var(--p-muted); cursor: pointer; transition: background-color 160ms ease, color 160ms ease, transform 120ms var(--ease-out); }
   .mode-pill:hover { color: var(--p-ink); }
   .mode-pill.active { background: var(--p-accent); color: var(--p-on-accent); font-weight: 600; }
   .mode-pill:active { transform: scale(0.97); }
+  .preview-caption { font-size: 12px; color: var(--p-muted); text-align: center; }
 
   /* Bespoke Dual-Screen Crystal Clamshell Stage */
-  .dual-stage-wrap { max-width: 560px; margin: 0 auto; position: relative; }
-  .clamshell-shell {
-    position: relative;
-    width: 100%;
-    user-select: none;
-    filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.48));
-  }
+  .dual-stage-wrap { max-width: 540px; margin: 0 auto; position: relative; }
+  .clamshell-shell { position: relative; width: 100%; user-select: none; filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.48)); }
   html[data-page-light="1"] .clamshell-shell { filter: drop-shadow(0 22px 36px rgba(24, 23, 21, 0.22)); }
   .clamshell-photo { display: block; width: 100%; height: auto; pointer-events: none; }
   .dual-screen-slot { position: absolute; overflow: hidden; background: #000000; border-radius: 5px; }
   .dual-screen-slot.is-top { left: 15.1%; top: 6.2%; width: 69.7%; height: 36.5%; }
   .dual-screen-slot.is-bot { left: 22.5%; top: 54.6%; width: 54.9%; height: 41.5%; }
-  .dual-scaled-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform-origin: top left;
-    background: var(--ground);
-    color: var(--ink);
-    overflow: hidden;
-    transition: background-color 180ms ease, color 180ms ease;
-  }
-  .dual-scaled-canvas.is-top {
-    width: 760px;
-    height: 406px;
-    padding: 20px 26px 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .dual-scaled-canvas.is-bot {
-    width: 620px;
-    height: 478px;
-    padding: 16px 20px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  .dual-scaled-canvas { position: absolute; top: 0; left: 0; transform-origin: top left; background: var(--ground); color: var(--ink); overflow: hidden; transition: background-color 180ms ease, color 180ms ease; }
+  .dual-scaled-canvas.is-top { width: 760px; height: 406px; padding: 20px 26px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+  .dual-scaled-canvas.is-bot { width: 620px; height: 478px; padding: 16px 20px 14px; display: flex; flex-direction: column; gap: 10px; }
 
-  /* Top 16:9 Cinema Stage */
   .dt-bar { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--quiet); }
   .dt-shelf {
     display: flex;
     align-items: center;
-    gap: 16px;
+    justify-content: center;
+    gap: 18px;
     height: 244px;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 88%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
   }
-  .dt-cover {
-    height: 184px;
-    border-radius: 7px;
-    overflow: hidden;
-    border: 1.5px solid var(--border);
-    background: var(--slab);
-    flex-shrink: 0;
-    opacity: 0.62;
-    cursor: pointer;
-    padding: 0;
-    transition: transform 140ms var(--ease-out), opacity 160ms ease, border-color 160ms ease;
-  }
-  .dt-cover.is-active {
-    height: 224px;
-    opacity: 1;
-    border: 2.5px solid var(--accent);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-  }
-  .dt-cover.is-flipped {
-    width: 286px;
-    aspect-ratio: auto;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    text-align: left;
-    background: var(--slab);
-    color: var(--ink);
-  }
+  .dt-cover { height: 184px; border-radius: 7px; overflow: hidden; border: 1.5px solid var(--border); background: var(--slab); flex-shrink: 0; opacity: 0.6; cursor: pointer; padding: 0; transition: transform 140ms var(--ease-out), opacity 160ms ease, border-color 160ms ease; }
+  .dt-cover.is-active { height: 224px; opacity: 1; border: 2.5px solid var(--accent); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
+  .dt-cover.is-flipped { width: 286px; aspect-ratio: auto; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; background: var(--slab); color: var(--ink); }
   .dt-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .dt-back-top { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
   .dt-back-snap { position: relative; height: 118px; border-radius: 5px; overflow: hidden; background: #101216; }
@@ -287,9 +196,10 @@
   .dt-title-row strong { font-size: 22px; font-weight: 650; color: var(--ink); }
   .dt-sys { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
   .dt-note { font-size: 13.5px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dual-top-clock { width: 100%; height: 100%; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .dual-top-clock { width: 100%; height: 100%; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 20px 14px; }
+  .dual-clock-face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+  .dual-clock-ctrl { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; color: #B4BAC4; }
 
-  /* Bottom 8:7 4-Surface Koma Dual Console */
   .db-hinge-rule { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); opacity: 0.72; }
   .db-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .db-brand { color: var(--accent); font-weight: 700; }
@@ -303,14 +213,14 @@
   .db-game-title { font-size: 22px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
   .db-ready { font-size: 13.5px; color: var(--quiet); display: flex; align-items: center; gap: 6px; }
   .db-ready-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
-  .db-hero-btns { display: flex; flex-direction: column; gap: 6px; width: 118px; flex-shrink: 0; }
+  .db-hero-btns { display: flex; flex-direction: column; gap: 6px; width: 128px; flex-shrink: 0; }
   .db-play-btn { height: 46px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 750; cursor: pointer; letter-spacing: 0.04em; }
-  .db-fav-btn { height: 32px; border-radius: 7px; background: var(--raised); border: 1px solid var(--border); color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .db-fav-btn { height: 32px; border-radius: 7px; background: var(--raised); border: 1px solid var(--border); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
   .db-fav-btn.on { color: var(--star); border-color: var(--accent); }
 
   .db-tm-card { flex: 1; padding: 12px 14px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; cursor: grab; touch-action: pan-y; }
   .db-tm-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--quiet); }
-  .db-flip-mini { padding: 4px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border-strong); color: var(--ink); font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .db-flip-mini { padding: 4px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border-strong); color: var(--accent); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; cursor: pointer; }
   .db-polaroid { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 8px; background: #F4F0E8; color: #181715; border: 1.5px solid var(--accent); text-align: left; cursor: pointer; }
   .db-polaroid img { width: 144px; height: 104px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #101216; }
   .db-pol-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -318,19 +228,17 @@
   .db-pol-info span { font-size: 14px; line-height: 1.4; color: #4A4843; }
   .db-notice { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 600; }
 
-  /* JUMP Surface: Grouped Consoles + 120 Hz A-Z Strip */
   .db-sys-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; }
-  .db-sys-tile { height: 72px; padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1.2px solid var(--border); text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; }
+  .db-sys-tile { height: 74px; padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1.2px solid var(--border); text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; }
   .db-sys-tile.on { background: var(--raised); border-color: var(--accent); }
   .db-sys-tile strong { font-size: 17px; color: var(--ink); }
   .db-sys-tile.on strong { color: var(--accent); }
   .db-sys-tile span { font-family: var(--font-mono); font-size: 12.5px; color: var(--quiet); }
-  .db-alpha-wrap { padding: 10px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .db-alpha-wrap { padding: 8px 10px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); }
   .db-alpha-strip { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 1px; }
-  .db-alpha-btn { height: 32px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .db-alpha-btn { height: 34px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .db-alpha-btn:hover, .db-alpha-btn.on { background: var(--accent); color: var(--on-accent); }
 
-  /* WHEEL Surface: Physical Vernier Roulette */
   .db-wheel-drum { flex: 1; padding: 18px 20px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
   .db-wheel-ticks { display: flex; align-items: center; justify-content: center; gap: 14px; height: 96px; width: 100%; }
   .db-tick { width: 3px; height: 34px; border-radius: 2px; background: var(--border-strong); transition: height 120ms ease, background-color 120ms ease; }
@@ -341,7 +249,6 @@
   .db-spin-btn { height: 56px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 15.5px; font-weight: 750; letter-spacing: 0.04em; cursor: pointer; }
   .db-spin-btn:disabled { opacity: 0.65; }
 
-  /* SYSTEM Surface: Telemetry + 7 Faceplates + 2x2 QoL Grid */
   .db-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .db-stat { padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); }
   .db-stat span { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
@@ -365,38 +272,13 @@
   .db-standby-time { font-family: var(--font-mono); font-size: 48px; font-weight: 700; }
   .db-standby-sub { font-family: var(--font-mono); font-size: 13px; color: #5C6470; letter-spacing: 0.06em; }
 
-  /* Calm, Zero-Drift Control Dock Below Hardware */
   .hero-controls { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
   .action-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .act-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 10px;
-    border: 1px solid var(--p-border-strong);
-    background: var(--p-surface);
-    color: var(--p-ink);
-    font-size: 13.5px;
-    font-weight: 550;
-    cursor: pointer;
-    transition: background-color 140ms ease, border-color 140ms ease, transform 120ms var(--ease-out);
-  }
+  .act-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-ink); font-size: 13.5px; font-weight: 550; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease, transform 120ms var(--ease-out); }
   .act-btn:hover { background: var(--p-raised); }
   .act-btn:active { transform: scale(0.97); }
   .act-btn.featured { background: var(--p-accent); color: var(--p-on-accent); border-color: var(--p-accent); font-weight: 600; }
-  .kcap {
-    display: none;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1;
-    padding: 2px 5px;
-    border-radius: 4px;
-    border: 1px solid currentColor;
-    opacity: 0.65;
-  }
+  .kcap { display: none; font-family: var(--font-mono); font-size: 12px; line-height: 1; padding: 2px 5px; border-radius: 4px; border: 1px solid currentColor; opacity: 0.65; }
   @media (hover: hover) and (pointer: fine) { .kcap { display: inline-block; } }
   .sound-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--p-muted); transition: background-color 140ms ease; }
   .act-btn[aria-pressed="true"] .sound-dot { background: var(--p-ok); }
@@ -414,32 +296,16 @@
   .gamepad-badge.active { display: inline-flex; }
   .gamepad-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--p-ok); }
 
-  /* Consolidated Editorial Sections */
-  section { padding: 60px 0; border-top: 1px solid var(--p-border); }
-  h2 {
-    font-family: var(--font-display);
-    font-size: clamp(23px, 2.8vw, 31px);
-    line-height: 1.15;
-    letter-spacing: -0.028em;
-    font-weight: 650;
-    color: var(--p-ink);
-    margin-bottom: 10px;
-  }
-  .sec-intro { font-size: 15.5px; line-height: 1.6; color: var(--p-muted); max-width: 680px; margin-bottom: 32px; }
+  section { padding: 58px 0; border-top: 1px solid var(--p-border); }
+  h2 { font-family: var(--font-display); font-size: clamp(23px, 2.8vw, 31px); line-height: 1.15; letter-spacing: -0.028em; font-weight: 650; color: var(--p-ink); margin-bottom: 10px; }
+  .sec-intro { font-size: 15.5px; line-height: 1.6; color: var(--p-muted); max-width: 680px; margin-bottom: 30px; }
   code { font-family: var(--font-mono); font-size: 0.9em; color: var(--p-ink); }
 
   .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
   .story-col h3 { font-family: var(--font-display); font-size: 16.5px; font-weight: 650; color: var(--p-ink); margin-bottom: 8px; letter-spacing: -0.015em; }
   .story-col p { font-size: 14.5px; line-height: 1.62; color: var(--p-muted); }
 
-  .stack-line {
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px solid var(--p-border);
-    font-size: 13.5px;
-    line-height: 1.65;
-    color: var(--p-muted);
-  }
+  .stack-line { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--p-border); font-size: 13.5px; line-height: 1.65; color: var(--p-muted); }
   .stack-line strong { color: var(--p-ink); }
 
   .scale-bars { display: flex; flex-direction: column; gap: 20px; margin-bottom: 30px; }
@@ -448,10 +314,9 @@
   .scale-name { font-weight: 500; color: var(--p-ink); }
   .scale-row.is-koma .scale-name { font-weight: 700; }
   .scale-mb { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--p-ink); font-weight: 600; }
-  .scale-track { position: relative; width: 100%; height: 10px; background: var(--p-surface); border-radius: 3px; display: flex; align-items: center; }
+  .scale-track { width: 100%; height: 10px; background: var(--p-surface); border-radius: 3px; overflow: hidden; }
   .scale-fill { height: 100%; background: var(--p-border-strong); border-radius: 3px; }
-  .scale-hairline { height: 100%; min-width: 1px; background: var(--p-accent); border-radius: 1px; }
-  .scale-tick-label { margin-left: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--p-ink); white-space: nowrap; }
+  .scale-hairline { height: 100%; min-width: 2px; background: var(--p-accent); border-radius: 1px; }
   .scale-note { font-size: 13px; color: var(--p-muted); }
 
   .hw-note-block { padding-top: 24px; border-top: 1px solid var(--p-border); max-width: 720px; font-size: 14px; line-height: 1.62; color: var(--p-muted); }
@@ -459,11 +324,14 @@
   .quiet-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-size: 14px; color: var(--p-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--p-border-strong); }
   .quiet-link:hover { text-decoration-color: var(--p-ink); }
 
-  .install-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 28px; }
+  .install-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 26px; }
   .install-step { padding-top: 14px; border-top: 1px solid var(--p-border); }
   .step-num { font-family: var(--font-mono); font-size: 12px; color: var(--p-muted); margin-bottom: 6px; }
   .install-step strong { display: block; font-size: 15px; color: var(--p-ink); margin-bottom: 4px; }
   .install-step p { font-size: 13.5px; line-height: 1.55; color: var(--p-muted); }
+  .install-step a { color: var(--p-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  .install-cta-row { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 28px; }
 
   .adb-heading { font-size: 14px; font-weight: 600; color: var(--p-ink); margin-bottom: 12px; }
   .cmd-list { display: flex; flex-direction: column; gap: 10px; max-width: 740px; }
@@ -474,7 +342,7 @@
   .copy-btn { min-height: 44px; min-width: 68px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--p-border-strong); background: transparent; color: var(--p-ink); font-size: 13px; font-weight: 500; cursor: pointer; flex-shrink: 0; }
   .copy-btn:hover { background: var(--p-raised); }
 
-  .sponsor-strip { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--p-border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+  .sponsor-strip { margin-top: 36px; padding-top: 26px; border-top: 1px solid var(--p-border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
   .sponsor-copy { max-width: 580px; font-size: 14.5px; line-height: 1.6; color: var(--p-muted); }
   .sponsor-copy strong { color: var(--p-ink); }
 
@@ -1924,17 +1792,18 @@
   html[data-page-light="1"] .nova-device-stage { filter: drop-shadow(0 22px 38px rgba(24, 23, 21, 0.22)); }
   .mobile-meta-bar { display: none; }
   .mobile-pad { display: none; }
+  .mobile-dual-bar { display: none; }
 
   @media (max-width: 760px) {
     .wrap { padding: 0 16px; }
     .nav-link.hide-mob { display: none; }
     .hero { padding: 10px 0 32px; }
-    .hero-intro { margin-bottom: 16px; }
-    h1 { font-size: 29px; margin-bottom: 10px; }
-    .hero-lead { font-size: 15px; margin-bottom: 16px; }
+    .hero-intro { margin-bottom: 16px; text-align: left; }
+    .hero-lead { margin: 0 0 14px; }
     .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .hero-actions .btn-primary { grid-column: 1 / -1; width: 100%; }
     .hero-actions .btn-ghost { width: 100%; padding: 0 10px; }
+    .hero-subnote { text-align: left; }
 
     .stage-viewport { position: relative; overflow: visible; border-radius: 14px; }
     .nova-device-stage { width: 100%; margin-left: 0; filter: none; perspective: none; }
@@ -1953,13 +1822,19 @@
     .mpad-btn[aria-pressed="true"] { background: var(--p-accent); color: var(--p-on-accent); border-color: var(--p-accent); }
     .mpad-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 
+    /* Unscaled 44px Dual Companion Controls on Phones */
+    .mobile-dual-bar:not([hidden]) { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .mob-dual-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .mob-dtab { min-height: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-muted); font-family: var(--font-mono); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .mob-dtab.active { background: var(--p-accent); border-color: var(--p-accent); color: var(--p-on-accent); }
+    .mob-dual-act { min-height: 44px; width: 100%; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-raised); color: var(--p-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+
     .action-strip { width: 100%; }
     #heroFlipBtn { display: none; }
     .kcap { display: none !important; }
     .skin-picker-label { min-width: 0; text-align: center; }
 
     .story-grid, .install-steps { grid-template-columns: 1fr; gap: 20px; }
-    .scale-tick-label { font-size: 12px; }
 
     .s-overlay { position: fixed; inset: 0; z-index: 200; padding: 18px; background: rgba(0, 0, 0, 0.84); }
     .s-overlay .modal-card { width: min(358px, 100%); border-radius: 14px; }
@@ -1996,10 +1871,10 @@
       Koma
     </a>
     <div class="nav-links">
-      <a class="nav-link hide-mob" href="#ecosystem">Ecosystem</a>
+      <a class="nav-link hide-mob" href="#ecosystem">Features</a>
       <a class="nav-link hide-mob" href="#size">Size</a>
       <a class="nav-link" href="#install">Install</a>
-      <a class="nav-link" href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">GitHub</a>
     </div>
   </nav>
 
@@ -2008,19 +1883,20 @@
       <div class="hero-intro">
         <h1>Your handheld, like a console again.</h1>
         <p class="hero-lead">
-          Pick up your handheld and jump straight back into your game. Koma is a 233 KiB native Android launcher with 3D save-state cases, seven live skins, built-in 2026 emulator setup, self-updates, Safe Mode, and a 4-surface dual-screen OS.
+          Flip any game case to see where you stopped, and jump straight back into a save state. Built in plain Java for Android 11+ handhelds.
         </p>
         <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download Koma <span class="mono-sub">Android 11+ &middot; 233 KiB</span>
+          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
+            Download Koma <span class="mono-sub">232.5 KiB</span>
           </a>
-          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
-            Obtainium
+          <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
+            Add in Obtainium
           </a>
-          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
+          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">
             Source
           </a>
         </div>
+        <div class="hero-subnote">Android 11+ &middot; Bring your own games and emulators.</div>
       </div>
 
       <div class="stage-wrap" id="hardwareStage" data-hw-mode="single">
@@ -2029,6 +1905,7 @@
             <button class="mode-pill active" data-hw-mode="single" type="button" aria-pressed="true">Single Screen</button>
             <button class="mode-pill" data-hw-mode="dual" type="button" aria-pressed="false">Dual Screen Clamshell</button>
           </div>
+          <div class="preview-caption">Interactive preview &middot; sample library and telemetry</div>
         </div>
 
         <div id="singleHardwareWrap">
@@ -2045,7 +1922,7 @@
 <!-- Exact 4:3 Laminated AMOLED Screen Inset -->
           <div class="nova-screen-slot">
             <div class="nova-amoled" id="amoledSlot">
-              <div class="nova-screen" id="novaScreen" data-skin="noir" data-zone="shelf" role="application" aria-label="Interactive Nova Shell screen">
+              <div class="nova-screen" id="novaScreen" data-skin="noir" data-zone="shelf" role="application" aria-label="Interactive Koma screen">
                 <div class="ambient-wash" id="ambientWash"></div>
 
                 <div class="s-top">
@@ -2144,7 +2021,7 @@
               <div class="s-overlay" id="paletteModal" role="dialog" aria-modal="true" aria-label="Nova Command Palette" aria-hidden="true" inert>
                 <div class="modal-card">
                   <div class="modal-head">
-                    NOVA COMMAND PALETTE
+                    KOMA COMMAND PALETTE
                     <div class="modal-head-right">
                       <span class="modal-hint-desktop">D-Pad &middot; A run &middot; B close</span>
                       <button class="modal-close-mobile" data-act="closeModals" type="button">Close</button>
@@ -2226,7 +2103,7 @@
         </div>
 
         <div id="dualHardwareWrap" hidden>
-          <div class="dual-stage-wrap" role="region" aria-label="Interactive dual-screen crystal clamshell running Koma across top cinema display and 4-surface bottom console">
+          <div class="dual-stage-wrap" role="region" aria-label="Interactive dual-screen crystal clamshell running Koma across top display and bottom companion">
             <div class="clamshell-shell">
               <img
                 class="clamshell-photo"
@@ -2266,6 +2143,16 @@
           <button class="mpad-btn" data-act="play" type="button">Play</button>
         </div>
 
+        <div class="mobile-dual-bar" id="mobileDualBar" hidden>
+          <div class="mob-dual-tabs" role="tablist" aria-label="Dual screen companion tabs">
+            <button type="button" class="mob-dtab active" data-mob-dual-tab="0" role="tab" aria-selected="true">DECK</button>
+            <button type="button" class="mob-dtab" data-mob-dual-tab="1" role="tab" aria-selected="false">JUMP</button>
+            <button type="button" class="mob-dtab" data-mob-dual-tab="2" role="tab" aria-selected="false">WHEEL</button>
+            <button type="button" class="mob-dtab" data-mob-dual-tab="3" role="tab" aria-selected="false">SYSTEM</button>
+          </div>
+          <button type="button" class="mob-dual-act" id="mobDualAction">Flip Chrono Trigger in 3D</button>
+        </div>
+
         <div class="hero-controls">
           <div class="action-strip">
             <button class="act-btn featured" id="heroFlipBtn" type="button" aria-pressed="false">Flip Chrono Trigger <kbd class="kcap">L</kbd></button>
@@ -2290,47 +2177,47 @@
     </header>
 
     <section id="ecosystem">
-      <h2>Ready for late-2026 handhelds, out of the box.</h2>
+      <h2>What stays with you when you pick it up.</h2>
       <p class="sec-intro">
-        Try switching to <strong>Dual Screen Clamshell</strong> above: drag across the bottom screen to rotate the top 3D case, jump A-Z across the library, or spin the vernier Roulette wheel. Everything shown here is compiled straight into Koma.
+        Try switching to <strong>Dual Screen Clamshell</strong> above: drag across the bottom deck to rotate the top 3D case, jump A-Z across the shelf, or spin Roulette.
       </p>
 
       <div class="story-grid">
         <div class="story-col">
-          <h3>2026 Emulators &amp; DroidDeck Setup Hub</h3>
+          <h3>Case memory, skins, and stand clocks</h3>
           <p>
-            Open <code>R2 &rarr; 2026 Emulators &amp; DroidDeck</code> inside Koma to see what is installed versus what your microSD folders need, jump straight to official GitHub releases, or export one Obtainium 2026 bundle JSON for automatic updates.
+            Pull L2 on any cover to check your latest save-state thumbnails and a short stopping note. Morph across seven skins from OLED Noir to Archival Paper, or dock on USB-C into six pure-black desk clocks.
           </p>
         </div>
         <div class="story-col">
-          <h3>Built-in SHA-256 Updates &amp; Safe Mode</h3>
+          <h3>Emulator and DroidDeck setup</h3>
           <p>
-            Update Koma right inside the launcher with SHA-256 integrity checks before Android installs. If a corrupt image or bad display ever triggers rapid crashes, CrashGuard boots into Safe Mode with one-tap cache reset and an instant Android Home escape hatch.
+            Open <code>R2 &rarr; Emulator &amp; DroidDeck Setup</code> inside Koma to see which emulators your ROM folders need, open upstream project releases, or export an Obtainium pack for GitHub-hosted tools.
           </p>
         </div>
         <div class="story-col">
-          <h3>3D Case Memory, Skins &amp; Dual-Screen OS</h3>
+          <h3>Verified updates and Safe Mode</h3>
           <p>
-            Flip any game case over to browse save-state Polaroids and your stopping note, switch across seven WCAG AA material skins, dock into six pure-black OLED clocks, or drive the top screen directly from a 4-surface clamshell console deck.
+            Check for Koma updates in-app with fail-closed SHA-256 checksum verification before Android installs. Repeated crashes automatically open Safe Mode with an app-cache reset (leaving user box art untouched) and an Android Home escape hatch.
           </p>
         </div>
       </div>
 
       <div class="stack-line">
-        <strong>Integrated official late-2026 stack:</strong> DroidDeck (ARM64 Steam / Proton / FEX), Obtainium, Syncthing-Fork, Winlator CMOD, GameHub, RetroArch, DuckStation, Flycast, NetherSX2, Dolphin, PPSSPP, Azahar (3DS), melonDS, Cemu (Wii U), Eden (Switch), and Vita3K.
+        <strong>Upstream project links inside Setup:</strong> DroidDeck (ARM64 Steam / Proton / FEX), Obtainium, Syncthing-Fork, Winlator CMOD, GameHub, RetroArch, DuckStation, Flycast, NetherSX2, Dolphin, PPSSPP, Azahar, melonDS, Cemu (Android fork), Eden, and Vita3K.
       </div>
     </section>
 
     <section id="size">
       <h2>Quietly tiny, drawn to scale.</h2>
       <p class="sec-intro">
-        Other great Android handheld frontends bundle cross-platform engines and rich themes. Koma takes the minimalist route: plain Java compiled straight to one Android Canvas with <code>javac</code>, <code>d8</code>, and <code>aapt2</code>, and tiny procedural audio synthesized at boot.
+        Other great Android handheld frontends carry full cross-platform engines and rich themes. Koma stays minimal: plain Java compiled directly to one Android Canvas with <code>javac</code>, <code>d8</code>, and <code>aapt2</code>, and tiny procedural audio synthesized at boot.
       </p>
 
       <div class="scale-bars" id="scaleBars"></div>
 
       <div class="hw-note-block">
-        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On the earlier 169 KiB benchmark run on that device, the shell cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, used <strong>93.1 MiB PSS</strong> on a 74-game shelf, and rendered <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen clamshell and 16:9 layouts are tested on Android's simulated secondary display until physical AYN Thor and Retroid Pocket 6 units are in hand.
+        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On an earlier 169 KiB build on that device, it cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, held <strong>93.1 MiB PSS</strong> on a 74-game shelf, and drew <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen companion and 16:9 layouts are simulator-tested until physical AYN Thor and Retroid Pocket 6 units are in hand.
         <div>
           <a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">
             Build notes and measurements in shell/README.md &rarr;
@@ -2348,27 +2235,36 @@
       <ol class="install-steps">
         <li class="install-step">
           <div class="step-num">01</div>
-          <strong>Download the APK</strong>
-          <p>Grab <code>nova.apk</code> (233 KiB) directly on your handheld and open it to install Koma.</p>
+          <strong>Download and open koma.apk</strong>
+          <p>Tap Download below on your handheld and accept Android's install prompt. (The internal package ID stays <code>info.maxwellyoung.nova</code> so existing installs update in place.)</p>
         </li>
         <li class="install-step">
           <div class="step-num">02</div>
-          <strong>Run 2026 Setup &amp; scan</strong>
-          <p>Allow All Files Access so Koma scans your microSD ROMs, then open 2026 Emulators &amp; DroidDeck if anything is missing.</p>
+          <strong>Allow storage access</strong>
+          <p>Open Koma and grant All Files Access so it can scan your microSD ROMs and box art, then open Emulator Setup if anything is missing.</p>
         </li>
         <li class="install-step">
           <div class="step-num">03</div>
-          <strong>Stay updated effortlessly</strong>
-          <p>Use built-in <code>Check for updates</code> anytime, or import <code>obtainium.json</code> for hands-free updates.</p>
+          <strong>Stay up to date</strong>
+          <p>Run <code>Check for updates</code> inside Koma anytime, or import <a href="https://raw.githubusercontent.com/maxwellyoung/nova-library/native-shell/obtainium.json" target="_blank" rel="noopener">obtainium.json</a> in Obtainium.</p>
         </li>
       </ol>
+
+      <div class="install-cta-row">
+        <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
+          Download Koma <span class="mono-sub">232.5 KiB</span>
+        </a>
+        <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
+          Add in Obtainium
+        </a>
+      </div>
 
       <div class="adb-heading">Or install from a computer with ADB</div>
       <div class="cmd-list">
         <div class="cmd-item">
           <div class="cmd-label">Install Koma</div>
           <div class="cmd-box">
-            <code id="cmdInstall">adb install -r nova.apk</code>
+            <code id="cmdInstall">adb install -r koma.apk</code>
             <button class="copy-btn" data-copy="cmdInstall" type="button">Copy</button>
           </div>
         </div>
@@ -2390,16 +2286,11 @@
 
       <div class="sponsor-strip">
         <p class="sponsor-copy">
-          <strong>Free and open source.</strong> I built Koma because I wanted my handheld to feel like a dedicated console again. Sponsors help fund real community test hardware like the AYN Thor and Retroid Pocket 6.
+          <strong>Free and open source.</strong> I built Koma because I wanted my handheld to feel like a dedicated console again. Sponsors help fund real test hardware like the AYN Thor and Retroid Pocket 6.
         </p>
-        <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/sponsors/maxwellyoung" target="_blank" rel="noopener">
-            Sponsor on GitHub
-          </a>
-          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download APK
-          </a>
-        </div>
+        <a class="btn-ghost" href="https://github.com/sponsors/maxwellyoung" target="_blank" rel="noopener">
+          Sponsor on GitHub
+        </a>
       </div>
     </section>
   </main>
@@ -2407,7 +2298,7 @@
   <footer>
     <span>Koma &middot; Open-source Android handheld launcher</span>
     <div class="footer-links">
-      <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">Repository</a>
+      <a href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">Repository</a>
       <a href="https://github.com/maxwellyoung/nova-library/releases" target="_blank" rel="noopener">Releases</a>
       <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">Build notes</a>
     </div>
@@ -2588,7 +2479,7 @@
   // Procedural WebAudio Synth mirroring Synth.java
   const Synth = (() => {
     let ctx = null;
-    let enabled = true;
+    let enabled = false;
     function ensure() {
       if (!enabled) return null;
       if (!ctx) {
@@ -2742,10 +2633,11 @@
     { id: "@collections", name: "Collections", sub: "Shelves · pins", icon: `<svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.7 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`, filter: () => GAMES.filter(g => favourites.has(g.id)).length ? GAMES.filter(g => favourites.has(g.id)) : GAMES.slice(0, 3) },
     { id: "snes", name: "SNES", sub: "2 ready", icon: MARKS.snes, filter: () => GAMES.filter(g => g.sys === "snes") },
     { id: "n64", name: "N64", sub: "1 ready", icon: MARKS.n64, filter: () => GAMES.filter(g => g.sys === "n64") },
-    { id: "psx", name: "PSX", sub: "1 ready", icon: MARKS.psx, filter: () => GAMES.filter(g => g.sys === "psx") },
+    { id: "psx", name: "PS1", sub: "1 ready", icon: MARKS.psx, filter: () => GAMES.filter(g => g.sys === "psx") },
     { id: "ps2", name: "PS2", sub: "1 ready", icon: MARKS.ps2, filter: () => GAMES.filter(g => g.sys === "ps2") },
+    { id: "gc", name: "GC", sub: "1 ready", icon: MARKS.gc, filter: () => GAMES.filter(g => g.sys === "gc") },
     { id: "gbc", name: "GBC", sub: "1 ready", icon: MARKS.gbc, filter: () => GAMES.filter(g => g.sys === "gbc") },
-    { id: "dreamcast", name: "Dreamcast", sub: "1 ready", icon: MARKS.dc, filter: () => GAMES.filter(g => g.sys === "dc") }
+    { id: "dc", name: "DC", sub: "1 ready", icon: MARKS.dc, filter: () => GAMES.filter(g => g.sys === "dc") }
   ];
 
   // Critically-damped spring shelf physics (640x480 logical px)
@@ -3074,6 +2966,7 @@
     slots[index].classList.toggle("is-fav", isFav);
     if (favHintLabel) favHintLabel.textContent = isFav ? "Unfavourite" : "Favourite";
     Synth.confirm();
+    renderDualClamshell();
   }
 
   function openSystemView(item) {
@@ -3277,6 +3170,7 @@
     const f = CLOCK_FACES[deskClockIdx];
     deskClockStage.innerHTML = deskClockMarkup(f.id, false);
     dcFaceLabel.textContent = f.name;
+    if (hwMode === "dual") renderDualClamshell();
     if (clocksShowcaseEl) {
       if (clocksShowcaseEl) clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
         c.classList.toggle("active", deskClockOpen && i === deskClockIdx);
@@ -3600,7 +3494,7 @@
     captureSafeReturnFocus();
     closeModals(false, false);
     const nextTheme = THEMES[(skinIdx + 1) % THEMES.length];
-    const soundLabel = Synth.isEnabled() ? "Sound: On → Mute" : "Sound: Muted → On";
+    const soundLabel = Synth.isEnabled() ? "Sound: On → Off" : "Sound: Off → On";
     const rows = [
       { label: `Skin → ${nextTheme.name}`, hint: "T", fn: () => { applyTheme(skinIdx + 1, true); closeModals(false); } },
       { label: "OLED Desk Clock (6 faces)", hint: "C", fn: () => { openDeskClock(); } },
@@ -3608,6 +3502,8 @@
       { label: `Ambient cover glow: ${glowLabel()}`, hint: "Vivid / Subtle / Off", fn: () => { glowLevel = (glowLevel + 1) % 3; updateWash(); Synth.confirm(); openPalette(true); } },
       { label: flipped ? "Flip box back to cover" : "Flip focused box in 3D", hint: "L2", fn: () => { closeModals(false); toggleFlip(); } },
       { label: "Spin Mechanical Roulette", hint: "SEL", fn: () => { openRoulette(); } },
+      { label: "Emulator & DroidDeck Setup", hint: "Upstream links", fn: () => { closeModals(false); document.getElementById("ecosystem").scrollIntoView({ behavior: "smooth" }); } },
+      { label: "Check for updates", hint: "GitHub + SHA-256", fn: () => { closeModals(false); document.getElementById("install").scrollIntoView({ behavior: "smooth" }); } },
       { label: soundLabel, hint: "M", fn: () => { toggleAudio(); closeModals(false); } },
       ...THEMES.map((t, i) => ({
         label: t.name,
@@ -3751,7 +3647,7 @@
   function toggleAudio() {
     if (activeModalEl()) closeModals(false, false);
     const on = Synth.toggle();
-    audioToggleLabel.textContent = on ? "Sound: On" : "Sound: Muted";
+    audioToggleLabel.textContent = on ? "Sound: On" : "Sound: Off";
     audioToggleBtn.setAttribute("aria-pressed", String(on));
     animateHwControl("mute");
     if (on) Synth.confirm();
@@ -3847,10 +3743,14 @@
       case "flip": closeModals(false); setFocusZone("shelf", false); toggleFlip(); break;
       case "skin": applyTheme(skinIdx + 1, true); break;
       case "palette":
+        if (hwMode === "dual") { dualTab = 3; Synth.tick(); renderDualClamshell(); break; }
         if (paletteOpen) closeModals(true);
         else openPalette(!!opts.instant);
         break;
-      case "roulette": openRoulette(); break;
+      case "roulette":
+        if (hwMode === "dual") { dualTab = 2; renderDualClamshell(); spinDualWheel(); break; }
+        openRoulette();
+        break;
       case "rouletteGo":
         if (rouletteSpinning) return;
         closeModals(false);
@@ -3858,6 +3758,12 @@
         selectGame(rouletteTarget, true);
         break;
       case "play":
+        if (hwMode === "dual") {
+          const cur = GAMES[index] || GAMES[0];
+          Synth.confirm();
+          setDualNotice(`Preview: launching ${cur.title} via ${cur.emu}`);
+          break;
+        }
         if (focusZone === "library") openSystemView(LIB_ITEMS[libIdx]);
         else triggerLaunch();
         break;
@@ -3971,10 +3877,11 @@
   // Scoped keyboard shortcuts: never hijack scrolling/navigation when user is in Proof/Install/outside demo
   function isDemoKeyboardEligible(active) {
     if (activeModalEl()) return true;
-    if (active && active.closest(".proof-table-wrap, nav, section, footer")) return false;
-    const r = liveDemo.getBoundingClientRect();
+    if (active && active.closest("nav, section, footer")) return false;
+    const stageEl = document.getElementById("hardwareStage") || liveDemo;
+    const r = stageEl.getBoundingClientRect();
     const visible = r.bottom > 80 && r.top < window.innerHeight - 60;
-    return visible || (active && (active === liveDemo || liveDemo.contains(active)));
+    return visible || (active && (active === stageEl || stageEl.contains(active)));
   }
 
   window.addEventListener("keydown", (e) => {
@@ -4127,12 +4034,18 @@
     btn.setAttribute("aria-pressed", String(deskClockOpen));
   }
 
-  // Exact single-source byte records (zero exaggerated widths; honest KiB / MiB derived directly from bytes)
+  function syncAudioButtonInitial() {
+    const on = Synth.isEnabled();
+    audioToggleLabel.textContent = on ? "Sound: On" : "Sound: Off";
+    audioToggleBtn.setAttribute("aria-pressed", String(on));
+  }
+
+  // Exact single-source byte records (zero exaggerated widths; caption carries true-to-scale percentage)
   const SIZE_RECORDS = [
-    { name: "Cocoon", bytes: 218509596, source: "beta-3.12 published GitHub release APK" },
-    { name: "ES-DE (Android)", bytes: 84304106, source: "APK file measured on Retroid Pocket Nova" },
-    { name: "Pegasus", bytes: 18165810, source: "APK file measured on Retroid Pocket Nova" },
-    { name: "Koma", bytes: 238124, source: "v0.2.0 signed APK (includes Self-Update, Safe Mode, 2026 Setup Hub & 4-surface Dual-Screen OS)", highlight: true }
+    { name: "Cocoon", bytes: 218509596, source: "beta-3.12 release APK" },
+    { name: "ES-DE (Android)", bytes: 84304106, source: "installed APK binary on Android" },
+    { name: "Pegasus", bytes: 18165810, source: "installed APK binary on Android" },
+    { name: "Koma", bytes: 238124, source: "v0.2.1 signed APK (plain Java on one Android Canvas)", highlight: true }
   ];
 
   function fmtBinaryBytes(b) {
@@ -4147,18 +4060,19 @@
     host.innerHTML = SIZE_RECORDS.map((r) => {
       const pct = (r.bytes / maxBytes) * 100;
       const fillHtml = r.highlight
-        ? `<div class="scale-hairline" style="width:${pct.toFixed(4)}%"></div><span class="scale-tick-label">${pct.toFixed(2)}% of full bar (true to scale)</span>`
+        ? `<div class="scale-hairline" style="width:${pct.toFixed(4)}%"></div>`
         : `<div class="scale-fill" style="width:${pct.toFixed(2)}%"></div>`;
+      const extraNote = r.highlight ? ` &middot; ${pct.toFixed(2)}% of full bar (true to scale)` : "";
       return `
         <div class="scale-row${r.highlight ? " is-koma" : ""}">
           <div class="scale-head">
             <span class="scale-name">${r.name}</span>
             <span class="scale-mb">${fmtBinaryBytes(r.bytes)}</span>
           </div>
-          <div class="scale-track">
+          <div class="scale-track" aria-hidden="true">
             ${fillHtml}
           </div>
-          <div class="scale-note">${r.bytes.toLocaleString("en-US")} B &middot; ${r.source}</div>
+          <div class="scale-note">${r.bytes.toLocaleString("en-US")} B &middot; ${r.source}${extraNote}</div>
         </div>
       `;
     }).join("");
@@ -4174,7 +4088,6 @@
   let dualActiveLetter = "";
   let wheelPhase = 0;
   let wheelSpinning = false;
-
   const ALPHA_BUCKETS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
   function setDualNotice(msg) {
@@ -4224,7 +4137,6 @@
       }
     }
     if (best < 0 && upper !== "#") {
-      // Nearest alphabetical match
       let minDist = 999;
       for (let i = 0; i < GAMES.length; i++) {
         const c0 = (GAMES[i].title || "").trim().charAt(0).toUpperCase();
@@ -4232,24 +4144,21 @@
         if (d < minDist) { minDist = d; best = i; }
       }
     }
-    if (best >= 0) {
-      selectGame(best, true);
-    } else {
-      renderDualClamshell();
-    }
+    if (best >= 0) selectGame(best, true);
+    else renderDualClamshell();
   }
 
   function spinDualWheel() {
     if (wheelSpinning) return;
     wheelSpinning = true;
-    const steps = 11 + Math.floor(Math.random() * 6);
+    const steps = 10 + Math.floor(Math.random() * 5);
     let step = 0;
     function tick() {
       step++;
       wheelPhase = (wheelPhase + 1) % 24;
       selectGame((index + 1) % GAMES.length, true);
       if (step < steps) {
-        const delay = 48 + Math.round((step / steps) * (step / steps) * 210);
+        const delay = 48 + Math.round((step / steps) * (step / steps) * 200);
         setTimeout(tick, delay);
       } else {
         wheelSpinning = false;
@@ -4258,6 +4167,25 @@
       }
     }
     tick();
+  }
+
+  function syncMobileDualBar() {
+    const wrap = document.getElementById("mobileDualBar");
+    if (!wrap) return;
+    wrap.hidden = hwMode !== "dual";
+    wrap.querySelectorAll("[data-mob-dual-tab]").forEach((btn) => {
+      const on = Number(btn.dataset.mobDualTab) === dualTab;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+    const actBtn = document.getElementById("mobDualAction");
+    if (actBtn) {
+      const g = GAMES[index] || GAMES[0];
+      if (dualTab === 0) actBtn.textContent = flipped ? "Show cover front" : `Flip ${g.title} in 3D`;
+      else if (dualTab === 1) actBtn.textContent = `Jump next system (${g.sysShort})`;
+      else if (dualTab === 2) actBtn.textContent = wheelSpinning ? "Spinning..." : "Spin Roulette wheel";
+      else actBtn.textContent = `Layout: ${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}`;
+    }
   }
 
   function renderDualClamshell() {
@@ -4287,17 +4215,32 @@
       el.dataset.skin = t.id;
     });
 
-    // 1. TOP 16:9 CINEMA SHOWCASE STAGE (760 x 406 logical canvas)
+    // 1. TOP 16:9 STAGE (760 x 406 logical canvas)
     if (deskClockOpen) {
       const f = CLOCK_FACES[deskClockIdx] || CLOCK_FACES[0];
-      topCanvas.innerHTML = `<div class="dual-top-clock">${deskClockMarkup(f.id, false)}</div>`;
+      topCanvas.innerHTML = `
+        <div class="dual-top-clock">
+          <div class="dual-clock-face">${deskClockMarkup(f.id, false)}</div>
+          <div class="dual-clock-ctrl">
+            <button type="button" class="dc-btn" data-dual-clk-prev aria-label="Previous clock face">◀</button>
+            <span>${f.name}</span>
+            <button type="button" class="dc-btn" data-dual-clk-next aria-label="Next clock face">▶</button>
+            <button type="button" class="dc-btn" data-dual-clk-exit>Exit</button>
+          </div>
+        </div>
+      `;
+      topCanvas.querySelector("[data-dual-clk-prev]").addEventListener("click", () => stepDeskClock(-1));
+      topCanvas.querySelector("[data-dual-clk-next]").addEventListener("click", () => stepDeskClock(1));
+      topCanvas.querySelector("[data-dual-clk-exit]").addEventListener("click", () => closeDeskClock(true));
     } else {
       const total = GAMES.length;
-      const win = [];
-      for (let off = -1; off <= 3; off++) {
-        const gi = (index + off + total) % total;
-        win.push({ item: GAMES[gi], gi, active: off === 0 });
-      }
+      const prevIdx = (index - 1 + total) % total;
+      const nextIdx = (index + 1) % total;
+      const win = [
+        { item: GAMES[prevIdx], gi: prevIdx, active: false },
+        { item: g, gi: index, active: true },
+        { item: GAMES[nextIdx], gi: nextIdx, active: false }
+      ];
       const rotStyle = dualScrubDeg ? `transform: perspective(900px) rotateY(${dualScrubDeg}deg);` : "";
       topCanvas.innerHTML = `
         <div class="dt-bar">
@@ -4340,20 +4283,22 @@
       });
     }
 
-    // 2. BOTTOM 8:7 TOUCH CONSOLE (620 x 478 logical canvas) - 1:1 Twin of 4-Surface DualScreenPresentation.java
+    // 2. BOTTOM 8:7 COMPANION (620 x 478 logical canvas) - Exact 1:1 native DualScreenPresentation.java strings
     if (deskClockOpen) {
       const now = new Date();
-      const hrs = now.getHours() % 12 || 12;
       const mins = String(now.getMinutes()).padStart(2, "0");
-      const ampm = now.getHours() >= 12 ? "PM" : "AM";
+      const timeStr = clock24h
+        ? `${String(now.getHours()).padStart(2, "0")}:${mins}`
+        : `${now.getHours() % 12 || 12}:${mins} ${now.getHours() >= 12 ? "PM" : "AM"}`;
       botCanvas.innerHTML = `
         <button type="button" class="db-standby" id="dualWakeClockBtn">
-          <div class="db-standby-time">${hrs}:${mins} ${ampm}</div>
+          <div class="db-standby-time">${timeStr}</div>
           <div class="db-standby-sub">KOMA DUAL STANDBY &middot; 88% &middot; TAP TO WAKE</div>
         </button>
       `;
       const wakeBtn = botCanvas.querySelector("#dualWakeClockBtn");
       if (wakeBtn) wakeBtn.addEventListener("click", () => closeDeskClock(true));
+      syncMobileDualBar();
       fitDualScreens();
       return;
     }
@@ -4371,13 +4316,13 @@
           </div>
           <div class="db-hero-btns">
             <button type="button" class="db-play-btn" data-db-play>PLAY</button>
-            <button type="button" class="db-fav-btn${isFav ? " on" : ""}" data-db-fav aria-pressed="${isFav}">${isFav ? "★ FAV" : "☆ FAV"}</button>
+            <button type="button" class="db-fav-btn${isFav ? " on" : ""}" data-db-fav aria-pressed="${isFav}">${isFav ? "★ FAVOURITE" : "☆ FAVOURITE"}</button>
           </div>
         </div>
         <div class="db-tm-card" id="dbScrubPad">
           <div class="db-tm-head">
-            <span>DRAG TO ROTATE TOP 3D CASE &middot; TIME MACHINE</span>
-            <button type="button" class="db-flip-mini" data-db-flip>${flipped ? "Front cover" : "Flip 3D case"}</button>
+            <span>TAP SAVE OR DRAG TO FLIP TOP CASE</span>
+            <button type="button" class="db-flip-mini" data-db-flip>FLIP 3D CASE</button>
           </div>
           <button type="button" class="db-polaroid" data-db-state>
             <img src="${snapSrc}" alt="${g.title} saved frame">
@@ -4404,7 +4349,6 @@
           }).join("")}
         </div>
         <div class="db-alpha-wrap">
-          <div class="db-slab-kicker">120 HZ INSTANT A-Z LIBRARY JUMP</div>
           <div class="db-alpha-strip" role="group" aria-label="Jump library by letter">
             ${ALPHA_BUCKETS.map((ch) => `
               <button type="button" class="db-alpha-btn${dualActiveLetter === ch ? " on" : ""}" data-db-alpha="${ch}">${ch}</button>
@@ -4415,13 +4359,12 @@
     } else if (dualTab === 2) {
       const ticks = [];
       for (let i = -8; i <= 8; i++) {
-        const idxT = (i + wheelPhase + 24) % 5;
-        const major = idxT === 0;
+        const major = ((i + wheelPhase + 24) % 5) === 0;
         ticks.push(`<span class="db-tick${major ? " major" : ""}${i === 0 ? " center" : ""}"></span>`);
       }
       bodyHtml = `
         <div class="db-wheel-drum">
-          <div class="db-slab-kicker">MECHANICAL ROULETTE &middot; DRIVES TOP DISPLAY</div>
+          <div class="db-slab-kicker">MECHANICAL ROULETTE &middot; FLICK OR TAP TO SPIN</div>
           <div class="db-wheel-ticks" aria-hidden="true">${ticks.join("")}</div>
           <div class="db-wheel-cur">${g.title}</div>
           ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : `<div class="db-wheel-sub">${g.sysName} &middot; ${g.year}</div>`}
@@ -4434,7 +4377,7 @@
       bodyHtml = `
         <div class="db-stats">
           <div class="db-stat"><span>REFRESH</span><strong class="is-acc">120 Hz</strong></div>
-          <div class="db-stat"><span>THERMAL</span><strong>31.4 C</strong></div>
+          <div class="db-stat"><span>THERMAL</span><strong>31.4&deg;C</strong></div>
           <div class="db-stat"><span>POWER</span><strong>88%</strong></div>
         </div>
         <div class="db-skin-slab">
@@ -4455,10 +4398,10 @@
             <strong>OLED Desk Clock</strong><span>Pure #000 stand mode</span>
           </button>
           <button type="button" class="db-util-btn" data-db-update>
-            <strong>Check for Updates</strong><span>SHA-256 verified APK</span>
+            <strong>Check for Updates</strong><span>GitHub Releases + SHA-256</span>
           </button>
           <button type="button" class="db-util-btn" data-db-setup>
-            <strong>2026 Emulators</strong><span>DroidDeck, Eden, Azahar...</span>
+            <strong>Emulator Setup</strong><span>DroidDeck, Eden, Azahar...</span>
           </button>
         </div>
         ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : ""}
@@ -4472,7 +4415,7 @@
         <div class="db-clock-tag">88% &middot; 120 Hz</div>
       </div>
       <div class="db-body">${bodyHtml}</div>
-      <div class="db-dock" role="tablist" aria-label="Dual screen companion surfaces">
+      <div class="db-dock" role="tablist" aria-label="Dual screen companion tabs">
         <button type="button" class="db-tab${dualTab === 0 ? " on" : ""}" data-db-tab="0" role="tab" aria-selected="${dualTab === 0}">DECK</button>
         <button type="button" class="db-tab${dualTab === 1 ? " on" : ""}" data-db-tab="1" role="tab" aria-selected="${dualTab === 1}">JUMP</button>
         <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">WHEEL</button>
@@ -4480,7 +4423,7 @@
       </div>
     `;
 
-    // Wire 4-surface interactions cleanly with proper focus preservation
+    // Tab clicks + arrow-key navigation inside tablist
     botCanvas.querySelectorAll("[data-db-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         dualTab = Number(btn.dataset.dbTab);
@@ -4489,9 +4432,19 @@
         const activeTab = botCanvas.querySelector(`[data-db-tab="${dualTab}"]`);
         if (activeTab) activeTab.focus();
       });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          e.stopPropagation();
+          dualTab = (dualTab + (e.key === "ArrowRight" ? 1 : 3)) % 4;
+          Synth.tick();
+          renderDualClamshell();
+          const activeTab = botCanvas.querySelector(`[data-db-tab="${dualTab}"]`);
+          if (activeTab) activeTab.focus();
+        }
+      });
     });
 
-    // Live horizontal drag scrub on DECK rotates the 3D case on the TOP display!
     const scrubPad = botCanvas.querySelector("#dbScrubPad");
     if (scrubPad) {
       let dragging = false, startX = 0;
@@ -4503,8 +4456,7 @@
       });
       scrubPad.addEventListener("pointermove", (ev) => {
         if (!dragging) return;
-        const dx = ev.clientX - startX;
-        dualScrubDeg = Math.max(-75, Math.min(75, dx * 0.65));
+        dualScrubDeg = Math.max(-75, Math.min(75, (ev.clientX - startX) * 0.65));
         const activeCover = topCanvas.querySelector(".dt-cover.is-active");
         if (activeCover) activeCover.style.transform = `perspective(900px) rotateY(${dualScrubDeg}deg)`;
       });
@@ -4572,15 +4524,16 @@
     if (clkEl) clkEl.addEventListener("click", () => openDeskClock());
     const updEl = botCanvas.querySelector("[data-db-update]");
     if (updEl) updEl.addEventListener("click", () => {
-      Synth.confirm();
-      setDualNotice("Preview: Koma v0.2.0 is up to date (SHA-256 verified)");
+      Synth.tick();
+      setDualNotice("Preview: in the app, this checks GitHub Releases + SHA-256");
     });
     const setEl = botCanvas.querySelector("[data-db-setup]");
     if (setEl) setEl.addEventListener("click", () => {
       Synth.tick();
-      setDualNotice("Preview: 16 official 2026 tools (DroidDeck, Eden, Azahar, NetherSX2...)");
+      setDualNotice("Preview: opens upstream links (DroidDeck, Eden, Azahar...)");
     });
 
+    syncMobileDualBar();
     fitDualScreens();
   }
 
@@ -4598,6 +4551,7 @@
       btn.setAttribute("aria-pressed", String(on));
     });
     if (playSound) Synth.tick();
+    syncMobileDualBar();
     requestAnimationFrame(() => {
       fitScreenScale();
       renderDualClamshell();
@@ -4606,6 +4560,22 @@
 
   document.querySelectorAll("[data-hw-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setHwMode(btn.dataset.hwMode, true));
+  });
+
+  document.querySelectorAll("[data-mob-dual-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      dualTab = Number(btn.dataset.mobDualTab);
+      Synth.tick();
+      renderDualClamshell();
+    });
+  });
+
+  const mobDualAct = document.getElementById("mobDualAction");
+  if (mobDualAct) mobDualAct.addEventListener("click", () => {
+    if (dualTab === 0) toggleFlip();
+    else if (dualTab === 1) selectGame((index + 1) % GAMES.length, true);
+    else if (dualTab === 2) spinDualWheel();
+    else { dualSwapAB = !dualSwapAB; Synth.tick(); renderDualClamshell(); }
   });
 
   const heroFlipBtn = document.getElementById("heroFlipBtn");
@@ -4631,6 +4601,7 @@
   buildLibrary();
   buildSkinControls();
   renderScaleProof();
+  syncAudioButtonInitial();
   applyTheme(0, false);
   selectGame(0, false);
   setHwMode("single", false);

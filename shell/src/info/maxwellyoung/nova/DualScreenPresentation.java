@@ -97,13 +97,15 @@ public final class DualScreenPresentation extends Presentation {
     }
 
     private static final class FrameThumb {
+        final String gameKey;
         final Bitmap bmp;
         final String label;
         final boolean isState;
         final boolean isAutoState;
         final int slot;
 
-        FrameThumb(Bitmap bmp, String label, boolean isState, boolean isAutoState, int slot) {
+        FrameThumb(String gameKey, Bitmap bmp, String label, boolean isState, boolean isAutoState, int slot) {
+            this.gameKey = gameKey;
             this.bmp = bmp;
             this.label = label;
             this.isState = isState;
@@ -159,10 +161,14 @@ public final class DualScreenPresentation extends Presentation {
         private final List<RectF> skinSwatchHits = new ArrayList<>();
         private final List<String> sysIds = new ArrayList<>();
 
+        private boolean scrubPointerActive = false;
         private boolean scrubbingCase = false;
         private float scrubStartX = 0f;
         private float lastScrubFrac = 0f;
         private char activeJumpLetter = 0;
+        private int sysPage = 0;
+        private int wheelPhase = 0;
+        private float wheelDragLastX = 0f;
 
         CompanionView(Context ctx, Listener listener) {
             super(ctx);
@@ -191,6 +197,10 @@ public final class DualScreenPresentation extends Presentation {
             this.focused = focused;
             String nextKey = focused != null ? focused.noteKey() : "";
             if (!nextKey.equals(prevKey)) {
+                // Synchronously clear previous game's artwork & hit targets so stale save slots can never be tapped
+                coverBmp = null;
+                thumbs = new ArrayList<>();
+                thumbHits.clear();
                 loadThumbsFor(focused);
             }
             invalidate();
@@ -237,7 +247,7 @@ public final class DualScreenPresentation extends Presentation {
                     o.inSampleSize = 2;
                     Bitmap b = BitmapFactory.decodeFile(f.image.getPath(), o);
                     if (b != null) {
-                        decoded.add(new FrameThumb(b, f.source, f.isState, f.isAutoState, f.stateSlot));
+                        decoded.add(new FrameThumb(key, b, f.source, f.isState, f.isAutoState, f.stateSlot));
                     }
                 }
                 final Bitmap finalCover = decodedCover;
@@ -494,17 +504,36 @@ public final class DualScreenPresentation extends Presentation {
 
             int cols = DualScreenMath.systemGridCols(sysGridBounds.width(), sysGridBounds.height());
             float gap = 14f;
-            int maxRows = Math.min((int) Math.ceil(sysIds.size() / (double) cols), 4);
+            int pageCap = cols * 4;
+            boolean paged = sysIds.size() > pageCap;
+            int itemsPerPage = paged ? (pageCap - 1) : pageCap;
+            int totalPages = Math.max(1, (int) Math.ceil(sysIds.size() / (double) itemsPerPage));
+            if (sysPage >= totalPages) sysPage = 0;
+            int startIdx = sysPage * itemsPerPage;
+            int endIdx = Math.min(sysIds.size(), startIdx + itemsPerPage);
+            int visibleCount = (endIdx - startIdx) + (paged ? 1 : 0);
+            int maxRows = Math.min((int) Math.ceil(visibleCount / (double) cols), 4);
             float cellW = (sysGridBounds.width() - (cols - 1) * gap) / cols;
             float cellH = Math.min(110f, (sysGridBounds.height() - (maxRows - 1) * gap) / maxRows);
-            int maxShow = Math.min(sysIds.size(), cols * maxRows);
 
-            for (int i = 0; i < maxShow; i++) {
-                String id = sysIds.get(i);
-                int row = i / cols, col = i % cols;
+            for (int slot = 0; slot < visibleCount; slot++) {
+                int row = slot / cols, col = slot % cols;
                 float cx = sysGridBounds.left + col * (cellW + gap);
                 float cy = sysGridBounds.top + row * (cellH + gap);
                 RectF cell = new RectF(cx, cy, cx + cellW, cy + cellH);
+                if (paged && slot == visibleCount - 1) {
+                    fillSlab(c, cell, r, true);
+                    p.setTypeface(bold);
+                    p.setTextSize(21f);
+                    p.setColor(theme.accent);
+                    c.drawText("MORE SYSTEMS", cell.left + 16f, cell.centerY() - 2f, p);
+                    p.setTypeface(mono);
+                    p.setTextSize(16f);
+                    p.setColor(theme.quiet);
+                    c.drawText("Page " + (sysPage + 1) + " / " + totalPages, cell.left + 16f, cell.centerY() + 24f, p);
+                    continue;
+                }
+                String id = sysIds.get(startIdx + slot);
                 boolean active = focused != null && id.equalsIgnoreCase(focused.systemId());
                 fillSlab(c, cell, r, active);
                 p.setTypeface(bold);
@@ -537,7 +566,8 @@ public final class DualScreenPresentation extends Presentation {
             for (int i = -10; i <= 10; i++) {
                 float tx = drum.centerX() + i * 34f;
                 if (tx < drum.left + 32f || tx > drum.right - 32f) continue;
-                float hTick = (i % 5 == 0) ? 56f : 28f;
+                boolean major = ((i + wheelPhase + 100) % 5) == 0;
+                float hTick = i == 0 ? 64f : (major ? 48f : 26f);
                 p.setColor(i == 0 ? theme.accent : theme.borderStrong);
                 c.drawRect(tx - 1.5f, midY - hTick, tx + 1.5f, midY + hTick, p);
             }
@@ -638,7 +668,7 @@ public final class DualScreenPresentation extends Presentation {
             drawCompactAction(c, updateBtn, r, "Check for Updates", "GitHub Releases + SHA-256");
 
             setupBtn.set(left + halfW + gap, gridTop + rowH + gap, right, gridTop + rowH * 2f + gap);
-            drawCompactAction(c, setupBtn, r, "2026 Emulators", "DroidDeck, Eden, Azahar...");
+            drawCompactAction(c, setupBtn, r, "Emulator Setup", "DroidDeck, Eden, Azahar...");
         }
 
         private void drawCompactAction(Canvas c, RectF box, float r, String title, String sub) {
@@ -729,13 +759,14 @@ public final class DualScreenPresentation extends Presentation {
 
             // Live drag scrubbing on DECK to rotate the 3D case on the TOP display in real time!
             if (tab == DualScreenMath.TAB_DECK && focused != null) {
-                if (act == MotionEvent.ACTION_DOWN && scrubArea.contains(x, y) && !flipBtn.contains(x, y)) {
+                if (act == MotionEvent.ACTION_DOWN) {
+                    scrubPointerActive = scrubArea.contains(x, y) && !flipBtn.contains(x, y);
                     scrubbingCase = false;
                     scrubStartX = x;
                     lastScrubFrac = 0f;
                     return true;
                 }
-                if (act == MotionEvent.ACTION_MOVE && scrubArea.contains(x, y)) {
+                if (act == MotionEvent.ACTION_MOVE && scrubPointerActive) {
                     float dx = x - scrubStartX;
                     if (Math.abs(dx) > 22f) {
                         scrubbingCase = true;
@@ -747,11 +778,32 @@ public final class DualScreenPresentation extends Presentation {
                 }
                 if ((act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) && scrubbingCase) {
                     boolean commitFlip = lastScrubFrac >= 0.45f;
+                    scrubPointerActive = false;
                     scrubbingCase = false;
                     lastScrubFrac = 0f;
                     listener.onDualFlipPeek(0f);
                     if (commitFlip) listener.onDualFlipCase();
                     invalidate();
+                    return true;
+                }
+                if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                    scrubPointerActive = false;
+                }
+            }
+
+            // Live tactile wheel rotation on WHEEL tab
+            if (tab == DualScreenMath.TAB_WHEEL) {
+                if (act == MotionEvent.ACTION_DOWN) {
+                    wheelDragLastX = x;
+                    return true;
+                }
+                if (act == MotionEvent.ACTION_MOVE && y < wheelSpinBtn.top) {
+                    float dx = x - wheelDragLastX;
+                    if (Math.abs(dx) >= 24f) {
+                        wheelPhase = (wheelPhase + (dx > 0 ? 1 : -1) + 100) % 100;
+                        wheelDragLastX = x;
+                        invalidate();
+                    }
                     return true;
                 }
             }
@@ -784,6 +836,8 @@ public final class DualScreenPresentation extends Presentation {
                 for (int i = 0; i < thumbHits.size() && i < thumbs.size(); i++) {
                     if (thumbHits.get(i).contains(x, y)) {
                         FrameThumb ft = thumbs.get(i);
+                        // Guard against focus-change race: reject if focus moved away from this thumbnail's game
+                        if (focused == null || !ft.gameKey.equals(focused.noteKey())) return true;
                         if (ft.isState) listener.onDualPlayState(focused, ft.slot, ft.isAutoState);
                         else listener.onDualPlay(focused);
                         return true;
@@ -800,14 +854,31 @@ public final class DualScreenPresentation extends Presentation {
                     return true;
                 }
                 int cols = DualScreenMath.systemGridCols(sysGridBounds.width(), sysGridBounds.height());
-                int idx = DualScreenMath.hitSystemCell(x, y, sysGridBounds.left, sysGridBounds.top,
-                    sysGridBounds.right, sysGridBounds.bottom, cols, sysIds.size(), 14f);
-                if (idx >= 0 && idx < sysIds.size()) {
-                    listener.onDualOpenSystem(sysIds.get(idx));
-                    return true;
+                int pageCap = cols * 4;
+                boolean paged = sysIds.size() > pageCap;
+                int itemsPerPage = paged ? (pageCap - 1) : pageCap;
+                int totalPages = Math.max(1, (int) Math.ceil(sysIds.size() / (double) itemsPerPage));
+                int startIdx = sysPage * itemsPerPage;
+                int endIdx = Math.min(sysIds.size(), startIdx + itemsPerPage);
+                int visibleCount = (endIdx - startIdx) + (paged ? 1 : 0);
+                int slot = DualScreenMath.hitSystemCell(x, y, sysGridBounds.left, sysGridBounds.top,
+                    sysGridBounds.right, sysGridBounds.bottom, cols, visibleCount, 14f);
+                if (slot >= 0) {
+                    if (paged && slot == visibleCount - 1) {
+                        sysPage = (sysPage + 1) % totalPages;
+                        invalidate();
+                        return true;
+                    }
+                    int realIdx = startIdx + slot;
+                    if (realIdx < sysIds.size()) {
+                        listener.onDualOpenSystem(sysIds.get(realIdx));
+                        return true;
+                    }
                 }
             } else if (tab == DualScreenMath.TAB_WHEEL) {
                 if (wheelSpinBtn.contains(x, y) || y < wheelSpinBtn.top) {
+                    wheelPhase = (wheelPhase + 7) % 100;
+                    invalidate();
                     listener.onDualOpenRoulette();
                     return true;
                 }

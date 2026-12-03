@@ -68,6 +68,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final java.util.concurrent.atomic.AtomicBoolean artFetchRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean artFetchCancel = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean updateRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static volatile boolean crashGuardInstalled;
     private boolean safeModeActive;
     private String safeModeReason = "";
     private final Runnable markStableBoot = () -> {
@@ -224,7 +225,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         if (safeModeActive) {
             view.openSafeMode();
         } else {
-            ui.postDelayed(markStableBoot, 10_000L);
+            ui.postDelayed(markStableBoot, CrashGuard.ROLLING_WINDOW_MS);
         }
     }
 
@@ -247,6 +248,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
 
     private void installCrashGuard() {
+        if (crashGuardInstalled) return;
+        crashGuardInstalled = true;
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         final File stFile = crashStateFile();
         final File lgFile = crashLogFile();
@@ -987,12 +990,20 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     private void launchApkInstaller(File apkFile, String tag) {
         try {
+            if (!getPackageManager().canRequestPackageInstalls()) {
+                Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName()));
+                perm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(perm);
+                if (view != null) view.say("Allow Koma to install updates, then run Check for updates again");
+                return;
+            }
             Uri uri = FilesProvider.uriFor(apkFile);
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            if (view != null) view.say("Installing Koma " + tag);
+            if (view != null) view.say("SHA-256 verified · installing Koma " + tag);
         } catch (RuntimeException e) {
             if (view != null) view.say("Could not open Android installer: " + e.getMessage());
         }
@@ -1014,12 +1025,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             try {
                 File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                 if (dlDir != null && !dlDir.isDirectory()) dlDir.mkdirs();
-                File out = new File(dlDir != null ? dlDir : getFilesDir(), "koma-2026-pack.json");
+                File out = new File(dlDir != null ? dlDir : getFilesDir(), "koma-obtainium-pack.json");
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
                     fos.write(SetupHub.buildObtainiumPackJson().getBytes(StandardCharsets.UTF_8));
                 }
                 ui.post(() -> {
-                    if (view != null) view.say("Saved Obtainium pack to Download/koma-2026-pack.json");
+                    if (view != null) view.say("Saved Obtainium pack to Download/koma-obtainium-pack.json");
                 });
             } catch (Exception e) {
                 ui.post(() -> {
@@ -1031,14 +1042,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     @Override public void clearArtCache() {
         background(() -> {
-            int deleted = 0;
+            // Only clear app-owned temp/cache storage; NEVER touch user-managed /sdcard/Nova/boxart
             File cache = getCacheDir();
-            if (cache != null && cache.isDirectory()) deleted += deleteChildren(cache);
-            File box = boxartDir();
-            if (box != null && box.isDirectory()) deleted += deleteChildren(box);
+            int deleted = (cache != null && cache.isDirectory()) ? deleteChildren(cache) : 0;
             final int count = deleted;
             ui.post(() -> {
-                if (view != null) view.say("Cleared " + count + " cached files cleanly");
+                if (view != null) view.say("Cleared " + count + " app cache files (user box art untouched)");
             });
         });
     }
@@ -1064,7 +1073,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
         load();
         refreshDualScreen();
-        ui.postDelayed(markStableBoot, 10_000L);
+        ui.postDelayed(markStableBoot, CrashGuard.ROLLING_WINDOW_MS);
     }
 
     @Override public boolean isSafeMode() { return safeModeActive; }
