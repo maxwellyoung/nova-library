@@ -2867,7 +2867,7 @@ public final class NovaView extends View {
 
     private void drawHome(Canvas c, Screen s) {
         if (library == null) {
-            header(c, "Nova");
+            header(c, "Flipside");
             return;
         }
         List<HomeDeck> decks = homeDecks();
@@ -6550,7 +6550,7 @@ public final class NovaView extends View {
     }
 
     private void drawNotice(Canvas c, Screen s) {
-        header(c, "Nova");
+        header(c, "Flipside");
         float maxW = Math.min(W - 128f, 920f);
         float y = para(c, s.title, 64, 186, 44, cInk(), maxW, 2);
         y = para(c, s.body, 64, y + 18, 22.5f, cQuiet(), maxW, 4);

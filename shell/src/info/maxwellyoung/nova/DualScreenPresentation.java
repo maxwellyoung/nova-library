@@ -41,6 +41,7 @@ public final class DualScreenPresentation extends Presentation {
         void onDualOpenSystem(String systemId);
         void onDualOpenRoulette();
         void onDualCycleSkin();
+        void onDualSelectSkin(int index);
         void onDualToggleSwapAB();
         void onDualToggleDeskClock();
         Launcher.Readiness dualReadiness(Catalogue.Game game);
@@ -135,6 +136,7 @@ public final class DualScreenPresentation extends Presentation {
         private final RectF playBtn = new RectF();
         private final RectF favBtn = new RectF();
         private final RectF skinBtn = new RectF();
+        private final List<RectF> skinSwatchHits = new ArrayList<>();
         private final RectF swapBtn = new RectF();
         private final RectF clockBtn = new RectF();
         private final RectF rouletteBtn = new RectF();
@@ -249,7 +251,7 @@ public final class DualScreenPresentation extends Presentation {
             float dockTop = h - pad - dockH;
             float contentBottom = dockTop - 20f;
 
-            // Top micro-header: NOVA DUAL · Active Skin · Clock + Battery
+            // Top micro-header: FLIPSIDE DUAL · Active Skin · Clock + Battery
             drawTopStrip(c, pad, w - pad, pad + 26f);
 
             float bodyTop = pad + 54f;
@@ -287,8 +289,8 @@ public final class DualScreenPresentation extends Presentation {
             p.setTypeface(monoBold);
             p.setTextSize(19f);
             p.setColor(theme.accent);
-            c.drawText("NOVA DUAL", left, baseline, p);
-            float nw = p.measureText("NOVA DUAL");
+            c.drawText("FLIPSIDE DUAL", left, baseline, p);
+            float nw = p.measureText("FLIPSIDE DUAL");
             p.setTypeface(mono);
             p.setColor(theme.quiet);
             c.drawText(" · " + theme.name.toUpperCase(Locale.ROOT), left + nw, baseline, p);
@@ -532,13 +534,48 @@ public final class DualScreenPresentation extends Presentation {
                 c.drawText(vals[i], box.left + 20f, box.top + 102f, p);
             }
 
-            // 3 Tactile Quick Action buttons
+            // Tactile 7-skin faceplate switcher + hardware action rows
             float btnTop = top + statH + 22f;
-            float btnH = Math.min(112f, (bottom - btnTop - 32f) / 3f);
+            float skinRowH = Math.min(138f, (bottom - btnTop - 32f) * 0.42f);
+            float btnH = Math.min(104f, (bottom - btnTop - skinRowH - 32f) / 2f);
             Prefs pr = listener.dualPrefs();
 
-            skinBtn.set(left, btnTop, right, btnTop + btnH);
-            drawActionRow(c, skinBtn, r, "Cycle Hardware Skin", theme.name + " · " + theme.tagline);
+            skinBtn.set(left, btnTop, right, btnTop + skinRowH);
+            fillSlab(c, skinBtn, r, false);
+            p.setTypeface(monoBold);
+            p.setTextSize(16f);
+            p.setColor(theme.quiet);
+            c.drawText("FACEPLATE SKIN · " + theme.name.toUpperCase(Locale.ROOT), skinBtn.left + 22f, skinBtn.top + 32f, p);
+            skinSwatchHits.clear();
+            int nSkins = Themes.ALL.length;
+            float swAreaW = skinBtn.width() - 44f;
+            float step = swAreaW / nSkins;
+            float cy = skinBtn.top + 84f;
+            float rad = Math.min(26f, step * 0.34f);
+            for (int i = 0; i < nSkins; i++) {
+                Themes.Palette tp = Themes.ALL[i];
+                float cx = skinBtn.left + 22f + step * (i + 0.5f);
+                RectF hit = new RectF(cx - step * 0.45f, skinBtn.top + 42f, cx + step * 0.45f, skinBtn.bottom - 8f);
+                skinSwatchHits.add(hit);
+                boolean active = tp.id.equals(theme.id);
+                if (active) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(3f);
+                    p.setColor(theme.accent);
+                    c.drawCircle(cx, cy, rad + 6f, p);
+                    p.setStyle(Paint.Style.FILL);
+                }
+                p.setColor(tp.ground);
+                c.drawCircle(cx, cy, rad, p);
+                // Half-accent inlay matching the physical faceplate swatch
+                p.setColor(tp.accent);
+                c.drawArc(new RectF(cx - rad, cy - rad, cx + rad, cy + rad), -45f, 180f, true, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.5f);
+                p.setColor(theme.borderStrong);
+                c.drawCircle(cx, cy, rad, p);
+                p.setStyle(Paint.Style.FILL);
+            }
 
             swapBtn.set(left, skinBtn.bottom + 16f, right, skinBtn.bottom + 16f + btnH);
             drawActionRow(c, swapBtn, r, "Confirm Button Layout",
@@ -670,6 +707,12 @@ public final class DualScreenPresentation extends Presentation {
                     return true;
                 }
             } else if (tab == DualScreenMath.TAB_MONITOR) {
+                for (int i = 0; i < skinSwatchHits.size(); i++) {
+                    if (skinSwatchHits.get(i).contains(x, y)) {
+                        listener.onDualSelectSkin(i);
+                        return true;
+                    }
+                }
                 if (skinBtn.contains(x, y)) {
                     listener.onDualCycleSkin();
                     return true;

@@ -440,9 +440,9 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private void load() {
         saveCopies = null;
         if (!Environment.isExternalStorageManager()) {
-            view.notice("Welcome to Nova",
-                "Grant All Files Access once so Nova can auto-scan 25 console folders across internal storage and microSD, "
-                    + "import existing ES-DE or RetroArch box art, and verify installed emulators before Play.");
+            view.notice("Welcome to Flipside",
+                "Grant All Files Access once so Flipside can auto-scan 25 console folders across internal storage and microSD, "
+                    + "import existing box art, and verify installed emulators before Play.");
             return;
         }
         File catFile = activeCatalogue();
@@ -881,6 +881,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         Themes.Palette next = Themes.step(preferredTheme, 1);
         saveThemeId(next.id);
         if (view != null) view.say("Skin: " + next.name);
+    }
+    @Override public void onDualSelectSkin(int index) {
+        if (index < 0 || index >= Themes.ALL.length) return;
+        Themes.Palette picked = Themes.ALL[index];
+        saveThemeId(picked.id);
+        if (view != null) view.say("Skin: " + picked.name);
     }
     @Override public void onDualToggleSwapAB() {
         prefs.swapAB = !prefs.swapAB;
