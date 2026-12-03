@@ -1,31 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page-skin="noir" data-page-light="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nova Shell - 217 KB Native Android Handheld Launcher</title>
-<meta name="description" content="A 217 KB zero-dependency plain-Java Android 11+ handheld launcher for Retroid Pocket 6, AYN Thor dual-screen, Retroid Pocket Nova, Odin 2, and RG Cube. Seven architectural hardware skins, six pure-#000 OLED Desk Clocks, 25-system microSD discovery, zero-key Libretro box art fetch, and Time Machine save-state resume.">
+<meta name="description" content="A 217 KB plain-Java Android 11+ handheld launcher on one Android Canvas. Seven real skins, six pure-#000 OLED Desk Clocks, 3D case flip with save-state Polaroids, 25-system microSD discovery, and AYN Thor dual-screen support.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nova-shell-lac.vercel.app/">
-<meta property="og:title" content="Nova Shell - 217 KB Native Launcher for Every Android Handheld">
-<meta property="og:description" content="Plain Java on one Android Canvas. Responsive across Retroid Pocket 6 (16:9), AYN Thor (Dual AMOLED), Retroid Nova (4:3), Odin 2, and RG Cube (1:1). 7 hardware skins, 6 pure-#000 OLED Desk Clocks, 25-system microSD auto-scan, zero-key Libretro box art, 985x smaller than Cocoon.">
+<meta property="og:title" content="Nova Shell - 217 KB Native Launcher for Android Handhelds">
+<meta property="og:description" content="Cocoon is 208 MB. ES-DE is 80 MB. Nova is a 217 KB plain-Java launcher on one Android Canvas with seven real skins, six OLED Desk Clocks, and 3D save-state case flips.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Nova Shell - 217 KB Native Launcher for Retroid Pocket 6, AYN Thor & Nova">
-<meta name="twitter:description" content="217 KB pure-Java Android handheld shell with 7 architectural skins, 6 OLED Desk Clocks, native AYN Thor Dual-Screen companion, 25-system microSD discovery, and zero-key Libretro box art.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%23141412'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23D63C14'/%3E%3C/svg%3E">
+<meta name="twitter:title" content="Nova Shell - 217 KB Native Launcher for Android Handhelds">
+<meta name="twitter:description" content="217 KB plain-Java Android handheld launcher with 7 live skins, 6 OLED Desk Clocks, 3D case flip save-state resume, and AYN Thor dual-screen support.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FFFFFF'/%3E%3C/svg%3E">
 <style>
-  :root {
-    --page-bg: #09090B;
-    --page-panel: #111215;
-    --page-border: rgba(255, 255, 255, 0.085);
-    --page-ink: #F5F5F7;
-    --page-muted: #989CA6;
-    --page-faint: #848A95;
 
-    /* Active Nova hardware skin tokens (default: OLED Noir, >=4.5:1 WCAG AA across all tokens) */
+  /* ── Single-Pass Page System: Powered Directly by Nova's 7 Real Skins ── */
+  :root {
+    --p-bg: #000000;
+    --p-surface: #0E1013;
+    --p-raised: #1A1E24;
+    --p-ink: #F2F3F5;
+    --p-muted: #9EA4AD;
+    --p-border: rgba(255, 255, 255, 0.12);
+    --p-border-strong: rgba(255, 255, 255, 0.24);
+    --p-accent: #FFFFFF;
+    --p-on-accent: #000000;
+
+    /* Internal #novaScreen OS defaults */
     --ground: #000000;
     --ink: #F2F3F5;
     --quiet: #9EA4AD;
@@ -43,136 +45,141 @@
 
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+    --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html {
-    background: var(--page-bg);
-    color: var(--page-ink);
+    background: var(--p-bg);
+    color: var(--p-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  html[data-page-skin="paper"] h1,
+  html[data-page-skin="paper"] h2 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  html[data-page-skin="dmg"] .wrap,
+  html[data-page-skin="pvm"] .brand {
+    font-family: var(--font-mono);
   }
   body {
     min-height: 100vh;
-    background: var(--page-bg);
-    line-height: 1.5;
+    background: var(--p-bg);
+    color: var(--p-ink);
+    line-height: 1.55;
     overflow-x: clip;
+    transition: background-color 180ms ease, color 180ms ease;
   }
   a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; }
+  button { font: inherit; color: inherit; background: none; border: none; }
   button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid var(--ok);
+    outline: 2px solid var(--p-accent);
     outline-offset: 2px;
   }
 
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
 
-  /* ── Top Navigation ── */
+  /* Quiet Top Navigation (all tap targets >= 44px) */
   nav {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--page-border);
+    min-height: 60px;
     gap: 16px;
   }
   .brand {
     display: inline-flex;
     align-items: center;
     gap: 9px;
+    min-height: 44px;
+    font-family: var(--font-display);
+    font-size: 15px;
     font-weight: 600;
     letter-spacing: -0.02em;
-    font-size: 14.5px;
-    min-height: 44px;
-    color: var(--page-ink);
   }
-  .brand-mark {
-    width: 15px;
-    height: 12px;
-    border-radius: 3px;
-    border: 1.5px solid var(--page-ink);
-    display: inline-block;
-    position: relative;
-  }
-  .brand-mark::after {
-    content: "";
-    position: absolute;
-    inset: 2px;
-    border-radius: 1px;
-    background: var(--page-ink);
-    opacity: 0.25;
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--p-accent);
+    transition: background-color 180ms ease;
   }
   .nav-links {
     display: flex;
     align-items: center;
-    gap: 18px;
-    font-size: 13.5px;
-    color: var(--page-muted);
+    gap: 8px;
   }
-  .nav-links a {
+  .nav-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
-    padding: 0 4px;
+    padding: 0 10px;
+    font-size: 14px;
+    color: var(--p-muted);
     transition: color 140ms ease;
   }
-  .nav-links a:hover { color: var(--page-ink); }
-  .nav-cta {
+  .nav-link:hover { color: var(--p-ink); }
+  .nav-dl {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    background: var(--page-ink);
-    color: #09090B;
-    font-weight: 600;
-    font-size: 13px;
-    min-height: 36px;
-    padding: 0 14px;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
     border-radius: 8px;
-    transition: transform 120ms var(--ease-out), background-color 120ms ease;
+    background: var(--p-accent);
+    color: var(--p-on-accent);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: opacity 140ms ease, transform 120ms var(--ease-out);
   }
-  .nav-cta:hover { background: #FFF; color: #09090B; }
-  .nav-cta:active { transform: scale(0.97); }
+  .nav-dl:hover { opacity: 0.88; }
+  .nav-dl:active { transform: scale(0.97); }
 
-  /* ── Hero ── */
+  /* Opening Hero: Human First-Person Intro + Crystal Nova Above the Fold */
   .hero {
-    padding: 28px 0 28px;
-    text-align: center;
+    padding: 20px 0 36px;
+  }
+  .hero-intro {
+    max-width: 680px;
+    margin-bottom: 24px;
   }
   h1 {
-    font-size: clamp(30px, 4.1vw, 48px);
-    line-height: 1.06;
-    letter-spacing: -0.036em;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4.2vw, 44px);
+    line-height: 1.08;
+    letter-spacing: -0.032em;
     font-weight: 650;
-    font-optical-sizing: auto;
-    text-wrap: balance;
-    max-width: 720px;
-    margin: 0 auto 12px;
-    color: var(--page-ink);
+    color: var(--p-ink);
+    margin-bottom: 12px;
   }
-  .hero-sub {
-    max-width: 560px;
-    margin: 0 auto 20px;
-    font-size: clamp(14.5px, 1.45vw, 16px);
-    color: var(--page-muted);
-    line-height: 1.52;
-    text-wrap: pretty;
+  .hero-lead {
+    font-size: clamp(15px, 1.6vw, 17px);
+    line-height: 1.56;
+    color: var(--p-muted);
+    margin-bottom: 18px;
   }
   .hero-actions {
     display: flex;
-    justify-content: center;
     align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 22px;
+    gap: 10px 14px;
   }
-  .btn-primary, .btn-secondary {
+  .btn-primary, .btn-ghost {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -183,31 +190,626 @@
     font-size: 14px;
     font-weight: 550;
     cursor: pointer;
-    transition: transform 120ms var(--ease-out), background-color 120ms ease, border-color 120ms ease;
-    border: 1px solid transparent;
+    transition: transform 120ms var(--ease-out), opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
   }
   .btn-primary {
-    background: var(--page-ink);
-    color: #09090B;
+    background: var(--p-accent);
+    color: var(--p-on-accent);
   }
-  .btn-primary:hover { background: #FFF; }
-  .btn-primary:active { transform: scale(0.97); }
-  .btn-primary .sub-kb {
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary .mono-sub {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    opacity: 0.72;
+  }
+  .btn-ghost {
+    border: 1px solid var(--p-border-strong);
+    color: var(--p-ink);
+    background: transparent;
+  }
+  .btn-ghost:hover { background: var(--p-surface); }
+  .btn-ghost:active { transform: scale(0.98); }
+
+  /* Tactile Single-Line Control Strip Directly Beneath the Handheld */
+  .hero-controls {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+  }
+  .action-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid var(--p-border-strong);
+    background: var(--p-surface);
+    color: var(--p-ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 120ms var(--ease-out);
+  }
+  .act-btn:hover { background: var(--p-raised); }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.featured {
+    background: var(--p-accent);
+    color: var(--p-on-accent);
+    border-color: var(--p-accent);
+    font-weight: 600;
+  }
+  .sound-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--p-muted);
+    transition: background-color 140ms ease;
+  }
+  .act-btn[aria-pressed="true"] .sound-dot { background: var(--ok); }
+
+  /* Whole-Page 7-Skin Circular Swatch Picker (every tap target >= 44x44) */
+  .skin-picker-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .skin-picker-label {
+    font-size: 13px;
+    color: var(--p-muted);
+  }
+  .skin-picker-label strong {
+    color: var(--p-ink);
+    font-weight: 600;
+  }
+  .skin-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .skin-swatch-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 120ms var(--ease-out);
+  }
+  .skin-swatch-btn:hover { transform: scale(1.08); }
+  .skin-swatch-btn:active { transform: scale(0.94); }
+  .swatch-disc {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--p-border-strong);
+    display: block;
+    transition: box-shadow 150ms ease, transform 150ms ease;
+  }
+  .skin-swatch-btn.active .swatch-disc {
+    box-shadow: 0 0 0 2.5px var(--p-bg), 0 0 0 4.5px var(--p-accent);
+    transform: scale(1.08);
+  }
+  .hw-hint-note {
+    font-size: 13px;
+    color: var(--p-muted);
+    text-align: center;
+  }
+  .gamepad-badge {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--p-ink);
+  }
+  .gamepad-badge.active { display: inline-flex; }
+  .gamepad-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+
+  /* Quiet Editorial Sections (no card soup, generous rhythm) */
+  section {
+    padding: 56px 0;
+    border-top: 1px solid var(--p-border);
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 2.8vw, 30px);
+    line-height: 1.15;
+    letter-spacing: -0.028em;
+    font-weight: 600;
+    color: var(--p-ink);
+    margin-bottom: 10px;
+  }
+  .sec-intro {
+    font-size: 15px;
+    line-height: 1.58;
+    color: var(--p-muted);
+    max-width: 660px;
+    margin-bottom: 28px;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--p-ink);
+  }
+
+  /* Section 1: Brutal Physical APK Scale Visual + Single-Source Receipts */
+  .scale-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 32px;
+  }
+  .scale-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .scale-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14.5px;
+  }
+  .scale-name { font-weight: 500; color: var(--p-ink); }
+  .scale-row.is-nova .scale-name { font-weight: 700; }
+  .scale-mb {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    color: var(--p-ink);
+    font-weight: 600;
+  }
+  .scale-track {
+    width: 100%;
+    height: 10px;
+    background: var(--p-surface);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .scale-fill {
+    height: 100%;
+    background: var(--p-border-strong);
+    border-radius: 3px;
+  }
+  .scale-row.is-nova .scale-fill {
+    background: var(--p-accent);
+    min-width: 4px;
+  }
+  .scale-note {
+    font-size: 13px;
+    color: var(--p-muted);
+  }
+
+  .receipt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--p-border);
+  }
+  .receipt-item strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--p-ink);
+    margin-bottom: 6px;
+  }
+  .receipt-item p {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--p-muted);
+  }
+  .quiet-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--p-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--p-border-strong);
+  }
+  .quiet-link:hover { text-decoration-color: var(--p-ink); }
+
+  /* Section 2: Calibrated Frameless Display Viewport Simulator (Zero Cartoon SVGs, Zero Layout Shift) */
+  .vp-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .vp-tab {
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 9px;
+    border: 1px solid var(--p-border-strong);
+    background: transparent;
+    color: var(--p-muted);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .vp-tab:hover { color: var(--p-ink); }
+  .vp-tab.active {
+    background: var(--p-accent);
+    border-color: var(--p-accent);
+    color: var(--p-on-accent);
+    font-weight: 600;
+  }
+  .vp-stage {
+    min-height: 540px;
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid var(--p-border);
+    background: var(--p-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .vp-spec-line {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--p-muted);
+    text-align: center;
+  }
+  .vp-bezel {
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    padding: 10px;
+    background: #08090B;
+    border: 1px solid var(--p-border-strong);
+    transition: max-width 200ms var(--ease-out), aspect-ratio 200ms var(--ease-out);
+  }
+  .vp-stage[data-vp="16x9"] .vp-bezel {
+    max-width: 680px;
+    aspect-ratio: 16 / 9;
+  }
+  .vp-stage[data-vp="dual"] .vp-bezel {
+    max-width: 560px;
+    aspect-ratio: 16 / 9;
+  }
+  .vp-os-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 7px;
+    background: var(--ground);
+    color: var(--ink);
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .vp-os-top {
+    display: flex;
+    justify-content: space-between;
     font-family: var(--font-mono);
     font-size: 12px;
-    color: #525660;
+    color: var(--quiet);
+  }
+  .vp-os-shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    height: 58%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  }
+  .vp-os-cover {
+    height: 82%;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 150ms var(--ease-out), border-color 150ms ease;
+    padding: 0;
+    background: var(--slab);
+  }
+  .vp-os-cover.on {
+    height: 96%;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+  }
+  .vp-os-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vp-os-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vp-os-meta strong { font-size: 16px; color: var(--ink); }
+  .vp-os-meta span { font-size: 12.5px; color: var(--quiet); }
+
+  /* Frameless Calibrated AYN Thor Bottom 1240x1080 Display */
+  .vp-bottom-wrap {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 12px;
+    padding: 10px;
+    background: #08090B;
+    border: 1px solid var(--p-border-strong);
+  }
+  .thor-screen {
+    background: var(--ground);
+    color: var(--ink);
+    border-radius: 7px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+  }
+  .thor-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--quiet);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .thor-brand { color: var(--ok); font-weight: 600; }
+  .thor-body { display: flex; flex-direction: column; gap: 10px; }
+  .thor-deck-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--slab);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .thor-cover-mini {
+    width: 44px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex-shrink: 0;
+    background: #101216;
+  }
+  .thor-deck-copy { min-width: 0; flex: 1; }
+  .thor-sys { font-family: var(--font-mono); font-size: 12px; color: var(--ok); }
+  .thor-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .thor-meta { font-size: 12.5px; color: var(--quiet); }
+  .thor-play-btn {
+    min-height: 44px;
+    min-width: 68px;
+    padding: 0 14px;
+    border-radius: 7px;
+    background: var(--ok);
+    color: #09090B;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .thor-state-card {
+    background: var(--slab);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .thor-state-head { font-size: 12.5px; color: var(--quiet); }
+  .thor-single-pol {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    background: #F4F0E8;
+    color: #181715;
+    border-radius: 6px;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .thor-single-pol img {
+    width: 92px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: 3px;
+    flex-shrink: 0;
+    background: #101216;
+  }
+  .thor-pol-cap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .thor-pol-cap strong { font-size: 13px; color: #181715; }
+  .thor-pol-cap span { font-size: 12px; color: #4A4843; line-height: 1.35; }
+  .thor-notice {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ok);
+  }
+  .thor-sys-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .thor-sys-tile {
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--slab);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .thor-sys-tile.on { border-color: var(--ok); }
+  .thor-sys-tile strong { font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+  .thor-sys-tile span { font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thor-mon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .thor-stat {
+    background: var(--slab);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px;
+  }
+  .thor-stat span { display: block; font-size: 12px; color: var(--quiet); }
+  .thor-stat strong { display: block; font-family: var(--font-mono); font-size: 14px; color: var(--ink); margin-top: 2px; }
+  .thor-mon-actions { display: flex; flex-direction: column; gap: 6px; }
+  .thor-mon-btn {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--slab);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .thor-dock {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .thor-tab {
+    min-height: 44px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--slab);
+    color: var(--quiet);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .thor-tab.active {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #09090B;
+  }
+
+  /* Section 3: Separately Copyable Commands & Quiet Colophon */
+  .cmd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 720px;
+  }
+  .cmd-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cmd-label {
+    font-size: 13.5px;
+    color: var(--p-muted);
+  }
+  .cmd-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--p-border-strong);
+    background: var(--p-surface);
+  }
+  .cmd-box code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: 4px 0;
+  }
+  .copy-btn {
+    min-height: 44px;
+    min-width: 68px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid var(--p-border-strong);
+    background: transparent;
+    color: var(--p-ink);
+    font-size: 13px;
     font-weight: 500;
+    cursor: pointer;
+    flex-shrink: 0;
   }
-  .btn-secondary {
-    background: rgba(255, 255, 255, 0.035);
-    border-color: var(--page-border);
-    color: var(--page-ink);
+  .copy-btn:hover { background: var(--p-raised); }
+
+  .install-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-top: 22px;
   }
-  .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.075);
-    border-color: rgba(255, 255, 255, 0.16);
+  .colophon {
+    margin-top: 44px;
+    padding-top: 28px;
+    border-top: 1px solid var(--p-border);
+    max-width: 660px;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--p-muted);
   }
-  .btn-secondary:active { transform: scale(0.97); }
+
+  footer {
+    padding: 24px 0 44px;
+    border-top: 1px solid var(--p-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    font-size: 13px;
+    color: var(--p-muted);
+  }
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  footer a:hover { color: var(--p-ink); }
 
   /* ── Real Retroid Pocket Nova (Crystal) Hardware Stage ── */
   .stage-wrap {
@@ -237,17 +839,7 @@
   .nova-device-stage.tilt-right { transform: rotateZ(0.55deg) translateY(1px); }
   .nova-device-stage.recoil-seat { transform: scale(0.991) translateY(2px); }
 
-  .nova-device-stage::before {
-    content: "";
-    position: absolute;
-    inset: 4% 8%;
-    border-radius: 40%;
-    background: radial-gradient(ellipse at 50% 50%, rgba(var(--aura-rgb), 0.14), rgba(255, 255, 255, 0.05) 45%, transparent 74%);
-    filter: blur(36px);
-    z-index: 0;
-    pointer-events: none;
-    transition: background 280ms ease;
-  }
+  .nova-device-stage::before { display: none; }
   .nova-photo {
     position: relative;
     z-index: 0;
@@ -1557,354 +2149,6 @@
     flex-shrink: 0;
   }
 
-  /* Precision Hardware Segmented Skin Control + Sound Toggle */
-  .controls-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .skin-bar {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    border-radius: 11px;
-    padding: 3px;
-    gap: 2px;
-  }
-  .skin-indicator {
-    position: absolute;
-    top: 3px;
-    left: 0;
-    height: calc(100% - 6px);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.10);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    pointer-events: none;
-    transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
-    z-index: 0;
-  }
-  .skin-pill {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 38px;
-    padding: 0 12px;
-    border-radius: 8px;
-    background: transparent;
-    border: 1px solid transparent;
-    font-size: 13px;
-    color: var(--page-muted);
-    cursor: pointer;
-    transition: color 140ms ease, transform 120ms var(--ease-out);
-    white-space: nowrap;
-  }
-  .skin-pill:hover { color: var(--page-ink); }
-  .skin-pill:active { transform: scale(0.97); }
-  .skin-pill.active { color: #FFF; font-weight: 500; }
-  .sound-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 46px;
-    padding: 0 13px;
-    border-radius: 11px;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    font-size: 13px;
-    color: var(--page-muted);
-    cursor: pointer;
-    transition: transform 120ms var(--ease-out), border-color 140ms ease, color 140ms ease;
-    white-space: nowrap;
-  }
-  .sound-pill:hover { color: var(--page-ink); border-color: rgba(255, 255, 255, 0.18); }
-  .sound-pill:active { transform: scale(0.97); }
-  .swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.34);
-    flex-shrink: 0;
-  }
-  .ctrl-divider { display: none; }
-  .sound-pill[aria-pressed="true"] {
-    color: var(--page-ink);
-  }
-  .sound-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--page-faint);
-    transition: background-color 140ms ease;
-  }
-  .sound-pill[aria-pressed="true"] .sound-dot {
-    background: var(--ok);
-  }
-
-  .kbd-strip {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    margin-top: 9px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-faint);
-  }
-  .kbd-strip span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .kbd-strip kbd {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: var(--page-ink);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1;
-    transition: transform 110ms var(--ease-out), border-color 120ms ease;
-  }
-  .kbd-strip kbd.lit {
-    transform: translateY(1.5px) scale(0.92);
-    border-color: var(--ok);
-    color: var(--ok);
-  }
-  .kbd-strip kbd svg {
-    width: 12px;
-    height: 12px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  /* ── Content Sections ── */
-  section {
-    padding: 64px 0;
-    border-top: 1px solid var(--page-border);
-  }
-  .sec-kicker {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    color: var(--page-faint);
-    margin-bottom: 8px;
-  }
-  h2 {
-    font-size: clamp(24px, 2.8vw, 32px);
-    letter-spacing: -0.032em;
-    font-weight: 600;
-    font-optical-sizing: auto;
-    text-wrap: balance;
-    margin-bottom: 10px;
-    max-width: 680px;
-    line-height: 1.15;
-  }
-  .sec-lead {
-    color: var(--page-muted);
-    max-width: 620px;
-    font-size: 15px;
-    margin-bottom: 28px;
-    line-height: 1.55;
-    text-wrap: pretty;
-  }
-
-  /* 4-Column Hairline Metrics Strip */
-  .metrics {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--page-border);
-    border: 1px solid var(--page-border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .metric {
-    background: var(--page-panel);
-    padding: 20px 18px;
-  }
-  .metric-val {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: clamp(24px, 2.8vw, 32px);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    color: var(--page-ink);
-  }
-  .metric-label {
-    font-size: 13.5px;
-    font-weight: 550;
-    margin-top: 6px;
-    color: var(--page-ink);
-  }
-  .metric-sub {
-    font-size: 12.5px;
-    color: var(--page-muted);
-    margin-top: 5px;
-    line-height: 1.48;
-  }
-
-  /* Proof Matrix: Nova Shell vs Alternatives */
-  .proof-scroll-hint {
-    display: none;
-    margin-top: 18px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-faint);
-  }
-  .proof-table-card {
-    margin-top: 20px;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .proof-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .proof-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    text-align: left;
-  }
-  .proof-table th,
-  .proof-table td {
-    padding: 12px 13px;
-    border-bottom: 1px solid var(--page-border);
-    vertical-align: top;
-  }
-  .proof-table tr:last-child td { border-bottom: none; }
-  .proof-table thead th {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--page-faint);
-    background: rgba(255, 255, 255, 0.015);
-    white-space: nowrap;
-  }
-  .proof-table thead th.col-nova {
-    color: var(--page-ink);
-    background: rgba(255, 255, 255, 0.035);
-  }
-  .proof-table td:first-child {
-    font-weight: 550;
-    color: var(--page-ink);
-    min-width: 128px;
-  }
-  .proof-table td.col-nova {
-    color: var(--page-ink);
-    font-weight: 500;
-    background: rgba(255, 255, 255, 0.02);
-  }
-  .proof-table td {
-    color: var(--page-muted);
-    line-height: 1.45;
-  }
-  /* Quiet typographic status indicators (no pill-badge soup) */
-  .tbl-tag, .status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 4px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 450;
-    color: var(--page-faint);
-    white-space: nowrap;
-  }
-  .status-badge { margin-top: 0; }
-  .tbl-tag::before, .status-badge::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .tbl-tag.hw::before, .status-badge.hw::before { background: var(--ok); }
-  .tbl-tag.host::before, .status-badge.host::before { background: var(--warn); }
-  .tbl-tag.hw, .status-badge.hw { color: var(--page-muted); }
-  .tbl-tag.host, .status-badge.host { color: var(--page-muted); }
-  .proof-footnote {
-    padding: 12px 16px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--page-faint);
-    border-top: 1px solid var(--page-border);
-    background: rgba(255, 255, 255, 0.015);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .proof-footnote p { margin: 0; }
-  .proof-footnote p.proof-footnote-peers { color: var(--page-muted); }
-
-  /* 7 Architectural Hardware Skins + 6 Pure-#000 OLED Desk Clocks Interactive Gallery */
-  .skins-showcase {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-    gap: 11px;
-  }
-  .clocks-showcase {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
-    gap: 11px;
-    margin-top: 16px;
-  }
-  .clock-card {
-    border-radius: 12px;
-    padding: 12px;
-    text-align: left;
-    cursor: pointer;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    transition: transform 150ms var(--ease-out), border-color 140ms ease, box-shadow 150ms ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .clock-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.24); }
-  }
-  .clock-card:active { transform: scale(0.97); }
-  .clock-card.active {
-    border-color: var(--ok);
-    box-shadow: 0 0 0 1px var(--ok);
-  }
-  .clock-card-stage {
-    aspect-ratio: 4 / 3;
-    border-radius: 7px;
-    background: #000000;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    overflow: hidden;
-    padding: 8px;
-  }
   /* Live Pure-#000 OLED Desk Clock Overlay inside the Retroid Pocket Nova 4:3 Screen */
   .desk-clock-view {
     position: absolute;
@@ -2000,270 +2244,42 @@
     background: linear-gradient(180deg, rgba(124, 200, 255, 0.78) 0%, rgba(58, 130, 216, 0.38) 38%, rgba(26, 66, 138, 0.14) 100%);
     border-top: 1.5px solid #7CC8FF;
   }
-  .skin-card {
-    border-radius: 12px;
-    padding: 12px;
-    text-align: left;
-    cursor: pointer;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: transform 150ms var(--ease-out), border-color 140ms ease, box-shadow 150ms ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .skin-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.24); }
-  }
-  .skin-card:active { transform: scale(0.97); }
-  .skin-card.active {
-    border-color: var(--ok);
-    box-shadow: 0 0 0 1px var(--ok);
-  }
-  .skin-card-preview {
-    aspect-ratio: 4 / 3;
-    border-radius: 7px;
-    padding: 7px 8px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    position: relative;
-    overflow: hidden;
-  }
-  .skin-mini-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1;
-  }
-  .skin-mini-shelf {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin: 4px 0;
-  }
-  .skin-mini-cover {
-    height: 36px;
-    border-radius: 3px;
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-  .skin-mini-extra { display: none; }
-  .skin-mini-cover img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-  }
-  .skin-mini-bar {
-    height: 4px;
-    border-radius: 2px;
-    width: 58%;
-  }
-  .skin-card-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--page-ink);
-  }
-  .skin-card-sub {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-muted);
-    line-height: 1.35;
-  }
 
-  /* Architecture Hairline Matrix (clean editorial dividers, zero AI card-gradient bloat) */
-  .feat-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--page-border);
-    border: 1px solid var(--page-border);
-    border-radius: 12px;
-    overflow: hidden;
+  /* ── Stage Shadow & Responsive Rules (placed LAST so they cleanly override internal stage defaults) ── */
+  .stage-wrap {
+    max-width: 820px;
+    margin: 0 auto;
   }
-  .feat {
-    background: var(--page-panel);
-    padding: 22px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  .nova-device-stage {
+    filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.45));
   }
-  .feat.feat-lead {
-    grid-column: span 2;
+  html[data-page-light="1"] .nova-device-stage {
+    filter: drop-shadow(0 22px 38px rgba(24, 23, 21, 0.22));
   }
-  .feat-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: nowrap;
-  }
-  .feat-tag {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-faint);
-    white-space: nowrap;
-  }
-  .feat h3 { font-size: 15.5px; font-weight: 600; letter-spacing: -0.02em; color: var(--page-ink); }
-  .feat p { font-size: 14px; line-height: 1.55; color: var(--page-muted); text-wrap: pretty; }
+  .mobile-meta-bar { display: none; }
+  .mobile-pad { display: none; }
 
-  /* Verification Ledger (Hairline Split) */
-  .ledger {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--page-border);
-    border: 1px solid var(--page-border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .ledger-card {
-    background: var(--page-panel);
-    padding: 24px 22px;
-  }
-  .ledger-card h3 {
-    font-size: 15.5px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .dot-ok, .dot-warn {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-    flex-shrink: 0;
-    margin-top: 7px;
-  }
-  .dot-ok { background: var(--ok); }
-  .dot-warn { background: var(--warn); }
-  .ledger-card ul {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    font-size: 14px;
-    line-height: 1.52;
-    color: var(--page-muted);
-  }
-  .ledger-card li strong { color: var(--page-ink); font-weight: 600; }
-
-  /* Install Block */
-  .install-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-    gap: 16px;
-    align-items: start;
-  }
-  .code-panel {
-    background: #0B0D10;
-    border: 1px solid var(--page-border);
-    border-radius: 14px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .code-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--page-faint);
-  }
-  .copy-btn {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    min-height: 44px;
-    min-width: 64px;
-    padding: 0 14px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--page-border);
-    color: var(--page-ink);
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 130ms var(--ease-out), background-color 130ms ease;
-  }
-  .copy-btn:hover { background: rgba(255, 255, 255, 0.12); }
-  .copy-btn:active { transform: scale(0.96); }
-  pre {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    line-height: 1.65;
-    color: #DCE0E8;
-    overflow-x: auto;
-    max-width: 100%;
-    padding-bottom: 4px;
-  }
-  pre .c { color: #848E9F; }
-
-  footer {
-    padding: 24px 0 42px;
-    border-top: 1px solid var(--page-border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    font-size: 13px;
-    color: var(--page-faint);
-  }
-  .footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 16px;
-  }
-  footer a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 2px;
-  }
-  footer a:hover { color: var(--page-ink); }
-
-  /* ── Mobile Responsive (<= 760px) ── */
   @media (max-width: 760px) {
     .wrap { padding: 0 16px; }
-    .nav-links a:not(.nav-cta) { display: none; }
-    .nav-cta {
-      min-height: 44px;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--page-ink);
-      border: 1px solid var(--page-border);
-      font-weight: 500;
-      padding: 0 14px;
-    }
-    .nav-cta:hover { color: var(--page-ink); }
-
-    .hero { padding: 14px 0 22px; }
-    h1 { font-size: 27px; margin-bottom: 8px; }
-    .hero-sub { font-size: 13.5px; margin-bottom: 12px; }
+    .nav-link { display: none; }
+    .hero { padding: 10px 0 28px; }
+    .hero-intro { margin-bottom: 16px; }
+    h1 { font-size: 28px; margin-bottom: 10px; }
+    .hero-lead { font-size: 15px; margin-bottom: 14px; }
     .hero-actions {
       display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 14px;
     }
-    .hero-actions .btn-primary,
-    .hero-actions .btn-secondary {
+    .hero-actions .btn-primary {
+      grid-column: 1 / -1;
       width: 100%;
-      padding: 0 12px;
-      font-size: 13.5px;
-      white-space: nowrap;
+    }
+    .hero-actions .btn-ghost {
+      width: 100%;
+      padding: 0 10px;
     }
 
-    /* Artful macro crop: 140% centered on the 4:3 AMOLED with soft horizontal edge fades */
     .stage-viewport {
       position: relative;
       overflow: hidden;
@@ -2271,1409 +2287,124 @@
       width: calc(100% + 32px);
       border-radius: 0;
     }
-    .stage-viewport::before,
-    .stage-viewport::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 34px;
-      pointer-events: none;
-      z-index: 4;
-      transition: opacity 150ms ease;
-    }
-    .stage-viewport::before {
-      left: 0;
-      background: linear-gradient(90deg, var(--page-bg) 0%, transparent 100%);
-    }
-    .stage-viewport::after {
-      right: 0;
-      background: linear-gradient(270deg, var(--page-bg) 0%, transparent 100%);
-    }
-    /* Hide edge fades while a mobile sheet is open so zero seam ever paints over dialogs */
-    body.sheet-open .stage-viewport::before,
-    body.sheet-open .stage-viewport::after {
-      opacity: 0;
-    }
     .nova-device-stage {
-      width: 140%;
-      margin-left: -20%;
+      width: 142%;
+      margin-left: -21%;
       filter: none;
       perspective: none;
-      will-change: auto;
     }
-    .nova-device-stage::before { display: none; }
     .hw-layer { display: none; }
-
-    /* Hide tiny scaled in-screen hints & meta on phones; show readable full-size bar right below bezel */
-    .s-hints { display: none; }
-    .s-meta { display: none; }
-    .s-library { display: none; }
+    .s-hints, .s-meta, .s-library { display: none; }
     .shelf-stage { flex: 1; height: auto; align-items: center; }
-    .mobile-meta-bar { display: block; }
 
-    /* Mobile dialogs lift cleanly to full-viewport readable sheet with >=44px controls */
-    .s-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      padding: 18px;
-      background: rgba(5, 6, 8, 0.82);
+    .mobile-meta-bar {
+      display: block;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--p-border);
+      background: var(--p-surface);
     }
-    .s-overlay .modal-card {
-      width: min(358px, 100%);
-      border-radius: 14px;
-    }
-    .s-overlay .modal-head {
-      padding: 10px 14px;
-      font-size: 14.5px;
-    }
-    .s-overlay .modal-head .modal-hint-desktop { display: none; }
-    .s-overlay .modal-close-mobile { display: inline-flex; align-items: center; justify-content: center; }
-    .s-overlay .modal-head span { font-size: 12px; }
-    .s-overlay .modal-list { padding: 8px; gap: 3px; }
-    .s-overlay .cmd-row {
-      min-height: 44px;
-      padding: 8px 12px;
-      font-size: 13.5px;
-    }
-    .s-overlay .cmd-row small { font-size: 11px; }
-    .s-overlay .btn-primary,
-    .s-overlay .btn-secondary {
-      min-height: 44px;
-      padding: 0 16px;
-      font-size: 13.5px;
-    }
-    .s-overlay .roulette-name { font-size: 20px; }
-    .s-overlay .roulette-sys { font-size: 12.5px; }
-    .s-overlay .intent-box { font-size: 12px; }
+    .mm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .mm-title { font-size: 16px; font-weight: 600; color: var(--p-ink); }
+    .mm-idx { font-family: var(--font-mono); font-size: 12.5px; color: var(--p-muted); }
+    .mm-sys { font-size: 13px; color: var(--p-muted); margin-top: 2px; }
+    .mm-note { font-size: 13px; color: var(--p-ink); margin-top: 6px; }
 
     .mobile-pad {
       display: grid;
-      grid-template-columns: 44px 44px 0.85fr 1.28fr 1.15fr 0.85fr;
-      gap: 5px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
       margin-top: 10px;
     }
     .mpad-btn {
       min-height: 44px;
-      padding: 0 4px;
+      min-width: 44px;
       border-radius: 9px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--page-border);
-      color: var(--page-ink);
-      font-family: var(--font-mono);
-      font-size: 12px;
+      border: 1px solid var(--p-border-strong);
+      background: var(--p-surface);
+      color: var(--p-ink);
+      font-size: 13.5px;
       font-weight: 500;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 110ms var(--ease-out), background-color 110ms ease, border-color 110ms ease;
     }
-    .mpad-btn:active {
-      transform: scale(0.94);
-      background: rgba(107, 203, 139, 0.22);
-      border-color: var(--ok);
-    }
-    .mpad-btn svg {
-      width: 14px;
-      height: 14px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
+    .mpad-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 
-    .hw-caption-desktop { display: none; }
-    .hw-caption-mobile { display: inline; }
-    .hw-caption { font-size: 12px; line-height: 1.45; }
-
-    .controls-row {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .skin-bar { display: contents; }
-    .skin-indicator { display: none; }
-    .ctrl-divider { display: none; }
-    .skin-pill, .sound-pill {
-      width: 100%;
-      min-height: 44px;
-      padding: 0 10px;
-      font-size: 12.5px;
-      background: var(--page-panel);
-      border: 1px solid var(--page-border);
-      border-radius: 10px;
-    }
-    .skin-pill.active {
-      background: rgba(255, 255, 255, 0.10);
-      border-color: rgba(255, 255, 255, 0.28);
-    }
-
-    .kbd-strip { display: none; }
-    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .proof-scroll-hint { display: block; }
-    .proof-table-card { margin-top: 8px; }
-    .proof-table th, .proof-table td { padding: 10px 11px; font-size: 12.5px; }
-    .proof-table td:first-child {
-      white-space: normal;
-      min-width: 104px;
-      max-width: 112px;
-    }
-    .proof-table td.col-nova { min-width: 158px; }
-    .proof-table td:nth-child(n+3) { min-width: 142px; }
-    .skins-showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .clocks-showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .skin-mini-cover { height: 28px; }
-    .skin-mini-cover[data-r="wide"] { width: 39px !important; }
-    .skin-mini-cover[data-r="sq"] { width: 28px !important; }
-    .skin-mini-cover[data-r="tall"] { width: 20px !important; }
-    .feat-grid { grid-template-columns: minmax(0, 1fr); }
-    .feat.feat-lead { grid-column: span 1; }
-    .ledger, .install-grid { grid-template-columns: minmax(0, 1fr); }
-    .code-panel { padding: 16px; }
-    pre {
-      font-size: 12px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
+    .action-strip { width: 100%; }
+    #heroFlipBtn { display: none; }
+    .receipt-grid { grid-template-columns: 1fr; gap: 18px; }
+    .vp-stage { min-height: 360px; padding: 14px; }
+    .vp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 6px; }
+    .vp-tab { padding: 0 6px; font-size: 12.5px; }
+    .s-overlay { position: fixed; inset: 0; z-index: 200; padding: 18px; background: rgba(0, 0, 0, 0.84); }
+    .s-overlay .modal-card { width: min(358px, 100%); border-radius: 14px; }
+    .s-overlay .modal-head .modal-hint-desktop { display: none; }
+    .s-overlay .modal-close-mobile { display: inline-flex; align-items: center; justify-content: center; }
+    .s-overlay .cmd-row { min-height: 44px; padding: 8px 12px; font-size: 14px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nova-device-stage,
-    .hw-dpad-rocker,
-    .hw-stick-led,
-    .hw-hit,
-    .box-3d,
-    .modal-card,
-    .s-meta-inner {
-      transition-duration: 0.01ms !important;
-    }
-    .nova-device-stage.tilt-left,
-    .nova-device-stage.tilt-right,
-    .nova-device-stage.recoil-seat,
-    .modal-card,
-    .s-meta-inner {
-      transform: none !important;
-    }
-    .hw-dpad-rocker,
-    .hw-stick-led,
-    .hw-hit,
-    .hw-hit:active,
-    .hw-hit.lit,
-    .hw-shoulder:active,
-    .hw-shoulder.lit {
-      transform: translate(-50%, -50%) !important;
-    }
-    .cover-slot.flipped .box-3d {
-      transform: rotateY(180deg) !important;
-    }
-    .hw-ripple { display: none !important; }
-    .skin-indicator { transition-duration: 0.01ms !important; }
-    html { scroll-behavior: auto !important; }
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    .s-overlay {
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      background: var(--ground);
-    }
-  }
-
-  /* ── Hero Handheld Form-Factor Switcher (4:3 Nova / 16:9 RP6 / Dual AMOLED AYN Thor) ── */
-  .device-switcher {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px;
-    margin: 0 auto 14px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--page-border);
-    border-radius: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .device-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 36px;
-    padding: 0 13px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--page-muted);
-    font-size: 12.5px;
-    font-weight: 550;
-    cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-  }
-  .device-pill:hover { color: var(--page-ink); }
-  .device-pill.active {
-    background: rgba(255, 255, 255, 0.11);
-    border-color: rgba(255, 255, 255, 0.16);
-    color: var(--page-ink);
-  }
-  .device-pill .pill-spec {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--ok);
-    opacity: 0.9;
-  }
-  /* 16:9 Matte-Black Retroid Pocket 6 & AYN Thor Top AMOLED chassis */
-  .nova-device-stage[data-device="rp6"],
-  .nova-device-stage[data-device="thor"] {
-    aspect-ratio: 16 / 9;
-    max-width: 790px;
-    margin: 0 auto;
-    border-radius: 22px;
-    background: linear-gradient(160deg, #1A1D22 0%, #0D0E11 52%, #07080A 100%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 64px rgba(0, 0, 0, 0.85);
-    padding: 14px;
-  }
-  .nova-device-stage[data-device="rp6"] .nova-photo,
-  .nova-device-stage[data-device="rp6"] .hw-layer,
-  .nova-device-stage[data-device="thor"] .nova-photo,
-  .nova-device-stage[data-device="thor"] .hw-layer {
-    display: none;
-  }
-  .nova-device-stage[data-device="rp6"] .nova-screen-slot,
-  .nova-device-stage[data-device="thor"] .nova-screen-slot {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border-radius: 12px;
-  }
-  .nova-device-stage[data-device="rp6"] .nova-amoled,
-  .nova-device-stage[data-device="thor"] .nova-amoled {
-    aspect-ratio: 16 / 9;
-    width: 100%;
-    height: 100%;
-    border-radius: 11px;
-  }
-  .nova-device-stage[data-device="rp6"] .nova-screen,
-  .nova-device-stage[data-device="thor"] .nova-screen {
-    width: 854px;
-    height: 480px;
-  }
-  .thor-hero-clamshell {
-    display: none;
-    max-width: 470px;
-    margin: 0 auto;
-    padding-top: 10px;
-  }
-  .thor-hero-clamshell.visible { display: block; }
-  .thor-hinge {
-    width: 58%;
-    height: 12px;
-    margin: 0 auto 10px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #272B33, #111317 55%, #1E2128);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
-  }
-  .thor-hero-bottom {
-    background: linear-gradient(160deg, #1A1D22 0%, #0D0E11 100%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 18px;
-    padding: 12px;
-    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.78);
-  }
-
-  /* ── Multi-Handheld & Live AYN Thor Dual-Screen Companion Section ── */
-  .handheld-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 20px;
-    margin-top: 24px;
-    align-items: start;
-  }
-  .thor-shell {
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    border-radius: 16px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .thor-shell-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 12px;
-    font-family: var(--font-mono);
-    color: var(--page-muted);
-  }
-  .thor-screen {
-    background: var(--ground);
-    color: var(--ink);
-    border: 1px solid var(--border-strong);
-    border-radius: 12px;
-    padding: 14px;
-    aspect-ratio: 1240 / 1080;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    text-align: left;
-    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
-  }
-  .thor-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }
-  .thor-brand { color: var(--ok); font-weight: 700; letter-spacing: 0.05em; }
-  .thor-body { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .thor-card {
-    background: var(--slab);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 11px 12px;
-  }
-  .thor-deck-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .thor-sys { font-family: var(--font-mono); font-size: 10px; color: var(--ok); letter-spacing: 0.05em; text-transform: uppercase; }
-  .thor-title { font-size: 16px; font-weight: 700; line-height: 1.2; margin: 2px 0 3px; color: var(--ink); }
-  .thor-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); }
-  .thor-play-btn {
-    background: var(--ok);
-    color: #09090B;
-    border: none;
-    border-radius: 7px;
-    padding: 9px 14px;
-    font-weight: 700;
-    font-size: 12px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .thor-play-btn:active { transform: scale(0.96); }
-  .thor-polaroids {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .thor-pol {
-    background: #F4F0E8;
-    border: 1.5px solid rgba(24, 23, 21, 0.22);
-    border-radius: 6px;
-    padding: 6px 6px 8px;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 700;
-    color: #181715;
-    text-align: left;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
-  }
-  .thor-pol:hover { border-color: var(--ok); transform: translateY(-1px); }
-  .thor-pol img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 3px;
-    display: block;
-    margin-bottom: 6px;
-    background: #101216;
-  }
-  .thor-cover-mini {
-    width: 48px;
-    height: 62px;
-    object-fit: cover;
-    border-radius: 5px;
-    border: 1px solid var(--border-strong);
-    flex-shrink: 0;
-    background: #101216;
-  }
-  .thor-sys-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .thor-sys-tile {
-    background: var(--slab);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 9px;
-    text-align: left;
-    cursor: pointer;
-    color: var(--ink);
-  }
-  .thor-sys-tile:hover { border-color: var(--ok); }
-  .thor-sys-tile strong { display: block; font-size: 12px; }
-  .thor-sys-tile span { font-family: var(--font-mono); font-size: 10px; color: var(--quiet); }
-  .thor-mon-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .thor-stat {
-    background: var(--slab);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px;
-  }
-  .thor-stat span { display: block; font-family: var(--font-mono); font-size: 9.5px; color: var(--quiet); }
-  .thor-stat strong { display: block; font-family: var(--font-mono); font-size: 15px; margin-top: 4px; color: var(--ink); }
-  .thor-mon-btn {
-    width: 100%;
-    background: var(--slab);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 9px 12px;
-    text-align: left;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-    color: var(--ink);
-  }
-  .thor-mon-btn:hover { border-color: var(--ok); }
-  .thor-dock {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: auto;
-  }
-  .thor-tab {
-    background: var(--slab);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 6px;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--quiet);
-    cursor: pointer;
-    letter-spacing: 0.04em;
-  }
-  .thor-tab.active {
-    background: var(--ok);
-    border-color: var(--ok);
-    color: #09090B;
-  }
-  .device-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .device-card {
-    background: var(--page-panel);
-    border: 1px solid var(--page-border);
-    border-radius: 14px;
-    padding: 16px 18px;
-  }
-  .device-card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 6px;
-  }
-  .device-card h3 { font-size: 15px; font-weight: 600; color: var(--page-ink); }
-  .device-ratio {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--ok);
-    background: rgba(99, 203, 136, 0.10);
-    border: 1px solid rgba(99, 203, 136, 0.25);
-    border-radius: 999px;
-    padding: 2px 9px;
-    white-space: nowrap;
-  }
-  .device-card p { font-size: 13.5px; color: var(--page-muted); line-height: 1.5; }
-  @media (max-width: 820px) {
-    .handheld-grid { grid-template-columns: 1fr; }
-  }
-
-  /* ═══════════════════════════════════════════════════════════════════════
-     SWISS / BRAUN / ANALOGUE INDUSTRIAL STUDIO SYSTEM
-     Overrides outer page chrome completely; preserves internal #novaScreen OS.
-     ═══════════════════════════════════════════════════════════════════════ */
-  :root {
-    --page-bg: #F3F2EC;
-    --page-surface: #EAE8E0;
-    --page-panel: #F8F7F3;
-    --page-border: rgba(20, 20, 18, 0.14);
-    --page-border-strong: rgba(20, 20, 18, 0.36);
-    --page-ink: #141412;
-    --page-muted: #52504A;
-    --page-faint: #78756E;
-    --page-accent: #D63C14;
-    --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  html[data-studio="dark"] {
-    --page-bg: #0A0A09;
-    --page-surface: #121210;
-    --page-panel: #10100E;
-    --page-border: rgba(243, 242, 236, 0.14);
-    --page-border-strong: rgba(243, 242, 236, 0.34);
-    --page-ink: #F3F2EC;
-    --page-muted: #A6A39B;
-    --page-faint: #7E7B73;
-    --page-accent: #E8471E;
-  }
-
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
-
-  /* Architectural Top Bar */
-  nav {
-    padding: 0;
-    min-height: 58px;
-    border-bottom: 1px solid var(--page-border-strong);
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 24px;
-  }
-  .brand {
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    gap: 10px;
-  }
-  .brand-mark {
-    width: 12px;
-    height: 12px;
-    border-radius: 1px;
-    border: none;
-    background: var(--page-accent);
-  }
-  .brand-mark::after { display: none; }
-  .brand-spec {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: var(--page-faint);
-    padding-left: 10px;
-    border-left: 1px solid var(--page-border);
-  }
-  .nav-links {
-    justify-content: flex-end;
-    gap: 20px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--page-muted);
-  }
-  .nav-links a:hover { color: var(--page-ink); }
-  .studio-toggle {
-    background: transparent;
-    border: 1px solid var(--page-border-strong);
-    border-radius: 2px;
-    padding: 0 10px;
-    min-height: 32px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--page-muted);
-    cursor: pointer;
-    transition: border-color 120ms ease, color 120ms ease;
-  }
-  .studio-toggle:hover { border-color: var(--page-ink); color: var(--page-ink); }
-  .nav-cta {
-    background: var(--page-ink);
-    color: var(--page-bg);
-    border-radius: 2px;
-    min-height: 32px;
-    padding: 0 14px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-  .nav-cta:hover { background: var(--page-accent); color: #FFFFFF; }
-
-  /* Asymmetric Swiss Masthead (zero centered SaaS boilerplate) */
-  .hero {
-    padding: 44px 0 0;
-    text-align: left;
-  }
-  .masthead {
-    display: grid;
-    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.92fr);
-    gap: 36px 48px;
-    align-items: end;
-    padding-bottom: 36px;
-  }
-  .masthead-kicker {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--page-accent);
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .masthead-kicker::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    background: var(--page-accent);
-    display: inline-block;
-  }
-  h1 {
-    font-family: var(--font-display);
-    font-size: clamp(40px, 5.4vw, 68px);
-    line-height: 0.96;
-    letter-spacing: -0.042em;
-    font-weight: 700;
-    margin: 0;
-    max-width: none;
-    color: var(--page-ink);
-  }
-  .masthead-right {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .hero-sub {
-    margin: 0;
-    max-width: none;
-    font-size: 15.5px;
-    line-height: 1.56;
-    color: var(--page-muted);
-  }
-  .spec-strip-mini {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--page-border);
-    border-bottom: 1px solid var(--page-border);
-  }
-  .spec-mini-cell {
-    padding: 10px 0;
-    border-right: 1px solid var(--page-border);
-    padding-right: 12px;
-  }
-  .spec-mini-cell:not(:first-child) { padding-left: 14px; }
-  .spec-mini-cell:last-child { border-right: none; }
-  .spec-mini-cell span {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--page-faint);
-  }
-  .spec-mini-cell strong {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--page-ink);
-    margin-top: 2px;
-  }
-  .hero-actions {
-    justify-content: flex-start;
-    margin-bottom: 0;
-    gap: 10px;
-  }
-  .btn-primary, .btn-secondary {
-    border-radius: 2px;
-    min-height: 40px;
-    padding: 0 13px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .btn-primary {
-    background: var(--page-ink);
-    color: var(--page-bg);
-    border: 1px solid var(--page-ink);
-  }
-  .btn-primary:hover { background: var(--page-accent); border-color: var(--page-accent); color: #FFFFFF; }
-  .btn-primary .sub-kb { color: inherit; opacity: 0.65; font-size: 11px; }
-  .btn-secondary {
-    background: transparent;
-    border: 1px solid var(--page-border-strong);
-    color: var(--page-ink);
-  }
-  .btn-secondary:hover { background: var(--page-ink); color: var(--page-bg); border-color: var(--page-ink); }
-
-  /* Drafting-Table Interactive Hardware Studio */
-  .studio-frame {
-    border: 1px solid var(--page-border-strong);
-    background: var(--page-surface);
-    background-image: radial-gradient(rgba(20, 20, 18, 0.09) 0.75px, transparent 0.75px);
-    background-size: 18px 18px;
-    margin-bottom: 24px;
-  }
-  html[data-studio="dark"] .studio-frame {
-    background-image: radial-gradient(rgba(243, 242, 236, 0.08) 0.75px, transparent 0.75px);
-  }
-  .studio-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 16px;
-    min-height: 46px;
-    background: var(--page-bg);
-    border-bottom: 1px solid var(--page-border-strong);
-    flex-wrap: wrap;
-  }
-  .device-switcher {
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    flex-wrap: wrap;
-  }
-  .device-pill {
-    border-radius: 0;
-    min-height: 46px;
-    padding: 0 16px;
-    border: none;
-    border-right: 1px solid var(--page-border);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--page-muted);
-    position: relative;
-  }
-  .device-pill:first-child { padding-left: 4px; }
-  .device-pill:hover { color: var(--page-ink); background: transparent; }
-  .device-pill.active {
-    background: transparent;
-    border-color: var(--page-border);
-    color: var(--page-ink);
-    font-weight: 600;
-  }
-  .device-pill.active::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    background: var(--page-accent);
-  }
-  .device-pill .pill-spec {
-    color: var(--page-faint);
-    font-size: 10.5px;
-  }
-  .device-pill.active .pill-spec { color: var(--page-accent); }
-  .studio-body {
-    padding: 36px 28px 28px;
-  }
-  .stage-wrap {
-    max-width: 900px;
-    margin: 0 auto;
-  }
-  .nova-device-stage {
-    filter: drop-shadow(0 28px 42px rgba(20, 20, 18, 0.24));
-  }
-  html[data-studio="dark"] .nova-device-stage {
-    filter: drop-shadow(0 30px 54px rgba(0, 0, 0, 0.85));
-  }
-  .nova-device-stage::before { display: none; }
-
-  /* Real Physical Hardware Body: Retroid Pocket 6 (16:9 120Hz AMOLED) */
-  .rp6-photo {
-    display: none;
-    position: relative;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-  .nova-device-stage[data-device="rp6"] {
-    aspect-ratio: 1600 / 740;
-    max-width: 880px;
-    padding: 0;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    border-radius: 0;
-  }
-  .nova-device-stage[data-device="rp6"] .rp6-photo { display: block; }
-  .nova-device-stage[data-device="rp6"] .nova-photo,
-  .nova-device-stage[data-device="rp6"] .hw-layer { display: none; }
-  .nova-device-stage[data-device="rp6"] .nova-screen-slot {
-    position: absolute;
-    left: 19.35%;
-    top: 9.6%;
-    width: 61.3%;
-    height: 78.2%;
-    padding: 0.7%;
-    border-radius: 2.2% / 3.8%;
-    background: #000000;
-  }
-  .nova-device-stage[data-device="rp6"] .nova-amoled {
-    aspect-ratio: 16 / 9;
-    width: 100%;
-    max-height: 100%;
-    border-radius: 8px;
-  }
-  .nova-device-stage[data-device="rp6"] .nova-screen {
-    width: 854px;
-    height: 480px;
-  }
-
-  /* Real Physical Hardware Body: AYN Thor Dual-Screen Clamshell */
-  .nova-device-stage[data-device="thor"] {
-    aspect-ratio: 16 / 9;
-    max-width: 640px;
-    padding: 12px 16px 14px;
-    border-radius: 20px 20px 10px 10px;
-    background: linear-gradient(175deg, #25282F 0%, #14161A 55%, #0C0D10 100%);
-    border: 2px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 18px 40px rgba(20, 20, 18, 0.30);
-  }
-  .nova-device-stage[data-device="thor"] .nova-screen-slot {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border-radius: 9px;
-  }
-  .nova-device-stage[data-device="thor"] .nova-amoled {
-    aspect-ratio: 16 / 9;
-    width: 100%;
-    height: 100%;
-    border-radius: 8px;
-  }
-  .nova-device-stage[data-device="thor"] .nova-screen {
-    width: 854px;
-    height: 480px;
-  }
-  .thor-hero-clamshell {
-    display: none;
-    max-width: 690px;
-    margin: -4px auto 0;
-    padding-top: 0;
-    position: relative;
-  }
-  .thor-hero-clamshell.visible { display: block; }
-  .thor-lower-stage {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1200 / 540;
-    filter: drop-shadow(0 22px 34px rgba(20, 20, 18, 0.28));
-  }
-  .thor-lower-svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-  .thor-lower-slot {
-    position: absolute;
-    left: 27.2%;
-    top: 10.6%;
-    width: 45.6%;
-    height: 80.8%;
-    border-radius: 10px;
-    overflow: hidden;
-    background: #000000;
-    display: flex;
-  }
-  .thor-lower-slot .thor-screen {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    border: none;
-    border-radius: 8px;
-    padding: 9px 10px;
-    gap: 6px;
-  }
-  .thor-lower-slot .thor-top { font-size: 9px; padding-bottom: 5px; }
-  .thor-lower-slot .thor-card { padding: 7px 8px; border-radius: 6px; }
-  .thor-lower-slot .thor-title { font-size: 12.5px; }
-  .thor-lower-slot .thor-sys { font-size: 8.5px; }
-  .thor-lower-slot .thor-meta { font-size: 8.5px; }
-  .thor-lower-slot .thor-cover-mini { width: 34px; height: 44px; border-radius: 3px; }
-  .thor-lower-slot .thor-play-btn { padding: 6px 10px; font-size: 10px; border-radius: 4px; }
-  .thor-lower-slot .thor-polaroids { gap: 5px; margin-top: 5px; }
-  .thor-lower-slot .thor-pol { padding: 4px 4px 5px; font-size: 8px; border-radius: 4px; }
-  .thor-lower-slot .thor-pol img { margin-bottom: 3px; }
-  .thor-lower-slot .thor-stop-note { display: none; }
-  .thor-lower-slot .thor-tab { padding: 5px 4px; font-size: 9px; border-radius: 4px; }
-  .thor-lower-slot .thor-sys-grid { gap: 5px; }
-  .thor-lower-slot .thor-sys-tile { padding: 6px 7px; border-radius: 4px; }
-  .thor-lower-slot .thor-sys-tile strong { font-size: 10px; }
-  .thor-lower-slot .thor-sys-tile span { font-size: 8.5px; }
-  .thor-lower-slot .thor-mon-stats { gap: 5px; }
-  .thor-lower-slot .thor-stat { padding: 6px 7px; border-radius: 4px; }
-  .thor-lower-slot .thor-stat strong { font-size: 12px; }
-  .thor-lower-slot .thor-mon-btn { padding: 6px 8px; font-size: 10px; border-radius: 4px; }
-
-  /* Studio Bottom Controls Strip (replaces stacked floating SaaS pills) */
-  .studio-foot {
-    background: var(--page-bg);
-    border-top: 1px solid var(--page-border-strong);
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .hw-caption {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--page-faint);
-    text-align: left;
-  }
-  .controls-row {
-    margin: 0;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .skin-bar {
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    gap: 6px;
-    justify-content: flex-start;
-  }
-  .skin-indicator { display: none !important; }
-  .skin-pill {
-    min-height: 32px;
-    padding: 0 10px;
-    border-radius: 2px;
-    border: 1px solid var(--page-border);
-    background: var(--page-panel);
-    color: var(--page-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-  .skin-pill:hover { border-color: var(--page-ink); color: var(--page-ink); }
-  .skin-pill.active {
-    background: var(--page-ink);
-    border-color: var(--page-ink);
-    color: var(--page-bg);
-  }
-  .skin-swatch { border-color: rgba(128, 128, 128, 0.4); }
-  .sound-pill {
-    min-height: 32px;
-    padding: 0 11px;
-    border-radius: 2px;
-    border: 1px solid var(--page-border-strong);
-    background: transparent;
-    color: var(--page-ink);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .sound-pill[aria-pressed="true"] .sound-dot { background: var(--page-accent); }
-  .kbd-strip {
-    justify-content: flex-start;
-    margin-top: 0;
-    padding-top: 10px;
-    border-top: 1px solid var(--page-border);
-    font-size: 11px;
-    color: var(--page-faint);
-  }
-  .kbd-strip kbd {
-    border-radius: 2px;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border-strong);
-    color: var(--page-ink);
-    font-size: 10.5px;
-    min-width: 20px;
-    height: 20px;
-  }
-  .kbd-strip kbd.lit { border-color: var(--page-accent); color: var(--page-accent); }
-
-  /* Editorial Sections (Pure Swiss Hairline Grid, zero rounded SaaS boxes) */
-  section {
-    padding: 68px 0;
-    border-top: 1px solid var(--page-border-strong);
-  }
-  .sec-head {
-    display: grid;
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    gap: 16px 48px;
-    align-items: end;
-    margin-bottom: 36px;
-  }
-  .sec-kicker {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--page-accent);
-    margin-bottom: 10px;
-  }
-  h2 {
-    font-family: var(--font-display);
-    font-size: clamp(28px, 3.4vw, 40px);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-    font-weight: 700;
-    margin: 0;
-    color: var(--page-ink);
-  }
-  .sec-lead {
-    margin: 0;
-    max-width: none;
-    font-size: 14.5px;
-    line-height: 1.58;
-    color: var(--page-muted);
-  }
-  code {
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    color: var(--page-ink);
-  }
-
-  /* Typographic Metrics Strip (no dark cards, no rounded corners) */
-  .metrics {
-    background: transparent;
-    border: none;
-    border-top: 1px solid var(--page-border-strong);
-    border-bottom: 1px solid var(--page-border-strong);
-    border-radius: 0;
-    gap: 0;
-  }
-  .metric {
-    background: transparent;
-    padding: 26px 22px 26px 0;
-    border-right: 1px solid var(--page-border);
-  }
-  .metric:not(:first-child) { padding-left: 22px; }
-  .metric:last-child { border-right: none; padding-right: 0; }
-  .metric-val {
-    font-family: var(--font-display);
-    font-size: clamp(32px, 3.8vw, 46px);
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    color: var(--page-ink);
-  }
-  .metric:first-child .metric-val { color: var(--page-accent); }
-  .metric-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-top: 12px;
-    color: var(--page-ink);
-  }
-  .metric-sub { font-size: 12.5px; color: var(--page-muted); margin-top: 6px; }
-
-  /* Full-Width Architectural Comparison Table */
-  .proof-table-card {
-    margin-top: 28px;
-    background: transparent;
-    border: 1px solid var(--page-border-strong);
-    border-radius: 0;
-  }
-  .proof-table thead th {
-    background: var(--page-surface);
-    color: var(--page-muted);
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    border-bottom: 1px solid var(--page-border-strong);
-  }
-  .proof-table thead th.col-nova {
-    background: var(--page-ink);
-    color: var(--page-bg);
-  }
-  .proof-table td.col-nova {
-    background: rgba(214, 60, 20, 0.045);
-    border-left: 1px solid var(--page-border);
-    border-right: 1px solid var(--page-border);
-  }
-  html[data-studio="dark"] .proof-table td.col-nova { background: rgba(232, 71, 30, 0.08); }
-  .tbl-tag, .status-badge {
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--page-faint);
-  }
-  .tbl-tag.hw::before, .status-badge.hw::before { background: var(--page-ink); border-radius: 0; width: 5px; height: 5px; }
-  .tbl-tag.host::before, .status-badge.host::before { background: var(--page-accent); border-radius: 0; width: 5px; height: 5px; }
-  .proof-footnote {
-    background: var(--page-surface);
-    border-top: 1px solid var(--page-border-strong);
-    color: var(--page-muted);
-    font-size: 11.5px;
-  }
-
-  /* Braun / Pantone Material Specimen Book */
-  .skins-showcase, .clocks-showcase {
-    gap: 12px;
-  }
-  .skin-card, .clock-card {
-    border-radius: 2px;
-    background: var(--page-panel);
-    border: 1px solid var(--page-border-strong);
-    padding: 10px;
-    transition: border-color 120ms ease, transform 120ms var(--ease-out);
-  }
-  .skin-card:hover, .clock-card:hover { border-color: var(--page-ink); }
-  .skin-card.active, .clock-card.active {
-    border-color: var(--page-accent);
-    box-shadow: 0 0 0 1px var(--page-accent);
-  }
-  .skin-card-preview, .clock-card-stage { border-radius: 1px; }
-  .skin-card-name {
-    font-family: var(--font-display);
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--page-ink);
-  }
-  .skin-card-sub { font-size: 11px; color: var(--page-muted); }
-
-  /* 3x2 Swiss Architectural Spec Grid (zero rounded cards) */
-  .feat-grid {
-    border-radius: 0;
-    border: 1px solid var(--page-border-strong);
-    background: var(--page-border-strong);
-    gap: 1px;
-  }
-  .feat {
-    background: var(--page-bg);
-    padding: 26px 24px;
-    gap: 10px;
-  }
-  .feat.feat-lead { grid-column: span 1; }
-  .feat-tag {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--page-accent);
-  }
-  .feat h3 {
-    font-family: var(--font-display);
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: var(--page-ink);
-  }
-  .feat p { font-size: 13.5px; line-height: 1.58; color: var(--page-muted); }
-
-  /* Verification Ledger & Carbon Install Sheet */
-  .ledger {
-    border-radius: 0;
-    border: 1px solid var(--page-border-strong);
-    background: var(--page-border-strong);
-    gap: 1px;
-  }
-  .ledger-card {
-    background: var(--page-bg);
-    padding: 28px 26px;
-  }
-  .ledger-card h3 {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin-bottom: 16px;
-  }
-  .dot-ok { background: var(--page-ink); border-radius: 0; }
-  .dot-warn { background: var(--page-accent); border-radius: 0; }
-
-  .install-grid {
-    gap: 20px;
-  }
-  .code-panel {
-    border-radius: 2px;
-    background: #141412;
-    border: 1px solid #141412;
-    color: #F3F2EC;
-  }
-  .code-panel.release-panel {
-    background: var(--page-panel);
-    border: 1px solid var(--page-border-strong);
-    color: var(--page-ink);
-  }
-  .code-head {
-    color: #9A9890;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: 11px;
-  }
-  .release-panel .code-head { color: var(--page-faint); }
-  .copy-btn {
-    border-radius: 2px;
-    min-height: 32px;
-    background: rgba(243, 242, 236, 0.08);
-    border: 1px solid rgba(243, 242, 236, 0.24);
-    color: #F3F2EC;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .copy-btn:hover { background: var(--page-accent); border-color: var(--page-accent); }
-  pre { color: #EEEDE8; font-size: 12px; }
-  pre .c { color: #8B8980; }
-
-  footer {
-    border-top: 1px solid var(--page-border-strong);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--page-faint);
-  }
-
-  @media (max-width: 900px) {
-    .masthead, .sec-head { grid-template-columns: 1fr; gap: 18px; }
-    .metrics { grid-template-columns: repeat(2, 1fr); }
-    .metric { padding: 18px 14px; border-bottom: 1px solid var(--page-border); }
-    .metric:nth-child(2n) { border-right: none; }
-    .feat-grid { grid-template-columns: 1fr; }
-    .ledger { grid-template-columns: 1fr; }
-    .install-grid { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 760px) {
-    .wrap { padding: 0 16px; }
-    .brand-spec { display: none; }
-    .studio-body { padding: 18px 14px; }
-    .device-pill { min-height: 40px; padding: 0 10px; font-size: 10.5px; }
-    .thor-lower-slot { left: 26.8%; top: 10.4%; width: 46.4%; height: 81.2%; }
-    .nova-device-stage[data-device="rp6"],
-    .nova-device-stage[data-device="thor"] { width: 100%; margin-left: 0; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
   }
 
   @media (prefers-contrast: more) {
-    :root {
-      --page-border: rgba(255, 255, 255, 0.26);
-      --page-muted: #C2C6D0;
-      --page-faint: #A8AEB9;
-    }
+    :root { --p-border: rgba(255, 255, 255, 0.42); --p-border-strong: rgba(255, 255, 255, 0.72); --p-muted: #D6DAE0; }
+    html[data-page-light="1"] { --p-border: rgba(0, 0, 0, 0.42); --p-border-strong: rgba(0, 0, 0, 0.72); --p-muted: #222220; }
   }
+
 </style>
 </head>
 <body>
 
 <div class="wrap">
-  <nav>
+  <nav aria-label="Primary">
     <a class="brand" href="#">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-dot" aria-hidden="true"></span>
       Nova
-      <span class="brand-spec">0.1.0 / 217 KB</span>
     </a>
     <div class="nav-links">
-      <a href="#proof">Benchmarks</a>
-      <a href="#skins">Materials</a>
-      <a href="#architecture">Architecture</a>
-      <a href="#install">Install</a>
-      <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">Source</a>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <button class="studio-toggle" id="studioToggleBtn" type="button" aria-pressed="false">Darkroom</button>
-      <a class="nav-cta" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">APK</a>
+      <a class="nav-link" href="#scale">Benchmarks</a>
+      <a class="nav-link" href="#displays">Displays</a>
+      <a class="nav-link" href="#install">Install</a>
+      <a class="nav-dl" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">Download</a>
     </div>
   </nav>
 
   <header class="hero">
-    <div class="masthead">
-      <div>
-        <div class="masthead-kicker">Android 11+ Native Handheld Shell</div>
-        <h1>217 KB.<br>Zero bloat.<br>Every handheld.</h1>
-      </div>
-      <div class="masthead-right">
-        <p class="hero-sub">
-          Plain Java on one Android Canvas. Built like an instrument for Retroid Pocket 6 (16:9), AYN Thor (Dual AMOLED), Retroid Pocket Nova (4:3), Odin 2, and RG Cube (1:1). Seven hardware skins, six pure-#000 OLED Desk Clocks, 25-system microSD auto-scan, and opt-in zero-key Libretro covers.
-        </p>
-        <div class="spec-strip-mini">
-          <div class="spec-mini-cell"><span>Signed APK</span><strong>221,740 B</strong></div>
-          <div class="spec-mini-cell"><span>Cold Return</span><strong>110 ms</strong></div>
-          <div class="spec-mini-cell"><span>Dependencies</span><strong>0 (Plain Java)</strong></div>
-        </div>
-        <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk <span class="sub-kb">217 KB</span>
-          </a>
-          <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
-            Obtainium JSON
-          </a>
-          <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
-            Source
-          </a>
-        </div>
+    <div class="hero-intro">
+      <h1>A launcher that fits in 217 KB.</h1>
+      <p class="hero-lead">
+        Cocoon is 208 MB. ES-DE is 80 MB. I wrote a plain-Java shell on one Android Canvas that cold-starts in 122 ms, morphs across seven real skins, and flips any game case in 3D to show where you left off.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
+          Download nova.apk <span class="mono-sub">217 KB</span>
+        </a>
+        <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
+          Obtainium
+        </a>
+        <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
+          GitHub
+        </a>
       </div>
     </div>
 
-    <!-- Drafting-Table Interactive Hardware Studio -->
-    <div class="studio-frame">
-      <div class="studio-bar">
-        <div class="device-switcher" role="group" aria-label="Switch handheld hardware preview">
-          <button class="device-pill active" data-device-mode="nova" type="button">
-            01 Nova <span class="pill-spec">4:3</span>
-          </button>
-          <button class="device-pill" data-device-mode="rp6" type="button">
-            02 Pocket 6 <span class="pill-spec">16:9</span>
-          </button>
-          <button class="device-pill" data-device-mode="thor" type="button">
-            03 AYN Thor <span class="pill-spec">Dual</span>
-          </button>
-        </div>
-        <button class="sound-pill" id="audioToggleBtn" type="button" aria-pressed="true">
-          <span class="sound-dot" aria-hidden="true"></span>
-          <span id="audioToggleLabel">Sound: On</span>
-        </button>
-      </div>
-
-      <div class="studio-body">
-        <div class="stage-wrap">
-          <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Nova Shell showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, C for OLED Desk Clock, M for Sound, Enter to Play.">
-            <div class="nova-device-stage" id="deviceStage" data-device="nova">
-              <img
-                class="nova-photo"
-                src="retroid-pocket-nova.svg"
-                alt="Retroid Pocket Nova handheld console in translucent Crystal"
-                width="1400"
-                height="693"
-                decoding="async"
-              >
-              <img
-                class="rp6-photo"
-                src="retroid-pocket-6.svg"
-                alt="Retroid Pocket 6 16:9 120Hz matte obsidian handheld console"
-                width="1600"
-                height="740"
-                decoding="async"
-              >
-
-          <!-- Exact 4:3 Laminated AMOLED Screen Inset -->
+    <div class="stage-wrap">
+      <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Retroid Pocket Nova running Nova Shell. Use Left and Right arrows to browse, L to flip case, C for Desk Clock, R for Roulette, P for Palette, T for Skin.">
+        <div class="nova-device-stage" id="deviceStage" data-device="nova">
+          <img
+            class="nova-photo"
+            src="retroid-pocket-nova.svg"
+            alt="Retroid Pocket Nova handheld in translucent Crystal running Nova Shell"
+            width="1400"
+            height="693"
+            decoding="async"
+          >
+<!-- Exact 4:3 Laminated AMOLED Screen Inset -->
           <div class="nova-screen-slot">
             <div class="nova-amoled" id="amoledSlot">
               <div class="nova-screen" id="novaScreen" data-skin="noir" data-zone="shelf" role="application" aria-label="Interactive Nova Shell screen">
@@ -3855,39 +2586,16 @@
         </div>
       </div>
 
-      <!-- Hinged AYN Thor Full Lower Control Deck + 1240x1080 AMOLED Companion -->
-      <div class="thor-hero-clamshell" id="thorHeroClamshell" aria-label="AYN Thor lower control deck and 1240x1080 touch display">
-        <div class="thor-lower-stage">
-          <img class="thor-lower-svg" src="ayn-thor-lower.svg" alt="AYN Thor lower dual-screen clamshell control deck" width="1200" height="540" decoding="async">
-          <div class="thor-lower-slot">
-            <div class="thor-screen" id="thorHeroScreen">
-              <div class="thor-top">
-                <div><span class="thor-brand">NOVA DUAL</span> <span id="thorHeroSkinName">&middot; OLED NOIR</span></div>
-                <div>8:7 TOUCH</div>
-              </div>
-              <div class="thor-body" id="thorHeroBody"></div>
-              <div class="thor-dock" role="tablist" aria-label="AYN Thor hero bottom display tabs">
-                <button class="thor-tab active" data-thor-tab="0" type="button">DECK</button>
-                <button class="thor-tab" data-thor-tab="1" type="button">SYSTEMS</button>
-                <button class="thor-tab" data-thor-tab="2" type="button">MONITOR</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Readable Full-Size Focused Game Readout (Mobile Only) -->
       <div class="mobile-meta-bar" id="mobileMetaBar" aria-live="polite">
         <div class="mm-top">
           <span class="mm-title" id="mmTitle">Chrono Trigger</span>
           <span class="mm-idx" id="mmIdx">1 / 8</span>
         </div>
         <div class="mm-sys" id="mmSys">Super Nintendo &middot; RetroArch (Snes9x)</div>
-        <div class="mm-note" id="mmNote">Note: 1000 AD Guardia Forest, heading back to Millennial Fair</div>
+        <div class="mm-note" id="mmNote">Stopped: 1000 AD Guardia Forest, heading back to Millennial Fair</div>
       </div>
 
-      <!-- Mobile Touch Control Dock (shown only <= 760px) -->
-      <div class="mobile-pad" role="group" aria-label="Handheld controls">
+      <div class="mobile-pad" role="group" aria-label="Handheld navigation">
         <button class="mpad-btn" data-act="prev" type="button" aria-label="Previous game">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
         </button>
@@ -3895,370 +2603,157 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
         </button>
         <button class="mpad-btn" data-act="flip" type="button">Flip</button>
-        <button class="mpad-btn" data-act="roulette" type="button">Roulette</button>
-        <button class="mpad-btn" data-act="palette" type="button">Palette</button>
         <button class="mpad-btn" data-act="play" type="button">Play</button>
       </div>
-        </div>
-      </div>
 
-      <div class="studio-foot">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div class="hw-caption">
-            <span class="hw-caption-desktop" id="hwCaptionDesktop">Retroid Pocket Nova, Crystal &middot; Press hardware buttons, keyboard, or a connected gamepad</span>
-            <span class="hw-caption-mobile" id="hwCaptionMobile">Retroid Pocket Nova, Crystal &middot; Tap controls</span>
-          </div>
-          <div class="gamepad-badge" id="gamepadBadge" aria-live="polite">
-            <span class="gamepad-dot" aria-hidden="true"></span>
-            <span id="gamepadLabel">Controller connected</span>
-          </div>
+      <div class="hero-controls">
+        <div class="action-strip">
+          <button class="act-btn featured" id="heroFlipBtn" type="button">Flip Chrono Trigger (L)</button>
+          <button class="act-btn" id="heroClockBtn" type="button" aria-pressed="false">Desk Clock (C)</button>
+          <button class="act-btn" id="heroRouletteBtn" type="button">Roulette (R)</button>
+          <button class="act-btn" id="heroPaletteBtn" type="button">Palette (P)</button>
+          <button class="act-btn" id="audioToggleBtn" type="button" aria-pressed="false">
+            <span class="sound-dot" aria-hidden="true"></span>
+            <span id="audioToggleLabel">Sound: Off</span>
+          </button>
         </div>
 
-        <div class="controls-row">
-          <div class="skin-bar" id="skinBar" role="group" aria-label="Hardware skins"></div>
+        <div class="skin-picker-row">
+          <span class="skin-picker-label">Skin: <strong id="activeSkinName">OLED Noir</strong> (press T)</span>
+          <div class="skin-bar" id="skinBar" role="group" aria-label="Live skins that re-skin both the handheld and this page"></div>
         </div>
 
-        <div class="kbd-strip">
-          <span>
-            <kbd data-kbd="prev" aria-label="Left arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m0 0l4-4M3 8l4 4"/></svg></kbd>
-            <kbd data-kbd="next" aria-label="Right arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m0 0l-4-4m4 4l-4 4"/></svg></kbd>
-            Browse
-          </span>
-          <span><kbd data-kbd="flip">L</kbd> Flip</span>
-          <span><kbd data-kbd="roulette">R</kbd> Roulette</span>
-          <span><kbd data-kbd="palette">P</kbd> Palette</span>
-          <span><kbd data-kbd="skin">T</kbd> Skin</span>
-          <span><kbd data-kbd="clock">C</kbd> Clock</span>
-          <span><kbd data-kbd="mute">M</kbd> Mute</span>
-          <span><kbd data-kbd="play">Enter</kbd> Play</span>
+        <div class="hw-hint-note">
+          Click the handheld controls, press arrow keys, or plug in any USB or Bluetooth controller.
+        </div>
+        <div class="gamepad-badge" id="gamepadBadge" aria-live="polite">
+          <span class="gamepad-dot" aria-hidden="true"></span>
+          <span id="gamepadLabel">Controller connected</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- 01 · Proof vs Alternatives -->
-  <section id="proof">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">01 &middot; Benchmarks</div>
-        <h2>Measured on real hardware.</h2>
-      </div>
-      <p class="sec-lead">
-        Same device (Retroid Pocket Nova, Android 13, QCS8550, 1280&times;960 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 217 KB with zero telemetry.
-      </p>
-    </div>
+  <section id="scale">
+    <h2>The weight difference, drawn to scale.</h2>
+    <p class="sec-intro">
+      Compiled directly with <code>javac</code>, <code>d8</code>, and <code>aapt2</code>. No Gradle, no Kotlin runtime, no Qt, no audio files, and no background telemetry.
+    </p>
 
-    <div class="metrics">
-      <div class="metric">
-        <div class="metric-val">217 KB</div>
-        <div class="metric-label">Signed release APK</div>
-        <div class="metric-sub">221,740 bytes signed APK: 985&times; smaller than Cocoon (208.39 MB), 380&times; smaller than ES-DE (80.40 MB), and 82&times; smaller than Pegasus (17.32 MB).</div>
+    <div class="scale-bars" id="scaleBars"></div>
+
+    <div class="receipt-grid">
+      <div class="receipt-item">
+        <strong>221,740 B</strong>
+        <p>Current signed APK (<code>v0.1.0</code>). Flashed and verified as active Android Default Home on the Retroid Pocket Nova.</p>
       </div>
-      <div class="metric">
-        <div class="metric-val">110 ms</div>
-        <div class="metric-label">Cold return after OS kill</div>
-        <div class="metric-sub">122 ms median cold start (3 runs), 24 ms warm return, and 93.1 MB PSS RAM measured on Nova.</div>
+      <div class="receipt-item">
+        <strong>122 ms &middot; 0 jank</strong>
+        <p>Median cold start on Retroid Pocket Nova (24 ms warm return, 0 / 462 janky frames at 60Hz, p99 9 ms; measured on the 169 KB benchmark run on Nova).</p>
       </div>
-      <div class="metric">
-        <div class="metric-val">0 / 462</div>
-        <div class="metric-label">Janky frames (60Hz)</div>
-        <div class="metric-sub">p99 9 ms at 60Hz; 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code> on Nova.</div>
-      </div>
-      <div class="metric">
-        <div class="metric-val">0</div>
-        <div class="metric-label">External dependencies</div>
-        <div class="metric-sub">No Gradle, Kotlin, Compose, Qt, telemetry, or audio files. 363 logic, WCAG AA, multi-aspect, ArtFetcher, DualScreenMath, microSD &amp; Time Machine checks pass under <code>-Xlint:all -Werror</code>.</div>
+      <div class="receipt-item">
+        <strong>93.1 MB PSS</strong>
+        <p>Resident RAM on a 74-game shelf versus Pegasus at 152.3 MB on the same library and device (measured on the 169 KB benchmark run on Nova).</p>
       </div>
     </div>
 
-    <div class="proof-scroll-hint" aria-hidden="true">Swipe table horizontally to compare Cocoon, ES-DE, Daijisho, and Pegasus &rarr;</div>
-    <div class="proof-table-card">
-      <div class="proof-table-wrap" tabindex="0" aria-label="Comparison table: Nova Shell versus Cocoon, ES-DE, Daijisho, and Pegasus">
-        <table class="proof-table">
-          <thead>
-            <tr>
-              <th>Capability</th>
-              <th class="col-nova">Nova Shell</th>
-              <th>Cocoon (beta-3.12)</th>
-              <th>ES-DE (Android)</th>
-              <th>Daijisho</th>
-              <th>Pegasus</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>APK footprint</td>
-              <td class="col-nova">
-                0.21 MB (221,740 B)
-                <div><span class="tbl-tag hw">Signed build</span></div>
-              </td>
-              <td>208.39 MB (218,509,596 B release APK; 985&times;)</td>
-              <td>80.40 MB (84,304,106 B on same Nova; 380&times;)</td>
-              <td>17.1 MB GitHub v1.5.0 / ~38 MB Play</td>
-              <td>17.32 MB (18,165,810 B on same Nova; 82&times;)</td>
-            </tr>
-            <tr>
-              <td>Source &amp; build chain</td>
-              <td class="col-nova">
-                Open-source plain Java (<code>javac</code> + <code>d8</code> + <code>aapt2</code>, 0 deps)
-                <div><span class="tbl-tag hw">Verified on Nova</span></div>
-              </td>
-              <td>Public APK &amp; YAML repo; app source not published</td>
-              <td>Open-source C++ / SDL2 (paid Android build)</td>
-              <td>Closed-source Android APK</td>
-              <td>Open-source Qt 5 QML + C++</td>
-            </tr>
-            <tr>
-              <td>Network &amp; privacy</td>
-              <td class="col-nova">
-                Offline-first; opt-in zero-key Libretro CDN cover fetch only
-                <div><span class="tbl-tag host">Host-tested</span></div>
-              </td>
-              <td>Online scrapers, Silk Pod store, Discord &amp; Steam feeds</td>
-              <td>Built-in online scrapers &amp; update checks</td>
-              <td>Online scrapers &amp; platform downloads</td>
-              <td>Offline runtime (external scrapers)</td>
-            </tr>
-            <tr>
-              <td>Resident RAM (74-game shelf)</td>
-              <td class="col-nova">
-                88.6 MB PSS (covers loaded)
-                <div><span class="tbl-tag hw">Verified on Nova</span></div>
-              </td>
-              <td>Not installed on test Nova</td>
-              <td>50.8 MB PSS (unpopulated setup view on Nova)</td>
-              <td>Not installed on test Nova</td>
-              <td>152.3 MB PSS (same 74-game library on Nova)</td>
-            </tr>
-            <tr>
-              <td>Screens &amp; dual-screen</td>
-              <td class="col-nova">
-                Responsive 16:9 / 4:3 / 3:2 / 1:1 + native AYN Thor Dual-Screen <code>Presentation</code>
-                <div><span class="tbl-tag host">Host-tested</span></div>
-              </td>
-              <td>Multi-row grid, carousel &amp; dual-screen widgets</td>
-              <td>Single-screen theme variants</td>
-              <td>Uniform cropped grid cards</td>
-              <td>Theme-dependent QML layout</td>
-            </tr>
-            <tr>
-              <td>Save-state memory &amp; haptics</td>
-              <td class="col-nova">
-                L2 3D flip + multi-emu frame + stopping note + 24 kHz synth
-                <div><span class="tbl-tag hw">Verified on Nova</span></div>
-              </td>
-              <td>Game info, playtime log, RetroAchievements &amp; video</td>
-              <td>Static metadata + audio files</td>
-              <td>Static metadata + system clicks</td>
-              <td>Theme-level only</td>
-            </tr>
-            <tr>
-              <td>Live hardware skins &amp; clocks</td>
-              <td class="col-nova">
-                7 architectural WCAG AA skins + 6 pure-#000 OLED Desk Clocks
-                <div><span class="tbl-tag hw">Verified on Nova</span></div>
-              </td>
-              <td>Downloadable Silk Pod packs &amp; Glass blur</td>
-              <td>Theme variants &amp; color schemes</td>
-              <td>Wallpaper packs</td>
-              <td>Swap QML theme + reload</td>
-            </tr>
-            <tr>
-              <td>Crash-safe state &amp; art sync</td>
-              <td class="col-nova">
-                Atomic <code>fsync()</code> state + <code>AutoScan</code> + <code>nova_sync.py</code> ADB sync
-                <div><span class="tbl-tag hw">Verified on Nova</span></div>
-              </td>
-              <td>Setup wizard + multi-source online scraper</td>
-              <td>Guided folder setup + built-in scraper</td>
-              <td>Platform download + folder sync</td>
-              <td>Reads <code>metadata.txt</code> or ES gamelists</td>
-            </tr>
-          </tbody>
-        </table>
+    <a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">
+      Full hardware receipts, test suite, and build notes in shell/README.md &rarr;
+    </a>
+  </section>
+
+  <section id="displays">
+    <h2>One canvas across handheld aspect ratios.</h2>
+    <p class="sec-intro">
+      Verified on the Retroid Pocket Nova (4:3, 120Hz). Responsive layouts for 16:9 (Retroid Pocket 6, Odin 2), 3:2, 1:1, and native Android <code>Presentation</code> support for the AYN Thor bottom touchscreen are host-tested and verified on an Android 13 simulated secondary display.
+    </p>
+
+    <div class="vp-tabs" role="group" aria-label="Display layout simulation">
+      <button class="vp-tab active" data-vp-mode="4x3" type="button" aria-pressed="true">4:3 &middot; Nova</button>
+      <button class="vp-tab" data-vp-mode="16x9" type="button" aria-pressed="false">16:9 &middot; Pocket 6</button>
+      <button class="vp-tab" data-vp-mode="dual" type="button" aria-pressed="false">Dual &middot; AYN Thor</button>
+    </div>
+
+    <div class="vp-stage" id="viewportStage" data-vp="4x3">
+      <div class="vp-spec-line" id="vpTopLabel">1280 x 960 &middot; 4:3 &middot; Retroid Pocket Nova (verified on hardware)</div>
+      <div class="vp-bezel">
+        <div class="vp-os-screen" id="vpTopScreen"></div>
       </div>
-      <div class="proof-footnote">
-        <p>Installed APK bytes (Nova 188,972 B on current build, ES-DE 84,304,106 B, Pegasus 18,165,810 B), all 7 architectural hardware skins, all 6 pure-#000 OLED Desk Clock faces + Settings live miniature preview, Mechanical Roulette vernier drum rail, Play Log perforated J-card ledger, 3D Box Back native-aspect Polaroid &amp; machined spec plaque, Command Palette, on-device Storage &amp; Hotkeys screens, and live <code>nova_sync.py</code> art sync were verified directly on the physical Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Cold-start (122 ms median), warm return (24 ms), PSS RAM (93.1 MB), and 60Hz/120Hz <code>dumpsys gfxinfo</code> receipts are from the preceding 169 KB benchmark run on the same device.</p>
-        <p class="proof-footnote-peers">Cocoon and Daijisho are not installed on the test Nova and cite primary-source published release assets: Cocoon <code>KansoMirai/CocoonFE</code> <code>beta-3.12</code> (<code>cocoon-312.apk</code>, 218,509,596 B, published 2026-11-26) and Daijisho GitHub v1.5.0 / Play Store. <code>AutoScan</code> empty-catalogue fallback is unit-tested on host.</p>
+
+      <div class="vp-bottom-wrap" id="vpBottomWrap" hidden>
+        <div class="thor-screen" id="thorHeroScreen">
+          <div class="thor-top">
+            <div><span class="thor-brand">NOVA DUAL</span><span id="thorHeroSkinName"> &middot; OLED Noir</span></div>
+            <div>1240 x 1080</div>
+          </div>
+          <div class="thor-body" id="thorHeroBody"></div>
+          <div class="thor-dock" role="tablist" aria-label="Secondary screen tabs">
+            <button class="thor-tab active" data-thor-tab="0" type="button" role="tab" aria-selected="true">Deck</button>
+            <button class="thor-tab" data-thor-tab="1" type="button" role="tab" aria-selected="false">Systems</button>
+            <button class="thor-tab" data-thor-tab="2" type="button" role="tab" aria-selected="false">Monitor</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 02 · Materials & Pure-#000 OLED Desk Clocks Specimen Book -->
-  <section id="skins">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">02 &middot; Material Specimen Book</div>
-        <h2>Seven skins. Six OLED clocks.</h2>
-      </div>
-      <p class="sec-lead">
-        Every skin alters geometry, corner radius, focus rules, surface texture, and typography across both displays. Click any swatch or pure-#000 Desk Clock below to drive the hardware stage above.
-      </p>
-    </div>
-    <div class="skins-showcase" id="skinsShowcase" role="group" aria-label="Live hardware skin gallery"></div>
-    <div style="margin-top:36px;">
-      <div class="sec-kicker">Pure-#000 OLED Stand Mode &middot; Burn-In Safe Orbit</div>
-      <div class="clocks-showcase" id="clocksShowcase" role="group" aria-label="Interactive OLED Desk Clock gallery"></div>
-    </div>
-  </section>
-
-  <!-- 03 · Architecture & Multi-Handheld Spec (3x2 Swiss Grid) -->
-  <section id="architecture">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">03 &middot; Architecture &amp; Hardware</div>
-        <h2>One 217 KB binary.<br>Every aspect ratio.</h2>
-      </div>
-      <p class="sec-lead">
-        Pure-Java host-tested logic separated from one Android Canvas view. Zero external libraries, zero layout-pass jank, and zero overhead on single-screen hardware.
-      </p>
-    </div>
-    <div class="feat-grid">
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">01 &middot; Responsive Canvas</div>
-          <span class="status-badge hw">Nova &middot; RP6 &middot; Cube</span>
-        </div>
-        <h3>16:9, 4:3, 3:2 &amp; 1:1 Layout + A/B Swap</h3>
-        <p>Dynamic logical width adapts cleanly across Retroid Pocket 6 &amp; Odin 2 (1920&times;1080 16:9), Retroid Pocket Nova (1280&times;960 4:3), Pocket Micro (3:2), and RG Cube (1:1) with Nintendo/Xbox A-B button swap in Settings.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">02 &middot; Dual-Screen</div>
-          <span class="status-badge host">AYN Thor</span>
-        </div>
-        <h3>Native Dual-Screen Companion</h3>
-        <p>Android <code>DisplayManager</code> + <code>Presentation</code> drives the AYN Thor 1240&times;1080 bottom touchscreen with box art, archival Time Machine Polaroids, a 3-column Systems Dock, and live thermal/wattage telemetry.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">03 &middot; AutoScan + Art</div>
-          <span class="status-badge host">25 Systems</span>
-        </div>
-        <h3>Zero-Config Scan &amp; Zero-Key Covers</h3>
-        <p>Scans internal + external microSD across 25 systems (Switch Eden/Sudachi, 3DS Azahar, Wii U Cemu, PC Winlator/GameHub, PS2, Saturn, Vita), imports ES-DE <code>gamelist.xml</code>, and pulls missing covers on-device from <code>thumbnails.libretro.com</code>.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">04 &middot; LastFrame &amp; L2 Flip</div>
-          <span class="status-badge hw">Verified on Nova</span>
-        </div>
-        <h3>3D Living Cartridge &amp; Time Machine</h3>
-        <p>Half-squeeze analog L2 to peek around each case spine; pull past the detent to rotate 180&deg;. Scrub up to 5 real save-state Polaroids and press <code>A</code> on any RetroArch state to jump straight back into that slot.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">05 &middot; Synth.java</div>
-          <span class="status-badge hw">Verified on Nova</span>
-        </div>
-        <h3>Procedural 24 kHz Acoustics &amp; Haptics</h3>
-        <p>Zero MP3 or OGG files. Synthesizes tiny PCM voices at boot tuned per platform (SNES wood pluck, PSX chime, GBC square, Dreamcast chirp) with matching <code>VibrationEffect</code> waveforms and 22:00-06:00 softening.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">06 &middot; ROLE_HOME &amp; Atomic State</div>
-          <span class="status-badge hw">Verified on Nova</span>
-        </div>
-        <h3>True Default Home &amp; Crash-Safe Storage</h3>
-        <p>One-tap Android <code>ROLE_HOME</code> prompt keeps Recents Clear All inside Nova. Atomic <code>fsync()</code> state, on-device Storage breakdown, offline 1280&times;960 Shelf Poster PNG export, and unified emulator hotkeys.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 · Verification Ledger -->
-  <section id="honesty">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">04 &middot; Verification Ledger</div>
-        <h2>What is verified, and what stays open.</h2>
-      </div>
-      <p class="sec-lead">
-        No mock benchmarks or unverified claims. Every hardware number below was collected directly via ADB on the Retroid Pocket Nova; multi-handheld and dual-screen modules are host-tested and simulated-display verified.
-      </p>
-    </div>
-    <div class="ledger">
-      <div class="ledger-card">
-        <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
-        <ul>
-          <li><strong>Hardware &amp; same-device APK receipts:</strong> Retroid Pocket Nova (Android 13, QCS8550, 1280&times;960 120Hz). Latest signed APK: <strong>221,740 B</strong> (217 KB, 985&times; smaller than Cocoon 218,509,596 B, 380&times; smaller than ES-DE 84,304,106 B, 82&times; smaller than Pegasus 18,165,810 B). Resident RAM: Nova <strong>93.1 MB</strong> vs Pegasus <strong>152.3 MB</strong> on the same library (measured on the 169 KB build).</li>
-          <li><strong>Boot, return &amp; frame pacing:</strong> 122 ms median cold start (3 runs), 24 ms warm return; 0 / 462 jank (p99 9 ms) at 60Hz and 3 / 101 jank on 120Hz spring scroll stress via <code>dumpsys gfxinfo</code>.</li>
-          <li><strong>7 architectural skins, 6 OLED Desk Clocks &amp; tactile surfaces on hardware:</strong> All 7 WCAG AA skins, all 6 pure-#000 OLED Desk Clocks with per-minute pixel orbit and live Settings miniature preview, Mechanical Roulette vernier drum rail, Play Log ranked <code>01..08</code> list + perforated <code>NOVA SESSION LEDGER</code>, 3D Box Back native-aspect Polaroid &amp; machined spec plaque, and real emulator launches were visually verified on the physical Nova (188,972 B build, clean logcat).</li>
-        </ul>
-      </div>
-      <div class="ledger-card">
-        <h3><span class="dot-warn"></span> Host-Tested &amp; Open Hardware / Human Gate</h3>
-        <ul>
-          <li><strong>Build &amp; host suite (363 Java + 10 Python checks):</strong> All 7 skins across ground/slab/raised + all 12 pure-#000 OLED Desk Clock text tokens (&gt;= 4.5:1 WCAG AA), responsive 16:9 / 4:3 / 3:2 / 1:1 viewport math, Nintendo/Xbox A-B button swap, 25-system microSD <code>AutoScan</code> (adding Wii U / Cemu &amp; PC / Winlator &amp; GameHub), <code>ArtFetcher</code> Libretro CDN URL &amp; PNG validation, <code>DualScreenMath</code> AYN Thor bottom-display hit-testing, atomic <code>Overrides</code>, and Time Machine slot parsing pass under <code>-Xlint:all -Werror</code>.</li>
-          <li><strong>Pending physical device tuning:</strong> The latest 221,740 B multi-handheld pack is compiled, signed, and host-tested, awaiting USB flash on Retroid Pocket Nova plus physical hardware tuning on Retroid Pocket 6 (16:9 120Hz) and AYN Thor (dual AMOLED).</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 · Install -->
   <section id="install">
-    <div class="sec-head">
-      <div>
-        <div class="sec-kicker">05 &middot; Install &amp; Build</div>
-        <h2>Install in 10 seconds.<br>Or compile in 4.</h2>
+    <h2>Install</h2>
+    <p class="sec-intro">
+      Requires Android 11 or newer. Installs alongside Pegasus, ES-DE, or Daijisho without touching your existing setup. Scans internal storage and microSD across 25 systems; opt-in cover downloads pull from <code>thumbnails.libretro.com</code> with no API key.
+    </p>
+
+    <div class="cmd-list">
+      <div class="cmd-item">
+        <div class="cmd-label">1. Install the signed APK</div>
+        <div class="cmd-box">
+          <code id="cmdInstall">adb install -r nova.apk</code>
+          <button class="copy-btn" data-copy="cmdInstall" type="button">Copy</button>
+        </div>
       </div>
-      <p class="sec-lead">
-        Requires Android 11+ (<code>MIN_SDK=30</code>). Installs safely beside Pegasus, ES-DE, or Daijisho. Import <code>obtainium.json</code> for automatic GitHub Release updates.
-      </p>
+      <div class="cmd-item">
+        <div class="cmd-label">2. Allow storage access for microSD ROM and box-art scanning</div>
+        <div class="cmd-box">
+          <code id="cmdPerm">adb shell appops set info.maxwellyoung.nova MANAGE_EXTERNAL_STORAGE allow</code>
+          <button class="copy-btn" data-copy="cmdPerm" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="cmd-item">
+        <div class="cmd-label">3. Optional: set Nova as Android Default Home so Recents Clear All stays in Nova</div>
+        <div class="cmd-box">
+          <code id="cmdHome">adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity</code>
+          <button class="copy-btn" data-copy="cmdHome" type="button">Copy</button>
+        </div>
+      </div>
     </div>
-    <div class="install-grid">
-      <div class="code-panel">
-        <div class="code-head">
-          <span>ADB Install &amp; Zero-Gradle Source Build</span>
-          <button class="copy-btn" data-copy="adbCmd" type="button">Copy</button>
-        </div>
-<pre id="adbCmd"><span class="c"># 1. Install signed 217 KB APK</span>
-adb install -r nova.apk
 
-<span class="c"># 2. Grant all-files access for 25-system ROM discovery</span>
-adb shell appops set info.maxwellyoung.nova MANAGE_EXTERNAL_STORAGE allow
+    <div class="install-links">
+      <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
+        Download nova.apk <span class="mono-sub">217 KB</span>
+      </a>
+      <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
+        Obtainium auto-update JSON
+      </a>
+      <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
+        Build from source
+      </a>
+    </div>
 
-<span class="c"># 3. Optional: set Nova as Android Default Home immediately</span>
-adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity
-
-<span class="c"># 4. Optional: build from plain Java source (no Gradle)</span>
-git clone -b native-shell https://github.com/maxwellyoung/nova-library.git
-cd nova-library/shell &amp;&amp; bash build.sh</pre>
-      </div>
-      <div class="code-panel release-panel">
-        <div class="code-head">
-          <span>Release Artifact</span>
-          <span>v0.1.0-nova-shell</span>
-        </div>
-        <p style="font-size:13.5px;color:var(--page-muted);line-height:1.55;">
-          Zero telemetry, zero ads, strictly opt-in Libretro cover downloads. Installs alongside Pegasus, ES-DE, or Daijisho without touching your existing setup. Import <code>obtainium.json</code> for automatic GitHub Release updates.
-        </p>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
-          <a class="btn-primary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download nova.apk (217 KB)
-          </a>
-          <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
-            Obtainium Auto-Update Config
-          </a>
-          <a class="btn-secondary" style="width:100%;" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
-            Browse shell/ on GitHub
-          </a>
-        </div>
-      </div>
+    <div class="colophon">
+      I built Nova because I wanted my Retroid to feel like a dedicated console instead of a 200 MB app wrapper. Everything runs on one Android Canvas with procedural 24 kHz audio, real physical box ratios, and save-state memory you can flip open with L2. Switching any skin above re-skins this entire page using the exact tokens compiled into the APK.
     </div>
   </section>
 
   <footer>
-    <span>Nova Shell &middot; Plain Java on Android Canvas &middot; Open Source</span>
+    <span>Nova Shell &middot; Plain Java on Android Canvas &middot; Open source</span>
     <div class="footer-links">
       <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">Repository</a>
       <a href="https://github.com/maxwellyoung/nova-library/releases/tag/v0.1.0-nova-shell" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">shell/README.md</a>
+      <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">README</a>
     </div>
   </footer>
 </div>
 
-<!-- Bundled official box art & real in-game snapshots (zero external network fetches) -->
 <script src="media-data.js"></script>
 <script>
 (() => {
@@ -4529,7 +3024,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   const mmSys = document.getElementById("mmSys");
   const mmNote = document.getElementById("mmNote");
   const skinBarEl = document.getElementById("skinBar");
-  const skinsShowcaseEl = document.getElementById("skinsShowcase");
+  const skinsShowcaseEl = null;
   const clockText = document.getElementById("clockText");
   const paletteModal = document.getElementById("paletteModal");
   const paletteList = document.getElementById("paletteList");
@@ -4590,7 +3085,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     { id: "psx", name: "PSX", sub: "1 ready", icon: MARKS.psx, filter: () => GAMES.filter(g => g.sys === "psx") },
     { id: "ps2", name: "PS2", sub: "1 ready", icon: MARKS.ps2, filter: () => GAMES.filter(g => g.sys === "ps2") },
     { id: "gbc", name: "GBC", sub: "1 ready", icon: MARKS.gbc, filter: () => GAMES.filter(g => g.sys === "gbc") },
-    { id: "dreamcast", name: "Dreamcast", sub: "1 ready", icon: MARKS.dreamcast, filter: () => GAMES.filter(g => g.sys === "dreamcast") }
+    { id: "dreamcast", name: "Dreamcast", sub: "1 ready", icon: MARKS.dc, filter: () => GAMES.filter(g => g.sys === "dc") }
   ];
 
   // Critically-damped spring shelf physics (640x480 logical px)
@@ -4626,7 +3121,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
 
   let skinIndicatorEl = null;
 
-  function updateSkinIndicator() {
+  function updateSkinIndicator() { return;
     if (!skinIndicatorEl || window.innerWidth <= 760) return;
     const activeBtn = skinBarEl.querySelectorAll(".skin-pill")[skinIdx];
     if (!activeBtn) return;
@@ -4634,66 +3129,13 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     skinIndicatorEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
   }
 
-  let deviceMode = "nova";
   let logicalW = 640;
-
   function fitScreenScale() {
     syncModalHost();
     const w = amoledSlot.clientWidth;
     if (!w) return;
     screenEl.style.transform = `scale(${w / logicalW})`;
-    updateSkinIndicator();
   }
-
-  function setDeviceMode(mode, playSound = true) {
-    deviceMode = mode;
-    logicalW = mode === "nova" ? 640 : 854;
-    deviceStage.dataset.device = mode;
-    const heroClam = document.getElementById("thorHeroClamshell");
-    if (heroClam) heroClam.classList.toggle("visible", mode === "thor");
-    const capD = document.getElementById("hwCaptionDesktop");
-    const capM = document.getElementById("hwCaptionMobile");
-    if (capD) {
-      capD.textContent = mode === "rp6"
-        ? "Retroid Pocket 6 · 1920x1080 120Hz AMOLED · Use Arrow keys, L, R, P, T, C"
-        : mode === "thor"
-        ? "AYN Thor Dual AMOLED · Flick top 16:9 shelf or tap bottom DECK / SYSTEMS / MONITOR"
-        : "Retroid Pocket Nova, Crystal · Press hardware buttons, keyboard, or a connected gamepad";
-    }
-    if (capM) {
-      capM.textContent = mode === "rp6"
-        ? "Retroid Pocket 6 (16:9 120Hz) · Tap controls"
-        : mode === "thor"
-        ? "AYN Thor Dual AMOLED · Tap top or bottom display"
-        : "Retroid Pocket Nova, Crystal · Tap controls";
-    }
-    document.querySelectorAll("[data-device-mode]").forEach((btn) => {
-      const on = btn.dataset.deviceMode === mode;
-      btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", String(on));
-    });
-    requestAnimationFrame(() => {
-      fitScreenScale();
-      centerShelf(true);
-      renderThorCompanion();
-    });
-    if (playSound) Synth.confirm();
-  }
-
-  const studioToggleBtn = document.getElementById("studioToggleBtn");
-  if (studioToggleBtn) {
-    studioToggleBtn.addEventListener("click", () => {
-      const dark = document.documentElement.dataset.studio === "dark";
-      document.documentElement.dataset.studio = dark ? "" : "dark";
-      studioToggleBtn.setAttribute("aria-pressed", String(!dark));
-      studioToggleBtn.textContent = dark ? "Darkroom" : "Alabaster";
-      Synth.tick();
-    });
-  }
-
-  document.querySelectorAll("[data-device-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => setDeviceMode(btn.dataset.deviceMode, true));
-  });
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(fitScreenScale).observe(amoledSlot);
   }
@@ -5029,80 +3471,22 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
 
   function buildSkinControls() {
     skinBarEl.innerHTML = "";
-    skinsShowcaseEl.innerHTML = "";
-    skinIndicatorEl = document.createElement("span");
-    skinIndicatorEl.className = "skin-indicator";
-    skinIndicatorEl.setAttribute("aria-hidden", "true");
-    skinBarEl.appendChild(skinIndicatorEl);
-    const c0 = (MEDIA.chrono && MEDIA.chrono.box) || "";
-    const c1 = (MEDIA.metroid && MEDIA.metroid.box) || "";
-    const c2 = (MEDIA.mgs && MEDIA.mgs.box) || "";
-    const c3 = (MEDIA.ssx3 && MEDIA.ssx3.box) || "";
-    const c4 = (MEDIA.fzero && MEDIA.fzero.box) || "";
-
     THEMES.forEach((t, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "skin-pill" + (i === skinIdx ? " active" : "");
-      btn.setAttribute("aria-pressed", String(i === skinIdx));
-      btn.innerHTML = `<span class="swatch" style="background:${t.swatch}"></span>${t.name}`;
-      btn.addEventListener("click", () => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "skin-swatch-btn" + (i === 0 ? " active" : "");
+      b.dataset.skin = t.id;
+      b.title = `${t.name} (${t.tagline})`;
+      b.setAttribute("aria-label", `${t.name} skin`);
+      b.setAttribute("aria-pressed", String(i === 0));
+      b.innerHTML = `<span class="swatch-disc" style="background:${t.swatch}"></span>`;
+      b.addEventListener("click", () => {
         if (activeModalEl()) closeModals(false, false);
-        animateHwControl("skin");
-        applyTheme(i, true);
-      });
-      skinBarEl.appendChild(btn);
-
-      // 7 Architectural Hardware Skin miniature preview cards
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "skin-card" + (i === skinIdx ? " active" : "");
-      card.setAttribute("aria-pressed", String(i === skinIdx));
-      const previewBg = t.id === "dmg"
-        ? `repeating-linear-gradient(0deg, rgba(19,28,16,0.16) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(19,28,16,0.16) 0 1px, transparent 1px 4px), ${t.ground}`
-        : t.id === "pvm"
-          ? `repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0 1px, transparent 1px 3px), ${t.ground}`
-          : t.id === "midnight"
-            ? `linear-gradient(142deg, rgba(124,200,255,0.16) 0%, transparent 48%), ${t.ground}`
-            : t.ground;
-      const topRule = t.id === "famicom"
-        ? `box-shadow: inset 0 3px 0 #7F1A2B, inset 0 4.5px 0 #A8781E;`
-        : t.id === "midnight"
-          ? `box-shadow: inset 0 1.5px 0 rgba(124,200,255,0.75);`
-          : "";
-      const covR = t.id === "dmg" ? "1px" : (t.id === "pvm" || t.id === "rams" ? "2px" : "4px");
-      const titleFont = t.id === "paper" ? `font-family:Georgia,serif;` : (t.id === "rams" || t.id === "pvm" || t.id === "dmg") ? `font-family:var(--font-mono);font-size:10.5px;` : "";
-      const statusDot = t.id === "pvm" ? "#E8322A" : t.id === "rams" ? "#D63C14" : t.ok;
-      const focusOutline = t.id === "paper"
-        ? `border:1.5px solid #181715;box-shadow:0 0 0 2px #F4F0E8, 0 0 0 3px rgba(24,23,21,0.45);`
-        : t.id === "famicom"
-          ? `border:1.5px solid #7F1A2B;box-shadow:0 0 0 2.5px #A8781E;`
-          : `border:1.5px solid ${t.focus};`;
-      card.innerHTML = `
-        <div class="skin-card-preview" style="background:${previewBg};border:1px solid ${t.borderStrong};${topRule}">
-          <div class="skin-mini-top">
-            <span style="color:${t.id === 'famicom' ? '#7F1A2B' : t.ink};${titleFont}">Nova</span>
-            <span style="width:7px;height:7px;border-radius:50%;background:${statusDot};"></span>
-          </div>
-          <div class="skin-mini-shelf">
-            <div class="skin-mini-cover" data-r="wide" style="width:46px;border-radius:${covR};${focusOutline}"><img src="${c0}" alt="" aria-hidden="true"></div>
-            <div class="skin-mini-cover" data-r="wide" style="width:44px;border-radius:${covR};opacity:0.68;border:1px solid ${t.border};"><img src="${c1}" alt="" aria-hidden="true"></div>
-            <div class="skin-mini-cover" data-r="sq" style="width:32px;border-radius:${covR};opacity:0.56;border:1px solid ${t.border};"><img src="${c2}" alt="" aria-hidden="true"></div>
-          </div>
-          <div class="skin-mini-bar" style="background:${t.focus};opacity:0.85;"></div>
-        </div>
-        <div>
-          <div class="skin-card-name">${t.name}</div>
-          <div class="skin-card-sub">${t.tagline}</div>
-        </div>
-      `;
-      card.addEventListener("click", () => {
         if (deskClockOpen) closeDeskClock(false);
-        applyTheme(i, true);
         animateHwControl("skin");
-        liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" });
+        applyTheme(i, true);
       });
-      skinsShowcaseEl.appendChild(card);
+      skinBarEl.appendChild(b);
     });
   }
 
@@ -5110,7 +3494,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   const deskClockView = document.getElementById("deskClockView");
   const deskClockStage = document.getElementById("deskClockStage");
   const dcFaceLabel = document.getElementById("dcFaceLabel");
-  const clocksShowcaseEl = document.getElementById("clocksShowcase");
+  const clocksShowcaseEl = null;
   let deskClockOpen = false;
   let deskClockIdx = 0;
   let deskClockTimer = null;
@@ -5234,7 +3618,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     deskClockStage.innerHTML = deskClockMarkup(f.id, false);
     dcFaceLabel.textContent = f.name;
     if (clocksShowcaseEl) {
-      clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
+      if (clocksShowcaseEl) clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
         c.classList.toggle("active", deskClockOpen && i === deskClockIdx);
         c.setAttribute("aria-pressed", String(deskClockOpen && i === deskClockIdx));
       });
@@ -5247,6 +3631,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     if (sysOpen) closeSystemView(false);
     deskClockOpen = true;
     deskClockView.classList.add("open");
+    updateClockButtonLabel();
     deskClockView.setAttribute("aria-hidden", "false");
     renderDeskClock();
     if (deskClockTimer) clearInterval(deskClockTimer);
@@ -5258,10 +3643,11 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     if (!deskClockOpen) return;
     deskClockOpen = false;
     deskClockView.classList.remove("open");
+    updateClockButtonLabel();
     deskClockView.setAttribute("aria-hidden", "true");
     if (deskClockTimer) { clearInterval(deskClockTimer); deskClockTimer = null; }
     if (clocksShowcaseEl) {
-      clocksShowcaseEl.querySelectorAll(".clock-card").forEach(c => {
+      if (clocksShowcaseEl) clocksShowcaseEl.querySelectorAll(".clock-card").forEach(c => {
         c.classList.remove("active");
         c.setAttribute("aria-pressed", "false");
       });
@@ -5275,28 +3661,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     Synth.tick();
   }
 
-  function buildClockGallery() {
-    if (!clocksShowcaseEl) return;
-    clocksShowcaseEl.innerHTML = "";
-    CLOCK_FACES.forEach((f, i) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "clock-card";
-      card.setAttribute("aria-pressed", "false");
-      card.innerHTML = `
-        <div class="clock-card-stage">${deskClockMarkup(f.id, true)}</div>
-        <div>
-          <div class="skin-card-name">${f.name}</div>
-          <div class="skin-card-sub">${f.tagline}</div>
-        </div>
-      `;
-      card.addEventListener("click", () => {
-        openDeskClock(i);
-        liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" });
-      });
-      clocksShowcaseEl.appendChild(card);
-    });
-  }
+  function buildClockGallery() {}
   document.getElementById("dcPrevBtn").addEventListener("click", () => stepDeskClock(-1));
   document.getElementById("dcNextBtn").addEventListener("click", () => stepDeskClock(1));
   document.getElementById("dcExitBtn").addEventListener("click", () => closeDeskClock(true));
@@ -5323,17 +3688,29 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     syncThemeVarsToModals();
     skinSubEl.textContent = `Showcase · ${t.name}`;
 
-    skinBarEl.querySelectorAll(".skin-pill").forEach((p, idx) => {
+    // Whole-page live skin system: morph the entire website through Nova's 7 real material systems
+    const root = document.documentElement;
+    root.dataset.pageSkin = t.id;
+    root.dataset.pageLight = t.light ? "1" : "0";
+    root.style.setProperty("--p-bg", t.ground);
+    root.style.setProperty("--p-surface", t.slab);
+    root.style.setProperty("--p-raised", t.raised);
+    root.style.setProperty("--p-ink", t.ink);
+    root.style.setProperty("--p-muted", t.quiet);
+    root.style.setProperty("--p-border", t.border);
+    root.style.setProperty("--p-border-strong", t.borderStrong);
+    root.style.setProperty("--p-accent", t.focus);
+    root.style.setProperty("--p-on-accent", t.light ? "#FFFFFF" : "#000000");
+    if (t.id === "dmg") root.style.setProperty("--p-on-accent", "#C8D1A3");
+    if (t.id === "noir") root.style.setProperty("--p-on-accent", "#000000");
+
+    const skinLabelEl = document.getElementById("activeSkinName");
+    if (skinLabelEl) skinLabelEl.textContent = t.name;
+    skinBarEl.querySelectorAll(".skin-swatch-btn").forEach((p, idx) => {
       const on = idx === skinIdx;
       p.classList.toggle("active", on);
       p.setAttribute("aria-pressed", String(on));
     });
-    skinsShowcaseEl.querySelectorAll(".skin-card").forEach((c, idx) => {
-      const on = idx === skinIdx;
-      c.classList.toggle("active", on);
-      c.setAttribute("aria-pressed", String(on));
-    });
-    updateSkinIndicator();
     updateWash();
     renderThorCompanion();
     if (playSound) Synth.confirm();
@@ -5478,6 +3855,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
 
     updateWash();
     centerShelf(!playSound);
+    updateFlipButtonLabel();
     renderThorCompanion();
     if (playSound && changed) Synth.tick(g.sys);
   }
@@ -5488,6 +3866,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     const box = slot.querySelector(".box-3d");
     if (box) box.style.transform = "";
     slot.classList.toggle("flipped", flipped);
+    updateFlipButtonLabel();
     syncBackChipTabIndex();
     Synth.flip();
   }
@@ -5852,7 +4231,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
 
   shelfStage.addEventListener("pointermove", (e) => {
     if (!dragActive || e.pointerId !== dragPointerId) return;
-    const scale = (amoledSlot.clientWidth || 640) / 640;
+    const scale = (amoledSlot.clientWidth || logicalW) / logicalW;
     const rawDx = e.clientX - dragStartX;
     if (!dragMoved && Math.abs(rawDx) > 9) {
       dragMoved = true;
@@ -5862,7 +4241,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     }
     if (!dragMoved) return;
     const dx = rawDx / scale;
-    const maxScroll = Math.max(0, shelfTrack.scrollWidth - 640 + 44);
+    const maxScroll = Math.max(0, shelfTrack.scrollWidth - logicalW + 44);
     let nextX = dragStartShelfX + dx;
     if (nextX > 0) nextX = rubberband(nextX, 320);
     else if (nextX < -maxScroll) nextX = -maxScroll - rubberband(-maxScroll - nextX, 320);
@@ -5881,7 +4260,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     suppressNextCoverClick = true;
     setTimeout(() => { suppressNextCoverClick = false; }, 120);
 
-    const scale = (amoledSlot.clientWidth || 640) / 640;
+    const scale = (amoledSlot.clientWidth || logicalW) / logicalW;
     const first = dragSamples[0];
     const last = dragSamples[dragSamples.length - 1];
     const dt = Math.max(16, last.t - first.t);
@@ -5891,10 +4270,10 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     // Snap to cover whose centered target is nearest the projected momentum landing
     let bestIdx = index;
     let bestDist = Infinity;
-    const maxScroll = Math.max(0, shelfTrack.scrollWidth - 640 + 44);
+    const maxScroll = Math.max(0, shelfTrack.scrollWidth - logicalW + 44);
     slots.forEach((slot, i) => {
       const center = slot.offsetLeft + slot.offsetWidth / 2;
-      const targetX = -Math.min(Math.max(0, center - 640 * 0.42), maxScroll);
+      const targetX = -Math.min(Math.max(0, center - logicalW * 0.42), maxScroll);
       const d = Math.abs(targetX - projectedX);
       if (d < bestDist) { bestDist = d; bestIdx = i; }
     });
@@ -6043,135 +4422,225 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
   });
   if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) startGamepadPoll();
 
-  // Live interactive AYN Thor 1240x1080 bottom-display companion synced to active skin & focused game
-  const thorScreen = document.getElementById("thorScreen");
-  const thorSkinName = document.getElementById("thorSkinName");
-  const thorBody = document.getElementById("thorBody");
+
+  function updateFlipButtonLabel() {
+    const btn = document.getElementById("heroFlipBtn");
+    if (!btn) return;
+    const g = GAMES[index] || GAMES[0];
+    btn.textContent = flipped ? "Close case back (L)" : `Flip ${g.title} (L)`;
+    btn.setAttribute("aria-pressed", String(flipped));
+  }
+
+  function updateClockButtonLabel() {
+    const btn = document.getElementById("heroClockBtn");
+    if (!btn) return;
+    btn.textContent = deskClockOpen ? "Close Desk Clock (C)" : "Desk Clock (C)";
+    btn.setAttribute("aria-pressed", String(deskClockOpen));
+  }
+
+  // Canonical single source of truth for all measured receipts (zero contradictions across the page)
+  const RECEIPTS = {
+    apkBytes: 221740,
+    apkKb: 217,
+    peers: [
+      { name: "Cocoon (beta-3.12)", mb: 208.39, note: "218,509,596 B · published GitHub release", pct: 100 },
+      { name: "ES-DE (Android)", mb: 80.40, note: "84,304,106 B · measured on Retroid Pocket Nova", pct: 38.6 },
+      { name: "Pegasus", mb: 17.32, note: "18,165,810 B · measured on Retroid Pocket Nova", pct: 8.3 },
+      { name: "Nova Shell", mb: 0.21, note: "221,740 B · current signed build v0.1.0 (985x smaller than Cocoon)", pct: 0.35, highlight: true }
+    ]
+  };
+
+  function renderScaleProof() {
+    const host = document.getElementById("scaleBars");
+    if (!host) return;
+    host.innerHTML = RECEIPTS.peers.map((p) => `
+      <div class="scale-row${p.highlight ? " is-nova" : ""}">
+        <div class="scale-head">
+          <span class="scale-name">${p.name}</span>
+          <span class="scale-mb">${p.mb.toFixed(2)} MB</span>
+        </div>
+        <div class="scale-track" aria-hidden="true">
+          <div class="scale-fill" style="width:${p.pct}%"></div>
+        </div>
+        <div class="scale-note">${p.note}</div>
+      </div>
+    `).join("");
+  }
+
+  // Frameless calibrated display viewport preview (4:3 / 16:9 / Dual AMOLED AYN Thor)
+  let vpMode = "4x3";
   let thorTab = 0;
   let thorSwapAB = false;
-  const THOR_SYS = [
-    { id: "switch", name: "Switch", count: "9 games" },
-    { id: "3ds", name: "3DS", count: "14 games" },
-    { id: "nds", name: "DS", count: "22 games" },
-    { id: "ps2", name: "PS2", count: "18 games" },
-    { id: "gc", name: "GameCube", count: "12 games" },
-    { id: "gba", name: "GBA", count: "31 games" },
-    { id: "snes", name: "SNES", count: "26 games" },
-    { id: "wiiu", name: "Wii U", count: "7 games" },
-    { id: "windows", name: "PC / Win", count: "6 games" }
-  ];
+  let thorNotice = "";
+  let thorNoticeTimer = null;
+
+  function setThorNotice(msg) {
+    thorNotice = msg;
+    renderThorCompanion();
+    if (thorNoticeTimer) clearTimeout(thorNoticeTimer);
+    thorNoticeTimer = setTimeout(() => {
+      thorNotice = "";
+      renderThorCompanion();
+    }, 2400);
+  }
 
   function renderThorCompanion() {
     const t = THEMES[skinIdx] || THEMES[0];
     const g = GAMES[index] || GAMES[0];
-    const targets = [
-      { screen: document.getElementById("thorScreen"), skin: document.getElementById("thorSkinName"), body: document.getElementById("thorBody") },
-      { screen: document.getElementById("thorHeroScreen"), skin: document.getElementById("thorHeroSkinName"), body: document.getElementById("thorHeroBody") }
-    ];
+    const stage = document.getElementById("viewportStage");
+    if (!stage) return;
+    stage.dataset.vp = vpMode;
+
+    const m = MEDIA[g.id] || {};
+    const topBox = document.getElementById("vpTopScreen");
+    const topLabel = document.getElementById("vpTopLabel");
+    if (topLabel) {
+      topLabel.textContent = vpMode === "4x3"
+        ? "1280 x 960 · 4:3 · Retroid Pocket Nova (verified on hardware)"
+        : vpMode === "16x9"
+        ? "1920 x 1080 · 16:9 · Retroid Pocket 6 / Odin 2 (host-tested)"
+        : "1920 x 1080 top + 1240 x 1080 touch bottom · AYN Thor (simulated display verified)";
+    }
+    if (topBox) {
+      const visibleGames = vpMode === "4x3" ? GAMES.slice(0, 3) : GAMES.slice(0, 5);
+      topBox.style.setProperty("--ground", t.ground);
+      topBox.style.setProperty("--ink", t.ink);
+      topBox.style.setProperty("--quiet", t.quiet);
+      topBox.style.setProperty("--slab", t.slab);
+      topBox.style.setProperty("--border", t.border);
+      topBox.style.setProperty("--focus", t.focus);
+      topBox.innerHTML = `
+        <div class="vp-os-top">
+          <span>CONTINUE &middot; ${index + 1} / ${GAMES.length}</span>
+          <span>120 Hz &middot; ${t.name}</span>
+        </div>
+        <div class="vp-os-shelf">
+          ${visibleGames.map((item) => {
+            const im = MEDIA[item.id] || {};
+            const on = item.id === g.id;
+            return `<button type="button" class="vp-os-cover${on ? " on" : ""}" data-vp-pick="${item.id}" style="aspect-ratio:${item.ratio}">
+              <img src="${im.box || ""}" alt="${item.title} cover">
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="vp-os-meta">
+          <strong>${g.title}</strong>
+          <span>${g.sysName} &middot; ${g.emu}</span>
+        </div>
+      `;
+      topBox.querySelectorAll("[data-vp-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ni = GAMES.findIndex((x) => x.id === btn.dataset.vpPick);
+          if (ni >= 0) selectGame(ni, true);
+        });
+      });
+    }
+
+    const botWrap = document.getElementById("vpBottomWrap");
+    const botBody = document.getElementById("thorHeroBody");
+    const botSkin = document.getElementById("thorHeroSkinName");
+    const botScreen = document.getElementById("thorHeroScreen");
+    if (botWrap) botWrap.hidden = vpMode !== "dual";
+    if (!botScreen || !botBody || vpMode !== "dual") return;
+
+    botScreen.style.setProperty("--ground", t.ground);
+    botScreen.style.setProperty("--ink", t.ink);
+    botScreen.style.setProperty("--quiet", t.quiet);
+    botScreen.style.setProperty("--slab", t.slab);
+    botScreen.style.setProperty("--border", t.border);
+    botScreen.style.setProperty("--border-strong", t.borderStrong);
+    botScreen.style.setProperty("--ok", t.ok);
+    if (botSkin) botSkin.textContent = " · " + t.name;
+
     document.querySelectorAll("[data-thor-tab]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.thorTab) === thorTab);
+      const on = Number(btn.dataset.thorTab) === thorTab;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
     });
 
-    targets.forEach((tgt) => {
-      if (!tgt.screen || !tgt.body) return;
-      const ts = tgt.screen.style;
-      ts.setProperty("--ground", t.ground);
-      ts.setProperty("--ink", t.ink);
-      ts.setProperty("--quiet", t.quiet);
-      ts.setProperty("--slab", t.slab);
-      ts.setProperty("--border", t.border);
-      ts.setProperty("--border-strong", t.borderStrong);
-      ts.setProperty("--ok", t.ok);
-      if (tgt.skin) tgt.skin.textContent = " · " + t.name.toUpperCase();
-
-      if (thorTab === 0) {
-        const m = MEDIA[g.id] || {};
-        const snapSrc = m.snap || m.box || "";
-        const covSrc = m.box || "";
-        tgt.body.innerHTML = `
-          <div class="thor-card thor-deck-head">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              ${covSrc ? `<img class="thor-cover-mini" src="${covSrc}" alt="${g.title} cover">` : ""}
-              <div style="min-width:0;">
-                <div class="thor-sys">${g.sysName}</div>
-                <div class="thor-title">${g.title}</div>
-                <div class="thor-meta">Ready · ${g.emu}</div>
-              </div>
+    if (thorTab === 0) {
+      const snapSrc = m.snap || m.box || "";
+      botBody.innerHTML = `
+        <div class="thor-deck-row">
+          <img class="thor-cover-mini" src="${m.box || ""}" alt="${g.title} cover">
+          <div class="thor-deck-copy">
+            <div class="thor-sys">${g.sysName}</div>
+            <div class="thor-title">${g.title}</div>
+            <div class="thor-meta">Ready &middot; ${g.emu}</div>
+          </div>
+          <button class="thor-play-btn" data-thor-play type="button">Play</button>
+        </div>
+        <div class="thor-state-card">
+          <div class="thor-state-head">Last save state &middot; tap to resume</div>
+          <button class="thor-single-pol" data-thor-slot="Auto state" type="button">
+            <img src="${snapSrc}" alt="${g.title} saved frame">
+            <div class="thor-pol-cap">
+              <strong>Auto state</strong>
+              <span>${g.note}</span>
             </div>
-            <button class="thor-play-btn" data-thor-play type="button">PLAY</button>
-          </div>
-          <div class="thor-card" style="flex:1;display:flex;flex-direction:column;">
-            <div class="thor-meta" style="font-weight:700;letter-spacing:0.04em;">TIME MACHINE · TAP POLAROID TO RESUME</div>
-            <div class="thor-polaroids">
-              <button class="thor-pol" data-thor-slot="Auto" type="button">
-                ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} auto save state">` : ""}
-                <div>&#9654; Auto state</div>
-              </button>
-              <button class="thor-pol" data-thor-slot="Slot 1" type="button">
-                ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} slot 1 save state" style="filter:saturate(0.85) brightness(0.92);">` : ""}
-                <div>&#9654; Slot 1</div>
-              </button>
-              <button class="thor-pol" data-thor-slot="Slot 2" type="button">
-                ${snapSrc ? `<img src="${snapSrc}" alt="${g.title} slot 2 save state" style="filter:contrast(1.06) brightness(0.86);">` : ""}
-                <div>&#9654; Slot 2</div>
-              </button>
-            </div>
-            <div class="thor-meta thor-stop-note" style="margin-top:auto;padding-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Stopped: ${g.note}</div>
-          </div>
-        `;
-        const playB = tgt.body.querySelector("[data-thor-play]");
-        if (playB) playB.addEventListener("click", () => { dispatchAction("play"); liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" }); });
-        tgt.body.querySelectorAll("[data-thor-slot]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            Synth.confirm();
-            showToast(`Resuming ${g.title} (${btn.dataset.thorSlot})`);
-          });
+          </button>
+          ${thorNotice ? `<div class="thor-notice" role="status">${thorNotice}</div>` : ""}
+        </div>
+      `;
+      botBody.querySelector("[data-thor-play]").addEventListener("click", () => {
+        Synth.confirm();
+        setThorNotice(`Launching ${g.title} via ${g.emu}`);
+      });
+      botBody.querySelector("[data-thor-slot]").addEventListener("click", () => {
+        Synth.confirm();
+        setThorNotice(`Resuming ${g.title} (Auto state)`);
+      });
+    } else if (thorTab === 1) {
+      botBody.innerHTML = `
+        <div class="thor-sys-grid">
+          ${GAMES.map((item, gi) => `
+            <button class="thor-sys-tile${gi === index ? " on" : ""}" data-thor-game="${gi}" type="button">
+              <strong>${item.sysShort}</strong>
+              <span>${item.title}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      botBody.querySelectorAll("[data-thor-game]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectGame(Number(btn.dataset.thorGame), true);
+          thorTab = 0;
+          renderThorCompanion();
         });
-      } else if (thorTab === 1) {
-        tgt.body.innerHTML = `
-          <div class="thor-sys-grid">
-            ${THOR_SYS.map((sys, si) => `
-              <button class="thor-sys-tile" data-thor-sys="${si}" type="button">
-                <strong>${sys.name}</strong>
-                <span>${sys.count}</span>
-              </button>
-            `).join("")}
-          </div>
-        `;
-        tgt.body.querySelectorAll("[data-thor-sys]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const i = Number(btn.dataset.thorSys);
-            selectGame(i % GAMES.length, true);
-            thorTab = 0;
-            renderThorCompanion();
-          });
-        });
-      } else {
-        tgt.body.innerHTML = `
-          <div class="thor-mon-stats">
-            <div class="thor-stat"><span>REFRESH</span><strong>120 Hz</strong></div>
-            <div class="thor-stat"><span>THERMAL</span><strong>31.4°C</strong></div>
-            <div class="thor-stat"><span>POWER</span><strong>88% · 13W</strong></div>
-          </div>
-          <button class="thor-mon-btn" data-thor-skin type="button">
-            <span><strong>Cycle Hardware Skin</strong></span>
-            <span class="thor-meta">${t.name} &rarr;</span>
-          </button>
-          <button class="thor-mon-btn" data-thor-swap type="button">
-            <span><strong>Confirm Button Layout</strong></span>
-            <span class="thor-meta">${thorSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
-          </button>
-          <button class="thor-mon-btn" data-thor-clock type="button">
-            <span><strong>OLED Desk Clock</strong></span>
-            <span class="thor-meta">Both AMOLEDs &rarr;</span>
-          </button>
-        `;
-        tgt.body.querySelector("[data-thor-skin]").addEventListener("click", () => applyTheme(skinIdx + 1, true));
-        tgt.body.querySelector("[data-thor-swap]").addEventListener("click", () => { thorSwapAB = !thorSwapAB; Synth.tick(); renderThorCompanion(); });
-        tgt.body.querySelector("[data-thor-clock]").addEventListener("click", () => { openDeskClock(); liveDemo.scrollIntoView({ behavior: REDUCED_MOTION() ? "auto" : "smooth", block: "center" }); });
-      }
-    });
+      });
+    } else {
+      botBody.innerHTML = `
+        <div class="thor-mon-grid">
+          <div class="thor-stat"><span>Refresh</span><strong>120 Hz</strong></div>
+          <div class="thor-stat"><span>Thermal</span><strong>31.4 C</strong></div>
+          <div class="thor-stat"><span>Battery</span><strong>88%</strong></div>
+        </div>
+        <div class="thor-mon-actions">
+          <button class="thor-mon-btn" data-thor-skin type="button"><span>Hardware skin</span><span>${t.name}</span></button>
+          <button class="thor-mon-btn" data-thor-swap type="button"><span>Confirm layout</span><span>${thorSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span></button>
+        </div>
+      `;
+      botBody.querySelector("[data-thor-skin]").addEventListener("click", () => applyTheme(skinIdx + 1, true));
+      botBody.querySelector("[data-thor-swap]").addEventListener("click", () => {
+        thorSwapAB = !thorSwapAB;
+        Synth.tick();
+        renderThorCompanion();
+      });
+    }
   }
+
+  document.querySelectorAll("[data-vp-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      vpMode = btn.dataset.vpMode;
+      document.querySelectorAll("[data-vp-mode]").forEach((b) => {
+        const on = b.dataset.vpMode === vpMode;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      Synth.tick();
+      renderThorCompanion();
+    });
+  });
 
   document.querySelectorAll("[data-thor-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -6181,15 +4650,39 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
     });
   });
 
+  const heroFlipBtn = document.getElementById("heroFlipBtn");
+  if (heroFlipBtn) heroFlipBtn.addEventListener("click", () => {
+    if (deskClockOpen) closeDeskClock(false);
+    dispatchAction("flip");
+  });
+  const heroClockBtn = document.getElementById("heroClockBtn");
+  if (heroClockBtn) heroClockBtn.addEventListener("click", () => {
+    if (deskClockOpen) closeDeskClock(true);
+    else openDeskClock();
+  });
+  const heroRouletteBtn = document.getElementById("heroRouletteBtn");
+  if (heroRouletteBtn) heroRouletteBtn.addEventListener("click", () => {
+    if (deskClockOpen) closeDeskClock(false);
+    dispatchAction("roulette");
+  });
+  const heroPaletteBtn = document.getElementById("heroPaletteBtn");
+  if (heroPaletteBtn) heroPaletteBtn.addEventListener("click", () => {
+    if (deskClockOpen) closeDeskClock(false);
+    dispatchAction("palette");
+  });
+
   buildShelf();
   buildLibrary();
   buildSkinControls();
-  buildClockGallery();
+  renderScaleProof();
   applyTheme(0, false);
   selectGame(0, false);
+  updateFlipButtonLabel();
+  updateClockButtonLabel();
   renderThorCompanion();
   fitScreenScale();
 })();
+
 </script>
 </body>
 </html>
