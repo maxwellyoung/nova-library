@@ -2,7 +2,10 @@ import info.maxwellyoung.nova.ArtFetcher;
 import info.maxwellyoung.nova.AutoScan;
 import info.maxwellyoung.nova.Beaten;
 import info.maxwellyoung.nova.Catalogue;
+import info.maxwellyoung.nova.CrashGuard;
 import info.maxwellyoung.nova.DualScreenMath;
+import info.maxwellyoung.nova.SelfUpdate;
+import info.maxwellyoung.nova.SetupHub;
 import info.maxwellyoung.nova.Focus;
 import info.maxwellyoung.nova.GamepadInput;
 import info.maxwellyoung.nova.History;
@@ -777,12 +780,69 @@ public final class LogicTests {
         check(DualScreenMath.systemGridCols(1240, 1080) == 3, "AYN Thor 1240x1080 bottom uses 3-column system grid");
         check(DualScreenMath.systemGridCols(1920, 1080) == 4, "16:9 secondary display uses 4-column system grid");
         check(DualScreenMath.hitTab(150, 1010, 1240, 1080) == DualScreenMath.TAB_DECK, "Thor bottom dock hits DECK tab");
-        check(DualScreenMath.hitTab(620, 1010, 1240, 1080) == DualScreenMath.TAB_SYSTEMS, "Thor bottom dock hits SYSTEMS tab");
-        check(DualScreenMath.hitTab(1090, 1010, 1240, 1080) == DualScreenMath.TAB_MONITOR, "Thor bottom dock hits MONITOR tab");
+        check(DualScreenMath.hitTab(460, 1010, 1240, 1080) == DualScreenMath.TAB_JUMP, "Thor bottom dock hits JUMP tab");
+        check(DualScreenMath.hitTab(780, 1010, 1240, 1080) == DualScreenMath.TAB_WHEEL, "Thor bottom dock hits WHEEL tab");
+        check(DualScreenMath.hitTab(1090, 1010, 1240, 1080) == DualScreenMath.TAB_SYSTEM, "Thor bottom dock hits SYSTEM tab");
         check(DualScreenMath.hitTab(620, 400, 1240, 1080) == -1, "mid-screen tap outside dock returns -1");
         check(DualScreenMath.hitSystemCell(100, 150, 40, 100, 1200, 800, 3, 9, 14) == 0, "system grid hits cell 0");
+        check(DualScreenMath.hitAlphaJump(50, 40, 1200) == '#', "alpha jump left edge hits #");
+        check(DualScreenMath.hitAlphaJump(1190, 40, 1200) == 'Z', "alpha jump right edge hits Z");
+        check(DualScreenMath.scrubPeekFraction(220f, 800f) >= 0.49f && DualScreenMath.scrubPeekFraction(0f, 800f) == 0f,
+            "deck 3D case scrub maps drag delta to normalized peek fraction");
         check(Math.abs(DualScreenMath.standbyDriftX(90_000L)) <= 18.01f
             && Math.abs(DualScreenMath.standbyDriftY(60_000L)) <= 12.01f, "dual standby OLED drift stays bounded");
+
+        // SelfUpdate pure-Java semver, release parsing, trusted-host and SHA-256 verification
+        check(SelfUpdate.compareSemver("v0.2.0-koma", "0.1.0") > 0, "SelfUpdate detects newer minor semver");
+        check(SelfUpdate.compareSemver("v0.1.0-nova-shell", "0.1.0") == 0, "SelfUpdate detects equal semver");
+        check(SelfUpdate.compareSemver("v0.0.9", "0.1.0") < 0, "SelfUpdate detects older semver");
+        String fakeSha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        check(fakeSha.equals(SelfUpdate.extractSha256("Release notes\nsha256: " + fakeSha + "  koma.apk\n")),
+            "SelfUpdate extracts 64-hex SHA-256 from release body");
+        String fakeRelJson = "{\"tag_name\":\"v0.2.0\",\"body\":\"sha256 " + fakeSha + "\",\"assets\":["
+            + "{\"name\":\"koma.apk\",\"size\":230000,\"browser_download_url\":\"https://github.com/maxwellyoung/nova-library/releases/download/v0.2.0/koma.apk\"}"
+            + "]}";
+        SelfUpdate.Release rel = SelfUpdate.parseLatestRelease(fakeRelJson, "0.1.0");
+        check(rel != null && rel.isNewer && "koma.apk".equals(rel.apkName) && fakeSha.equals(rel.sha256),
+            "SelfUpdate parses GitHub latest release JSON cleanly");
+        check(!SelfUpdate.isTrustedDownloadUrl("https://evil.example.com/koma.apk"), "SelfUpdate blocks untrusted hosts");
+        File shaTmp = File.createTempFile("koma-sha-", ".bin");
+        shaTmp.deleteOnExit();
+        java.nio.file.Files.write(shaTmp.toPath(), "koma".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String computedSha = SelfUpdate.sha256File(shaTmp);
+        check(SelfUpdate.verifySha256(shaTmp, computedSha) && !SelfUpdate.verifySha256(shaTmp, fakeSha),
+            "SelfUpdate verifies file SHA-256 accurately");
+
+        // CrashGuard pure-Java crash-loop self-heal & Safe Mode state machine
+        File cgDir = java.nio.file.Files.createTempDirectory("koma-cg-").toFile();
+        File cgState = new File(cgDir, "crash-guard.tsv");
+        File cgLog = new File(cgDir, "crash-latest.txt");
+        CrashGuard.State s0 = CrashGuard.load(cgState);
+        check(!s0.safeMode && s0.rapidCrashes == 0, "CrashGuard starts clean");
+        CrashGuard.State s1 = CrashGuard.recordCrash(cgState, cgLog, 100_000L, "0.1.0", 33, new RuntimeException("bad bitmap"));
+        check(!s1.safeMode && s1.rapidCrashes == 1 && cgLog.isFile(), "single crash writes log without forcing Safe Mode");
+        CrashGuard.State s2 = CrashGuard.recordCrash(cgState, cgLog, 112_000L, "0.1.0", 33, new IllegalStateException("loop"));
+        check(s2.safeMode && s2.rapidCrashes == 2 && s2.lastError.contains("IllegalStateException"),
+            "two crashes within 30s automatically enter Safe Mode");
+        CrashGuard.State s3 = CrashGuard.exitSafeMode(cgState);
+        check(!s3.safeMode && s3.rapidCrashes == 0, "exitSafeMode clears Safe Mode cleanly");
+
+        // SetupHub late-2026 ecosystem catalog, priority sorting, and Obtainium bundle export
+        java.util.Set<String> mySys = new java.util.HashSet<>(Arrays.asList("snes", "ps2", "3ds", "windows"));
+        List<SetupHub.StatusItem> hub = SetupHub.evaluate(pkg -> pkg.equals("com.retroarch.aarch64"), mySys);
+        check(hub.size() >= 15, "SetupHub includes complete late-2026 handheld stack");
+        boolean hasDroidDeck = false, hasEden = false, hasAzahar = false;
+        for (SetupHub.StatusItem it : hub) {
+            if ("droiddeck".equals(it.entry.id)) hasDroidDeck = true;
+            if ("eden".equals(it.entry.id)) hasEden = true;
+            if ("azahar".equals(it.entry.id)) hasAzahar = true;
+        }
+        check(hasDroidDeck && hasEden && hasAzahar, "SetupHub includes DroidDeck, Eden, and Azahar");
+        check(hub.get(0).needed && !hub.get(0).installed, "SetupHub prioritizes missing emulators needed by present ROMs first");
+        String packJson = SetupHub.buildObtainiumPackJson();
+        Map<String, Object> parsedPack = Json.obj(Json.parse(packJson));
+        List<Object> packApps = Json.arr(parsedPack.get("apps"));
+        check(packApps.size() >= 10, "SetupHub exports valid parseable Obtainium multi-app pack JSON");
     }
 
     static String hex(byte[] b) {

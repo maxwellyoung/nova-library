@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flipside - Fast, Tactile Android Handheld Launcher</title>
-<meta name="description" content="Flipside is a 217 KiB plain-Java Android 11+ handheld launcher with 3D save-state case flips, seven live material skins, six pure-black OLED desk clocks, and native dual-screen clamshell support.">
+<title>Koma - Fast, Tactile Android Handheld Launcher</title>
+<meta name="description" content="Koma is a 233 KiB plain-Java Android 11+ handheld launcher with 3D save-state case flips, seven live skins, pure-black OLED desk clocks, built-in 2026 emulator setup (DroidDeck, Eden, Azahar), self-updates, Safe Mode, and a 4-surface dual-screen OS.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nova-shell-lac.vercel.app/">
-<meta property="og:title" content="Flipside - Your Handheld, Like a Console Again">
-<meta property="og:description" content="A 217 KiB native Android handheld launcher with tactile 3D game cases, seven live skins, pure-black desk clocks, and native dual-screen support.">
+<meta property="og:title" content="Koma - Your Handheld, Like a Console Again">
+<meta property="og:description" content="A 233 KiB native Android handheld launcher with 3D save-state cases, seven live skins, built-in 2026 emulator setup, self-updates, Safe Mode, and a 4-surface dual-screen OS.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Flipside - Fast, Tactile Android Handheld Launcher">
-<meta name="twitter:description" content="Tactile 3D save-state case flips, seven live skins, pure-black OLED desk clocks, and native dual-screen clamshell support in 217 KiB.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Crect x='6' y='6' width='20' height='9' rx='2.5' fill='%23FFFFFF'/%3E%3Crect x='8' y='18' width='16' height='8' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2.2'/%3E%3C/svg%3E">
+<meta name="twitter:title" content="Koma - Fast, Tactile Android Handheld Launcher">
+<meta name="twitter:description" content="Tactile 3D save-state case flips, seven live skins, built-in DroidDeck & 2026 emulator setup, SHA-256 self-updates, Safe Mode, and a 4-surface dual-screen OS.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23FFFFFF'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23FFFFFF' opacity='0.45'/%3E%3C/svg%3E">
 <style>
 
-  /* ── Flipside Single-Pass Design System (Driven Directly by Themes.java Tokens) ── */
+  /* ── Koma Single-Pass Design System (Driven Directly by Themes.java Tokens) ── */
   :root {
     --p-bg: #000000;
     --p-surface: #0E1013;
@@ -64,7 +64,6 @@
     scroll-behavior: smooth;
     transition: background-color 180ms ease, color 180ms ease;
   }
-  /* Typography shifts per skin ONLY on display/brand/code so body line count & control Y never jump! */
   html[data-page-skin="paper"] h1,
   html[data-page-skin="paper"] h2 {
     font-family: var(--font-serif);
@@ -93,13 +92,8 @@
     outline-offset: 2px;
   }
 
-  .wrap {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
 
-  /* Quiet Top Navigation (no duplicate hero CTA pill) */
   nav {
     display: flex;
     align-items: center;
@@ -113,7 +107,7 @@
     gap: 10px;
     min-height: 44px;
     font-family: var(--font-display);
-    font-size: 16px;
+    font-size: 16.5px;
     font-weight: 650;
     letter-spacing: -0.025em;
   }
@@ -125,12 +119,8 @@
     justify-content: center;
     transition: transform 240ms var(--ease-spring);
   }
-  .brand:hover .brand-mark { transform: rotateY(180deg); }
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
+  .brand:hover .brand-mark { transform: rotate(90deg); }
+  .nav-links { display: flex; align-items: center; gap: 4px; }
   .nav-link {
     display: inline-flex;
     align-items: center;
@@ -144,36 +134,25 @@
   }
   .nav-link:hover { color: var(--p-ink); }
 
-  /* Hero: Warm Human Intro + Unified Single/Dual Handheld Stage */
-  .hero {
-    padding: 10px 0 38px;
-  }
-  .hero-intro {
-    max-width: 912px;
-    margin-bottom: 16px;
-  }
-  .hero-lead { max-width: 680px; }
+  .hero { padding: 10px 0 38px; }
+  .hero-intro { max-width: 912px; margin-bottom: 16px; }
   h1 {
     font-family: var(--font-display);
     font-size: clamp(28px, 3.6vw, 40px);
-    line-height: 1.07;
+    line-height: 1.08;
     letter-spacing: -0.032em;
     font-weight: 650;
     color: var(--p-ink);
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   .hero-lead {
-    font-size: clamp(15.5px, 1.6vw, 17.5px);
+    max-width: 680px;
+    font-size: clamp(15px, 1.55vw, 17px);
     line-height: 1.56;
     color: var(--p-muted);
-    margin-bottom: 20px;
+    margin-bottom: 18px;
   }
-  .hero-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px 12px;
-  }
+  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
   .btn-primary, .btn-ghost {
     display: inline-flex;
     align-items: center;
@@ -187,33 +166,15 @@
     cursor: pointer;
     transition: transform 140ms var(--ease-spring), opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
   }
-  .btn-primary {
-    background: var(--p-accent);
-    color: var(--p-on-accent);
-  }
+  .btn-primary { background: var(--p-accent); color: var(--p-on-accent); }
   .btn-primary:hover { opacity: 0.9; }
   .btn-primary:active { transform: scale(0.97); }
-  .btn-primary .mono-sub {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    opacity: 0.78;
-  }
-  .btn-ghost {
-    border: 1px solid var(--p-border-strong);
-    color: var(--p-ink);
-    background: transparent;
-    font-weight: 500;
-  }
+  .btn-primary .mono-sub { font-family: var(--font-mono); font-size: 12px; font-weight: 500; opacity: 0.78; }
+  .btn-ghost { border: 1px solid var(--p-border-strong); color: var(--p-ink); background: transparent; font-weight: 500; }
   .btn-ghost:hover { background: var(--p-surface); }
   .btn-ghost:active { transform: scale(0.97); }
 
-  /* Unified Hardware Mode Segmented Toggle (Single Screen <-> Dual Screen Clamshell) */
-  .stage-mode-bar {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 12px;
-  }
+  .stage-mode-bar { display: flex; justify-content: center; margin-bottom: 12px; }
   .mode-pills {
     display: inline-flex;
     padding: 4px;
@@ -233,55 +194,22 @@
     transition: background-color 160ms ease, color 160ms ease, transform 120ms var(--ease-out);
   }
   .mode-pill:hover { color: var(--p-ink); }
-  .mode-pill.active {
-    background: var(--p-accent);
-    color: var(--p-on-accent);
-    font-weight: 600;
-  }
+  .mode-pill.active { background: var(--p-accent); color: var(--p-on-accent); font-weight: 600; }
   .mode-pill:active { transform: scale(0.97); }
 
   /* Bespoke Dual-Screen Crystal Clamshell Stage */
-  .dual-stage-wrap {
-    max-width: 560px;
-    margin: 0 auto;
-    position: relative;
-  }
+  .dual-stage-wrap { max-width: 560px; margin: 0 auto; position: relative; }
   .clamshell-shell {
     position: relative;
     width: 100%;
     user-select: none;
     filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.48));
   }
-  html[data-page-light="1"] .clamshell-shell {
-    filter: drop-shadow(0 22px 36px rgba(24, 23, 21, 0.22));
-  }
-  .clamshell-photo {
-    display: block;
-    width: 100%;
-    height: auto;
-    pointer-events: none;
-  }
-  .dual-screen-slot {
-    position: absolute;
-    overflow: hidden;
-    background: #000000;
-    border-radius: 3px;
-  }
-  /* Pixel-measured screen rectangles inside handheld-clamshell.webp (901x909) */
-  .dual-screen-slot.is-top {
-    left: 15.1%;
-    top: 6.2%;
-    width: 69.7%;
-    height: 36.5%;
-    border-radius: 5px;
-  }
-  .dual-screen-slot.is-bot {
-    left: 22.5%;
-    top: 54.6%;
-    width: 54.9%;
-    height: 41.5%;
-    border-radius: 5px;
-  }
+  html[data-page-light="1"] .clamshell-shell { filter: drop-shadow(0 22px 36px rgba(24, 23, 21, 0.22)); }
+  .clamshell-photo { display: block; width: 100%; height: auto; pointer-events: none; }
+  .dual-screen-slot { position: absolute; overflow: hidden; background: #000000; border-radius: 5px; }
+  .dual-screen-slot.is-top { left: 15.1%; top: 6.2%; width: 69.7%; height: 36.5%; }
+  .dual-screen-slot.is-bot { left: 22.5%; top: 54.6%; width: 54.9%; height: 41.5%; }
   .dual-scaled-canvas {
     position: absolute;
     top: 0;
@@ -309,15 +237,8 @@
     gap: 10px;
   }
 
-  /* Top 16:9 Clamshell Screen UI (Unified Flipside Visual Language) */
-  .dt-bar {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 0.04em;
-    color: var(--quiet);
-  }
+  /* Top 16:9 Cinema Stage */
+  .dt-bar { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--quiet); }
   .dt-shelf {
     display: flex;
     align-items: center;
@@ -337,7 +258,7 @@
     opacity: 0.62;
     cursor: pointer;
     padding: 0;
-    transition: transform 180ms var(--ease-spring), opacity 160ms ease, border-color 160ms ease;
+    transition: transform 140ms var(--ease-out), opacity 160ms ease, border-color 160ms ease;
   }
   .dt-cover.is-active {
     height: 224px;
@@ -356,367 +277,97 @@
     background: var(--slab);
     color: var(--ink);
   }
-  .dt-cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .dt-back-top {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--quiet);
-  }
-  .dt-back-snap {
-    position: relative;
-    height: 118px;
-    border-radius: 5px;
-    overflow: hidden;
-    background: #101216;
-  }
-  .dt-back-snap span {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
-    padding: 2px 6px;
-    border-radius: 3px;
-    background: rgba(0, 0, 0, 0.78);
-    color: #F2F3F5;
-    font-family: var(--font-mono);
-    font-size: 10px;
-  }
-  .dt-back-note {
-    font-size: 13px;
-    line-height: 1.35;
-    color: var(--ink);
-  }
-  .dt-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .dt-title-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-  }
-  .dt-title-row strong {
-    font-size: 22px;
-    font-weight: 650;
-    color: var(--ink);
-  }
-  .dt-sys {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--quiet);
-  }
-  .dt-note {
-    font-size: 13.5px;
-    color: var(--quiet);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .dual-top-clock {
-    width: 100%;
-    height: 100%;
-    background: #000000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
+  .dt-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dt-back-top { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
+  .dt-back-snap { position: relative; height: 118px; border-radius: 5px; overflow: hidden; background: #101216; }
+  .dt-back-snap span { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.78); color: #F2F3F5; font-family: var(--font-mono); font-size: 10px; }
+  .dt-back-note { font-size: 13px; line-height: 1.35; color: var(--ink); }
+  .dt-meta { display: flex; flex-direction: column; gap: 3px; }
+  .dt-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .dt-title-row strong { font-size: 22px; font-weight: 650; color: var(--ink); }
+  .dt-sys { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
+  .dt-note { font-size: 13.5px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dual-top-clock { width: 100%; height: 100%; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
-  /* Bottom 8:7 Clamshell Touch Console (1:1 Twin of DualScreenPresentation.java) */
-  .db-hinge-rule {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: var(--accent);
-    opacity: 0.72;
-  }
-  .db-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }
+  /* Bottom 8:7 4-Surface Koma Dual Console */
+  .db-hinge-rule { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); opacity: 0.72; }
+  .db-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .db-brand { color: var(--accent); font-weight: 700; }
   .db-skin-tag { color: var(--quiet); }
   .db-clock-tag { color: var(--ink); }
-  .db-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-  }
-  .db-hero-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: var(--slab);
-    border: 1px solid var(--border);
-  }
-  .db-cover {
-    width: 68px;
-    height: 82px;
-    object-fit: cover;
-    border-radius: 5px;
-    border: 1px solid var(--border-strong);
-    flex-shrink: 0;
-  }
+  .db-body { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .db-hero-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); }
+  .db-cover { width: 68px; height: 82px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border-strong); flex-shrink: 0; }
   .db-hero-copy { flex: 1; min-width: 0; }
   .db-sys-tag { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--accent); }
   .db-game-title { font-size: 22px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
   .db-ready { font-size: 13.5px; color: var(--quiet); display: flex; align-items: center; gap: 6px; }
   .db-ready-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
-  .db-hero-btns {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 118px;
-    flex-shrink: 0;
-  }
-  .db-play-btn {
-    height: 46px;
-    border-radius: 8px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 16px;
-    font-weight: 750;
-    cursor: pointer;
-    letter-spacing: 0.04em;
-  }
-  .db-fav-btn {
-    height: 32px;
-    border-radius: 7px;
-    background: var(--raised);
-    border: 1px solid var(--border);
-    color: var(--ink);
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
+  .db-hero-btns { display: flex; flex-direction: column; gap: 6px; width: 118px; flex-shrink: 0; }
+  .db-play-btn { height: 46px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 750; cursor: pointer; letter-spacing: 0.04em; }
+  .db-fav-btn { height: 32px; border-radius: 7px; background: var(--raised); border: 1px solid var(--border); color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer; }
   .db-fav-btn.on { color: var(--star); border-color: var(--accent); }
 
-  .db-tm-card {
-    flex: 1;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: var(--slab);
-    border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .db-tm-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--quiet);
-  }
-  .db-flip-mini {
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: var(--raised);
-    border: 1px solid var(--border-strong);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .db-polaroid {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 10px;
-    border-radius: 8px;
-    background: #F4F0E8;
-    color: #181715;
-    border: 1.5px solid var(--accent);
-    text-align: left;
-    cursor: pointer;
-  }
-  .db-polaroid img {
-    width: 144px;
-    height: 104px;
-    object-fit: cover;
-    border-radius: 4px;
-    flex-shrink: 0;
-    background: #101216;
-  }
+  .db-tm-card { flex: 1; padding: 12px 14px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; cursor: grab; touch-action: pan-y; }
+  .db-tm-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--quiet); }
+  .db-flip-mini { padding: 4px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border-strong); color: var(--ink); font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .db-polaroid { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 8px; background: #F4F0E8; color: #181715; border: 1.5px solid var(--accent); text-align: left; cursor: pointer; }
+  .db-polaroid img { width: 144px; height: 104px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #101216; }
   .db-pol-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .db-pol-info strong { font-family: var(--font-mono); font-size: 14px; color: #181715; }
   .db-pol-info span { font-size: 14px; line-height: 1.4; color: #4A4843; }
-  .db-notice {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    color: var(--accent);
-    font-weight: 600;
-  }
+  .db-notice { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 600; }
 
-  .db-roulette-strip {
-    height: 46px;
-    border-radius: 9px;
-    background: var(--raised);
-    border: 1.5px solid var(--accent);
-    color: var(--accent);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-  }
-  .db-sys-grid {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    align-content: start;
-  }
-  .db-sys-tile {
-    height: 76px;
-    padding: 12px 14px;
-    border-radius: 9px;
-    background: var(--slab);
-    border: 1.2px solid var(--border);
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    cursor: pointer;
-  }
+  /* JUMP Surface: Grouped Consoles + 120 Hz A-Z Strip */
+  .db-sys-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; }
+  .db-sys-tile { height: 72px; padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1.2px solid var(--border); text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; }
   .db-sys-tile.on { background: var(--raised); border-color: var(--accent); }
   .db-sys-tile strong { font-size: 17px; color: var(--ink); }
   .db-sys-tile.on strong { color: var(--accent); }
-  .db-sys-tile span { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
+  .db-sys-tile span { font-family: var(--font-mono); font-size: 12.5px; color: var(--quiet); }
+  .db-alpha-wrap { padding: 10px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .db-alpha-strip { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 1px; }
+  .db-alpha-btn { height: 32px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .db-alpha-btn:hover, .db-alpha-btn.on { background: var(--accent); color: var(--on-accent); }
 
-  .db-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .db-stat {
-    padding: 12px 14px;
-    border-radius: 9px;
-    background: var(--slab);
-    border: 1px solid var(--border);
-  }
-  .db-stat span { display: block; font-family: var(--font-mono); font-size: 11.5px; color: var(--quiet); }
-  .db-stat strong { display: block; font-family: var(--font-mono); font-size: 22px; color: var(--ink); margin-top: 4px; }
+  /* WHEEL Surface: Physical Vernier Roulette */
+  .db-wheel-drum { flex: 1; padding: 18px 20px; border-radius: 10px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
+  .db-wheel-ticks { display: flex; align-items: center; justify-content: center; gap: 14px; height: 96px; width: 100%; }
+  .db-tick { width: 3px; height: 34px; border-radius: 2px; background: var(--border-strong); transition: height 120ms ease, background-color 120ms ease; }
+  .db-tick.major { height: 62px; }
+  .db-tick.center { width: 4px; height: 84px; background: var(--accent); }
+  .db-wheel-cur { font-size: 26px; font-weight: 700; color: var(--ink); }
+  .db-wheel-sub { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
+  .db-spin-btn { height: 56px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 15.5px; font-weight: 750; letter-spacing: 0.04em; cursor: pointer; }
+  .db-spin-btn:disabled { opacity: 0.65; }
+
+  /* SYSTEM Surface: Telemetry + 7 Faceplates + 2x2 QoL Grid */
+  .db-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .db-stat { padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); }
+  .db-stat span { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--quiet); }
+  .db-stat strong { display: block; font-family: var(--font-mono); font-size: 21px; color: var(--ink); margin-top: 3px; }
   .db-stat strong.is-acc { color: var(--accent); }
-  .db-skin-slab {
-    padding: 12px 14px;
-    border-radius: 9px;
-    background: var(--slab);
-    border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .db-slab-kicker { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--quiet); }
-  .db-skin-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .db-swatch {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .db-swatch span {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 1.5px solid var(--border-strong);
-    display: block;
-  }
-  .db-swatch.on span {
-    box-shadow: 0 0 0 2.5px var(--slab), 0 0 0 5px var(--accent);
-  }
-  .db-ctrl-rows { display: flex; flex-direction: column; gap: 8px; }
-  .db-ctrl-row {
-    height: 52px;
-    padding: 0 14px;
-    border-radius: 9px;
-    background: var(--slab);
-    border: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 15px;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .db-ctrl-row strong { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
+  .db-skin-slab { padding: 10px 14px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .db-slab-kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--quiet); }
+  .db-skin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .db-swatch { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .db-swatch span { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: block; }
+  .db-swatch.on span { box-shadow: 0 0 0 2.5px var(--slab), 0 0 0 5px var(--accent); }
+  .db-util-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .db-util-btn { padding: 10px 12px; border-radius: 9px; background: var(--slab); border: 1px solid var(--border); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+  .db-util-btn strong { font-size: 14px; color: var(--ink); }
+  .db-util-btn span { font-family: var(--font-mono); font-size: 11.5px; color: var(--quiet); }
 
-  .db-dock {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .db-tab {
-    height: 48px;
-    border-radius: 9px;
-    background: var(--slab);
-    border: 1.5px solid var(--border);
-    color: var(--quiet);
-    font-family: var(--font-mono);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-  }
-  .db-tab.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-  }
-  .db-standby {
-    width: 100%;
-    height: 100%;
-    background: #000000;
-    color: #8892A0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    cursor: pointer;
-  }
+  .db-dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .db-tab { height: 46px; border-radius: 9px; background: var(--slab); border: 1.5px solid var(--border); color: var(--quiet); font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
+  .db-tab.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .db-standby { width: 100%; height: 100%; background: #000000; color: #8892A0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
   .db-standby-time { font-family: var(--font-mono); font-size: 48px; font-weight: 700; }
   .db-standby-sub { font-family: var(--font-mono); font-size: 13px; color: #5C6470; letter-spacing: 0.06em; }
 
-  /* Calm, Stable Control Dock Directly Below the Handheld (Zero Cursor Jump on Skin Change!) */
-  .hero-controls {
-    margin-top: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
-  }
-  .action-strip {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-  }
+  /* Calm, Zero-Drift Control Dock Below Hardware */
+  .hero-controls { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .action-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .act-btn {
     display: inline-flex;
     align-items: center;
@@ -735,12 +386,7 @@
   }
   .act-btn:hover { background: var(--p-raised); }
   .act-btn:active { transform: scale(0.97); }
-  .act-btn.featured {
-    background: var(--p-accent);
-    color: var(--p-on-accent);
-    border-color: var(--p-accent);
-    font-weight: 600;
-  }
+  .act-btn.featured { background: var(--p-accent); color: var(--p-on-accent); border-color: var(--p-accent); font-weight: 600; }
   .kcap {
     display: none;
     font-family: var(--font-mono);
@@ -751,82 +397,25 @@
     border: 1px solid currentColor;
     opacity: 0.65;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .kcap { display: inline-block; }
-  }
-  .sound-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--p-muted);
-    transition: background-color 140ms ease;
-  }
+  @media (hover: hover) and (pointer: fine) { .kcap { display: inline-block; } }
+  .sound-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--p-muted); transition: background-color 140ms ease; }
   .act-btn[aria-pressed="true"] .sound-dot { background: var(--p-ok); }
 
-  /* Swatches FIRST, fixed-width label AFTER so swatches NEVER shift horizontally when clicked! */
-  .skin-picker-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-  }
-  .skin-bar {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .skin-swatch-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 140ms var(--ease-spring);
-  }
+  .skin-picker-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px; }
+  .skin-bar { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: center; }
+  .skin-swatch-btn { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 140ms var(--ease-spring); }
   .skin-swatch-btn:hover { transform: scale(1.1); }
   .skin-swatch-btn:active { transform: scale(0.94); }
-  .swatch-disc {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 1.5px solid var(--p-border-strong);
-    display: block;
-    transition: box-shadow 150ms ease, transform 150ms ease;
-  }
-  .skin-swatch-btn.active .swatch-disc {
-    box-shadow: 0 0 0 2.5px var(--p-bg), 0 0 0 4.5px var(--p-accent);
-    transform: scale(1.08);
-  }
-  .skin-picker-label {
-    font-size: 13px;
-    color: var(--p-muted);
-    min-width: 170px;
-    text-align: left;
-  }
-  .skin-picker-label strong {
-    color: var(--p-ink);
-    font-weight: 600;
-  }
-  .gamepad-badge {
-    display: none;
-    align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    color: var(--p-ink);
-  }
+  .swatch-disc { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--p-border-strong); display: block; transition: box-shadow 150ms ease, transform 150ms ease; }
+  .skin-swatch-btn.active .swatch-disc { box-shadow: 0 0 0 2.5px var(--p-bg), 0 0 0 4.5px var(--p-accent); transform: scale(1.08); }
+  .skin-picker-label { font-size: 13px; color: var(--p-muted); min-width: 170px; text-align: left; }
+  .skin-picker-label strong { color: var(--p-ink); font-weight: 600; }
+  .gamepad-badge { display: none; align-items: center; gap: 7px; font-size: 13px; color: var(--p-ink); }
   .gamepad-badge.active { display: inline-flex; }
   .gamepad-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--p-ok); }
 
   /* Consolidated Editorial Sections */
-  section {
-    padding: 60px 0;
-    border-top: 1px solid var(--p-border);
-  }
+  section { padding: 60px 0; border-top: 1px solid var(--p-border); }
   h2 {
     font-family: var(--font-display);
     font-size: clamp(23px, 2.8vw, 31px);
@@ -836,219 +425,60 @@
     color: var(--p-ink);
     margin-bottom: 10px;
   }
-  .sec-intro {
-    font-size: 15.5px;
-    line-height: 1.6;
-    color: var(--p-muted);
-    max-width: 660px;
-    margin-bottom: 32px;
-  }
-  code {
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    color: var(--p-ink);
-  }
+  .sec-intro { font-size: 15.5px; line-height: 1.6; color: var(--p-muted); max-width: 680px; margin-bottom: 32px; }
+  code { font-family: var(--font-mono); font-size: 0.9em; color: var(--p-ink); }
 
-  /* 3 Clean Story Columns (zero SaaS cards) */
-  .story-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px;
-  }
-  .story-col h3 {
-    font-family: var(--font-display);
-    font-size: 16.5px;
-    font-weight: 650;
-    color: var(--p-ink);
-    margin-bottom: 8px;
-    letter-spacing: -0.015em;
-  }
-  .story-col p {
-    font-size: 14.5px;
-    line-height: 1.6;
+  .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .story-col h3 { font-family: var(--font-display); font-size: 16.5px; font-weight: 650; color: var(--p-ink); margin-bottom: 8px; letter-spacing: -0.015em; }
+  .story-col p { font-size: 14.5px; line-height: 1.62; color: var(--p-muted); }
+
+  .stack-line {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--p-border);
+    font-size: 13.5px;
+    line-height: 1.65;
     color: var(--p-muted);
   }
+  .stack-line strong { color: var(--p-ink); }
 
-  /* Honest Exact-Byte Scale Visual (true subpixel hairline + labeled tick) */
-  .scale-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    margin-bottom: 30px;
-  }
+  .scale-bars { display: flex; flex-direction: column; gap: 20px; margin-bottom: 30px; }
   .scale-row { display: flex; flex-direction: column; gap: 6px; }
-  .scale-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    font-size: 14.5px;
-  }
+  .scale-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14.5px; }
   .scale-name { font-weight: 500; color: var(--p-ink); }
-  .scale-row.is-flipside .scale-name { font-weight: 700; }
-  .scale-mb {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 14px;
-    color: var(--p-ink);
-    font-weight: 600;
-  }
-  .scale-track {
-    position: relative;
-    width: 100%;
-    height: 10px;
-    background: var(--p-surface);
-    border-radius: 3px;
-    display: flex;
-    align-items: center;
-  }
-  .scale-fill {
-    height: 100%;
-    background: var(--p-border-strong);
-    border-radius: 3px;
-  }
-  .scale-hairline {
-    height: 100%;
-    min-width: 1px;
-    background: var(--p-accent);
-    border-radius: 1px;
-  }
-  .scale-tick-label {
-    margin-left: 10px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--p-ink);
-    white-space: nowrap;
-  }
+  .scale-row.is-koma .scale-name { font-weight: 700; }
+  .scale-mb { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--p-ink); font-weight: 600; }
+  .scale-track { position: relative; width: 100%; height: 10px; background: var(--p-surface); border-radius: 3px; display: flex; align-items: center; }
+  .scale-fill { height: 100%; background: var(--p-border-strong); border-radius: 3px; }
+  .scale-hairline { height: 100%; min-width: 1px; background: var(--p-accent); border-radius: 1px; }
+  .scale-tick-label { margin-left: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--p-ink); white-space: nowrap; }
   .scale-note { font-size: 13px; color: var(--p-muted); }
 
-  .hw-note-block {
-    padding-top: 24px;
-    border-top: 1px solid var(--p-border);
-    max-width: 720px;
-    font-size: 14px;
-    line-height: 1.62;
-    color: var(--p-muted);
-  }
+  .hw-note-block { padding-top: 24px; border-top: 1px solid var(--p-border); max-width: 720px; font-size: 14px; line-height: 1.62; color: var(--p-muted); }
   .hw-note-block strong { color: var(--p-ink); font-weight: 600; }
-  .quiet-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-top: 10px;
-    font-size: 14px;
-    color: var(--p-ink);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-color: var(--p-border-strong);
-  }
+  .quiet-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-size: 14px; color: var(--p-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--p-border-strong); }
   .quiet-link:hover { text-decoration-color: var(--p-ink); }
 
-  /* Friendly Handheld Install First + Clean ADB Block + Community Sponsor Note */
-  .install-steps {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
-    margin-bottom: 28px;
-  }
-  .install-step {
-    padding-top: 14px;
-    border-top: 1px solid var(--p-border);
-  }
-  .step-num {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--p-muted);
-    margin-bottom: 6px;
-  }
-  .install-step strong {
-    display: block;
-    font-size: 15px;
-    color: var(--p-ink);
-    margin-bottom: 4px;
-  }
-  .install-step p {
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--p-muted);
-  }
+  .install-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 28px; }
+  .install-step { padding-top: 14px; border-top: 1px solid var(--p-border); }
+  .step-num { font-family: var(--font-mono); font-size: 12px; color: var(--p-muted); margin-bottom: 6px; }
+  .install-step strong { display: block; font-size: 15px; color: var(--p-ink); margin-bottom: 4px; }
+  .install-step p { font-size: 13.5px; line-height: 1.55; color: var(--p-muted); }
 
-  .adb-heading {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--p-ink);
-    margin-bottom: 12px;
-  }
-  .cmd-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-width: 740px;
-  }
+  .adb-heading { font-size: 14px; font-weight: 600; color: var(--p-ink); margin-bottom: 12px; }
+  .cmd-list { display: flex; flex-direction: column; gap: 10px; max-width: 740px; }
   .cmd-item { display: flex; flex-direction: column; gap: 5px; }
   .cmd-label { font-size: 13px; color: var(--p-muted); }
-  .cmd-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 5px 8px 5px 14px;
-    border-radius: 9px;
-    border: 1px solid var(--p-border-strong);
-    background: var(--p-surface);
-  }
-  .cmd-box code {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    overflow-x: auto;
-    white-space: nowrap;
-    padding: 4px 0;
-  }
-  .copy-btn {
-    min-height: 44px;
-    min-width: 68px;
-    padding: 0 14px;
-    border-radius: 7px;
-    border: 1px solid var(--p-border-strong);
-    background: transparent;
-    color: var(--p-ink);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
+  .cmd-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 8px 5px 14px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); }
+  .cmd-box code { font-family: var(--font-mono); font-size: 13px; overflow-x: auto; white-space: nowrap; padding: 4px 0; }
+  .copy-btn { min-height: 44px; min-width: 68px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--p-border-strong); background: transparent; color: var(--p-ink); font-size: 13px; font-weight: 500; cursor: pointer; flex-shrink: 0; }
   .copy-btn:hover { background: var(--p-raised); }
 
-  .sponsor-strip {
-    margin-top: 36px;
-    padding-top: 28px;
-    border-top: 1px solid var(--p-border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 24px;
-  }
-  .sponsor-copy {
-    max-width: 580px;
-    font-size: 14.5px;
-    line-height: 1.6;
-    color: var(--p-muted);
-  }
+  .sponsor-strip { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--p-border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+  .sponsor-copy { max-width: 580px; font-size: 14.5px; line-height: 1.6; color: var(--p-muted); }
   .sponsor-copy strong { color: var(--p-ink); }
 
-  footer {
-    padding: 24px 0 44px;
-    border-top: 1px solid var(--p-border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 20px;
-    font-size: 13px;
-    color: var(--p-muted);
-  }
+  footer { padding: 24px 0 44px; border-top: 1px solid var(--p-border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; font-size: 13px; color: var(--p-muted); }
   .footer-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   footer a { display: inline-flex; align-items: center; min-height: 44px; }
   footer a:hover { color: var(--p-ink); }
@@ -2489,16 +1919,9 @@
   }
 
   /* ── Stage Shadows & Mobile Rules (LAST so they override internal defaults cleanly) ── */
-  .stage-wrap {
-    max-width: 750px;
-    margin: 0 auto;
-  }
-  .nova-device-stage {
-    filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.45));
-  }
-  html[data-page-light="1"] .nova-device-stage {
-    filter: drop-shadow(0 22px 38px rgba(24, 23, 21, 0.22));
-  }
+  .stage-wrap { max-width: 750px; margin: 0 auto; }
+  .nova-device-stage { filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.45)); }
+  html[data-page-light="1"] .nova-device-stage { filter: drop-shadow(0 22px 38px rgba(24, 23, 21, 0.22)); }
   .mobile-meta-bar { display: none; }
   .mobile-pad { display: none; }
 
@@ -2509,68 +1932,25 @@
     .hero-intro { margin-bottom: 16px; }
     h1 { font-size: 29px; margin-bottom: 10px; }
     .hero-lead { font-size: 15px; margin-bottom: 16px; }
-    .hero-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
+    .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .hero-actions .btn-primary { grid-column: 1 / -1; width: 100%; }
     .hero-actions .btn-ghost { width: 100%; padding: 0 10px; }
 
-    /* Show the whole handheld cleanly without slicing thumbsticks in half */
-    .stage-viewport {
-      position: relative;
-      overflow: visible;
-      border-radius: 14px;
-    }
-    .nova-device-stage {
-      width: 100%;
-      margin-left: 0;
-      filter: none;
-      perspective: none;
-    }
+    .stage-viewport { position: relative; overflow: visible; border-radius: 14px; }
+    .nova-device-stage { width: 100%; margin-left: 0; filter: none; perspective: none; }
     .hw-layer { display: none; }
     .s-hints { display: none; }
 
-    .mobile-meta-bar {
-      display: block;
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--p-border);
-      background: var(--p-surface);
-    }
+    .mobile-meta-bar { display: block; margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--p-border); background: var(--p-surface); }
     .mm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .mm-title { font-size: 16px; font-weight: 600; color: var(--p-ink); }
     .mm-idx { font-family: var(--font-mono); font-size: 12.5px; color: var(--p-muted); }
     .mm-sys { font-size: 13px; color: var(--p-muted); margin-top: 2px; }
     .mm-note { font-size: 13px; color: var(--p-ink); margin-top: 6px; }
 
-    .mobile-pad {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .mpad-btn {
-      min-height: 44px;
-      min-width: 44px;
-      border-radius: 9px;
-      border: 1px solid var(--p-border-strong);
-      background: var(--p-surface);
-      color: var(--p-ink);
-      font-size: 13.5px;
-      font-weight: 550;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .mpad-btn[aria-pressed="true"] {
-      background: var(--p-accent);
-      color: var(--p-on-accent);
-      border-color: var(--p-accent);
-    }
+    .mobile-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .mpad-btn { min-height: 44px; min-width: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-ink); font-size: 13.5px; font-weight: 550; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .mpad-btn[aria-pressed="true"] { background: var(--p-accent); color: var(--p-on-accent); border-color: var(--p-accent); }
     .mpad-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 
     .action-strip { width: 100%; }
@@ -2607,14 +1987,16 @@
     <a class="brand" href="#">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-          <rect x="2.5" y="3" width="19" height="8" rx="2.4" fill="currentColor"/>
-          <rect x="4.5" y="13.5" width="15" height="7.5" rx="2" stroke="currentColor" stroke-width="2"/>
+          <rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2" fill="currentColor"/>
+          <rect x="13" y="2.5" width="8.5" height="8.5" rx="2" stroke="currentColor" stroke-width="1.9"/>
+          <rect x="2.5" y="13" width="8.5" height="8.5" rx="2" stroke="currentColor" stroke-width="1.9"/>
+          <rect x="13" y="13" width="8.5" height="8.5" rx="2" fill="currentColor" opacity="0.38"/>
         </svg>
       </span>
-      Flipside
+      Koma
     </a>
     <div class="nav-links">
-      <a class="nav-link hide-mob" href="#story">Experience</a>
+      <a class="nav-link hide-mob" href="#ecosystem">Ecosystem</a>
       <a class="nav-link hide-mob" href="#size">Size</a>
       <a class="nav-link" href="#install">Install</a>
       <a class="nav-link" href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">GitHub</a>
@@ -2626,11 +2008,11 @@
       <div class="hero-intro">
         <h1>Your handheld, like a console again.</h1>
         <p class="hero-lead">
-          Pick up your handheld and jump straight back into your game. Flipside is a 217 KiB native Android launcher with tactile 3D game cases you can flip to see where you left off, seven live skins, pure-black desk clocks, and native dual-screen support.
+          Pick up your handheld and jump straight back into your game. Koma is a 233 KiB native Android launcher with 3D save-state cases, seven live skins, built-in 2026 emulator setup, self-updates, Safe Mode, and a 4-surface dual-screen OS.
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-            Download Flipside <span class="mono-sub">Android 11+ &middot; 217 KiB</span>
+            Download Koma <span class="mono-sub">Android 11+ &middot; 233 KiB</span>
           </a>
           <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
             Obtainium
@@ -2650,12 +2032,12 @@
         </div>
 
         <div id="singleHardwareWrap">
-          <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive translucent crystal handheld running Flipside. Use Left and Right arrows to browse, L to flip case, C for Desk Clock, T for Skin.">
+          <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive translucent crystal handheld running Koma. Use Left and Right arrows to browse, L to flip case, C for Desk Clock, T for Skin.">
             <div class="nova-device-stage" id="deviceStage" data-device="nova">
               <img
                 class="nova-photo"
                 src="handheld-crystal.webp"
-                alt="Translucent crystal handheld running Flipside"
+                alt="Translucent crystal handheld running Koma"
                 width="1400"
                 height="693"
                 decoding="async"
@@ -2844,12 +2226,12 @@
         </div>
 
         <div id="dualHardwareWrap" hidden>
-          <div class="dual-stage-wrap" role="region" aria-label="Interactive dual-screen crystal clamshell running Flipside across top and bottom screens">
+          <div class="dual-stage-wrap" role="region" aria-label="Interactive dual-screen crystal clamshell running Koma across top cinema display and 4-surface bottom console">
             <div class="clamshell-shell">
               <img
                 class="clamshell-photo"
                 src="handheld-clamshell.webp"
-                alt="Open translucent crystal dual-screen clamshell handheld running Flipside"
+                alt="Open translucent crystal dual-screen clamshell handheld running Koma"
                 width="901"
                 height="909"
                 decoding="async"
@@ -2907,44 +2289,48 @@
       </div>
     </header>
 
-    <section id="story">
-      <h2>Built for the ritual of picking up a game.</h2>
+    <section id="ecosystem">
+      <h2>Ready for late-2026 handhelds, out of the box.</h2>
       <p class="sec-intro">
-        Try flipping Chrono Trigger above, or switch to Dual Screen Clamshell to explore the companion deck. Everything you touch here runs the same design system compiled into the Android app.
+        Try switching to <strong>Dual Screen Clamshell</strong> above: drag across the bottom screen to rotate the top 3D case, jump A-Z across the library, or spin the vernier Roulette wheel. Everything shown here is compiled straight into Koma.
       </p>
 
       <div class="story-grid">
         <div class="story-col">
-          <h3>Flip any case to remember where you stopped</h3>
+          <h3>2026 Emulators &amp; DroidDeck Setup Hub</h3>
           <p>
-            Pull L2 on any game to turn its box over. The back holds your latest save-state Polaroids and a short stopping note, so picking up an RPG three weeks later feels effortless.
+            Open <code>R2 &rarr; 2026 Emulators &amp; DroidDeck</code> inside Koma to see what is installed versus what your microSD folders need, jump straight to official GitHub releases, or export one Obtainium 2026 bundle JSON for automatic updates.
           </p>
         </div>
         <div class="story-col">
-          <h3>Seven faceplates and six pure-black desk clocks</h3>
+          <h3>Built-in SHA-256 Updates &amp; Safe Mode</h3>
           <p>
-            Morph instantly between OLED Noir, Archival Paper, Pocket DMG, Field 01, PS2 Midnight, PVM Broadcast, and Famicom Lacquer. Drop your handheld on a USB-C dock and it turns into a burn-in-safe desk clock.
+            Update Koma right inside the launcher with SHA-256 integrity checks before Android installs. If a corrupt image or bad display ever triggers rapid crashes, CrashGuard boots into Safe Mode with one-tap cache reset and an instant Android Home escape hatch.
           </p>
         </div>
         <div class="story-col">
-          <h3>Native single-screen and dual-screen play</h3>
+          <h3>3D Case Memory, Skins &amp; Dual-Screen OS</h3>
           <p>
-            Auto-scans internal storage and microSD across 25 systems with optional zero-key Libretro box art. On dual-screen clamshells, the lower touchscreen wakes up as a live companion deck, console drawer, and skin switcher.
+            Flip any game case over to browse save-state Polaroids and your stopping note, switch across seven WCAG AA material skins, dock into six pure-black OLED clocks, or drive the top screen directly from a 4-surface clamshell console deck.
           </p>
         </div>
+      </div>
+
+      <div class="stack-line">
+        <strong>Integrated official late-2026 stack:</strong> DroidDeck (ARM64 Steam / Proton / FEX), Obtainium, Syncthing-Fork, Winlator CMOD, GameHub, RetroArch, DuckStation, Flycast, NetherSX2, Dolphin, PPSSPP, Azahar (3DS), melonDS, Cemu (Wii U), Eden (Switch), and Vita3K.
       </div>
     </section>
 
     <section id="size">
       <h2>Quietly tiny, drawn to scale.</h2>
       <p class="sec-intro">
-        Other great Android handheld frontends bundle cross-platform engines and rich themes. Flipside takes the minimalist route: plain Java compiled straight to one Android Canvas with <code>javac</code>, <code>d8</code>, and <code>aapt2</code>, and tiny procedural audio synthesized at boot.
+        Other great Android handheld frontends bundle cross-platform engines and rich themes. Koma takes the minimalist route: plain Java compiled straight to one Android Canvas with <code>javac</code>, <code>d8</code>, and <code>aapt2</code>, and tiny procedural audio synthesized at boot.
       </p>
 
       <div class="scale-bars" id="scaleBars"></div>
 
       <div class="hw-note-block">
-        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On the earlier 169 KiB benchmark run on that device, Flipside cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, used <strong>93.1 MiB PSS</strong> on a 74-game shelf, and rendered <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen clamshell and 16:9 layouts are tested on Android's simulated secondary display until physical AYN Thor and Retroid Pocket 6 units are in hand.
+        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On the earlier 169 KiB benchmark run on that device, the shell cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, used <strong>93.1 MiB PSS</strong> on a 74-game shelf, and rendered <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen clamshell and 16:9 layouts are tested on Android's simulated secondary display until physical AYN Thor and Retroid Pocket 6 units are in hand.
         <div>
           <a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">
             Build notes and measurements in shell/README.md &rarr;
@@ -2954,7 +2340,7 @@
     </section>
 
     <section id="install">
-      <h2>Install Flipside</h2>
+      <h2>Install Koma</h2>
       <p class="sec-intro">
         Works on Android 11 and newer. Installs safely alongside any launcher you already use without modifying your ROMs or emulator settings.
       </p>
@@ -2963,24 +2349,24 @@
         <li class="install-step">
           <div class="step-num">01</div>
           <strong>Download the APK</strong>
-          <p>Grab <code>nova.apk</code> (217 KiB) directly on your handheld and open it to install Flipside.</p>
+          <p>Grab <code>nova.apk</code> (233 KiB) directly on your handheld and open it to install Koma.</p>
         </li>
         <li class="install-step">
           <div class="step-num">02</div>
-          <strong>Allow storage access</strong>
-          <p>Launch Flipside and grant All Files Access once so it can scan your microSD ROMs and box art.</p>
+          <strong>Run 2026 Setup &amp; scan</strong>
+          <p>Allow All Files Access so Koma scans your microSD ROMs, then open 2026 Emulators &amp; DroidDeck if anything is missing.</p>
         </li>
         <li class="install-step">
           <div class="step-num">03</div>
-          <strong>Keep it updated</strong>
-          <p>Import the Obtainium JSON for one-tap updates, or set Flipside as your Home app anytime in Settings.</p>
+          <strong>Stay updated effortlessly</strong>
+          <p>Use built-in <code>Check for updates</code> anytime, or import <code>obtainium.json</code> for hands-free updates.</p>
         </li>
       </ol>
 
       <div class="adb-heading">Or install from a computer with ADB</div>
       <div class="cmd-list">
         <div class="cmd-item">
-          <div class="cmd-label">Install Flipside</div>
+          <div class="cmd-label">Install Koma</div>
           <div class="cmd-box">
             <code id="cmdInstall">adb install -r nova.apk</code>
             <button class="copy-btn" data-copy="cmdInstall" type="button">Copy</button>
@@ -2994,7 +2380,7 @@
           </div>
         </div>
         <div class="cmd-item">
-          <div class="cmd-label">Optional: set Flipside as Android Default Home</div>
+          <div class="cmd-label">Optional: set Koma as Android Default Home</div>
           <div class="cmd-box">
             <code id="cmdHome">adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity</code>
             <button class="copy-btn" data-copy="cmdHome" type="button">Copy</button>
@@ -3004,7 +2390,7 @@
 
       <div class="sponsor-strip">
         <p class="sponsor-copy">
-          <strong>Free and open source.</strong> I built Flipside because I wanted my handheld to feel like a dedicated console again. Sponsors help fund real community test hardware like the AYN Thor and Retroid Pocket 6.
+          <strong>Free and open source.</strong> I built Koma because I wanted my handheld to feel like a dedicated console again. Sponsors help fund real community test hardware like the AYN Thor and Retroid Pocket 6.
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="https://github.com/sponsors/maxwellyoung" target="_blank" rel="noopener">
@@ -3019,10 +2405,10 @@
   </main>
 
   <footer>
-    <span>Flipside &middot; Open-source Android handheld launcher</span>
+    <span>Koma &middot; Open-source Android handheld launcher</span>
     <div class="footer-links">
       <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">Repository</a>
-      <a href="https://github.com/maxwellyoung/nova-library/releases/tag/v0.1.0-nova-shell" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/maxwellyoung/nova-library/releases" target="_blank" rel="noopener">Releases</a>
       <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">Build notes</a>
     </div>
   </footer>
@@ -4741,12 +4127,12 @@
     btn.setAttribute("aria-pressed", String(deskClockOpen));
   }
 
-  // Exact single-source byte records (zero exaggerated widths, honest KiB / MiB derived directly from raw bytes)
+  // Exact single-source byte records (zero exaggerated widths; honest KiB / MiB derived directly from bytes)
   const SIZE_RECORDS = [
     { name: "Cocoon", bytes: 218509596, source: "beta-3.12 published GitHub release APK" },
     { name: "ES-DE (Android)", bytes: 84304106, source: "APK file measured on Retroid Pocket Nova" },
     { name: "Pegasus", bytes: 18165810, source: "APK file measured on Retroid Pocket Nova" },
-    { name: "Flipside", bytes: 221740, source: "v0.1.0 signed APK (plain Java on Android Canvas)", highlight: true }
+    { name: "Koma", bytes: 238124, source: "v0.2.0 signed APK (includes Self-Update, Safe Mode, 2026 Setup Hub & 4-surface Dual-Screen OS)", highlight: true }
   ];
 
   function fmtBinaryBytes(b) {
@@ -4764,7 +4150,7 @@
         ? `<div class="scale-hairline" style="width:${pct.toFixed(4)}%"></div><span class="scale-tick-label">${pct.toFixed(2)}% of full bar (true to scale)</span>`
         : `<div class="scale-fill" style="width:${pct.toFixed(2)}%"></div>`;
       return `
-        <div class="scale-row${r.highlight ? " is-flipside" : ""}">
+        <div class="scale-row${r.highlight ? " is-koma" : ""}">
           <div class="scale-head">
             <span class="scale-name">${r.name}</span>
             <span class="scale-mb">${fmtBinaryBytes(r.bytes)}</span>
@@ -4778,12 +4164,18 @@
     }).join("");
   }
 
-  // Unified Hardware Mode Switcher: Single-Screen Crystal Handheld <-> Dual-Screen Crystal Clamshell
+  // Unified Hardware Mode Switcher: Single Screen <-> 4-Surface Dual Screen Clamshell
   let hwMode = "single";
-  let dualTab = 0; // 0 = DECK, 1 = SYSTEMS, 2 = MONITOR
+  let dualTab = 0; // 0 = DECK, 1 = JUMP, 2 = WHEEL, 3 = SYSTEM
   let dualSwapAB = false;
   let dualNotice = "";
   let dualNoticeTimer = null;
+  let dualScrubDeg = 0;
+  let dualActiveLetter = "";
+  let wheelPhase = 0;
+  let wheelSpinning = false;
+
+  const ALPHA_BUCKETS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
   function setDualNotice(msg) {
     dualNotice = msg;
@@ -4792,7 +4184,7 @@
     dualNoticeTimer = setTimeout(() => {
       dualNotice = "";
       renderDualClamshell();
-    }, 2600);
+    }, 2800);
   }
 
   function fitDualScreens() {
@@ -4808,18 +4200,64 @@
     }
   }
 
-  // Group GAMES by real console system for the native-faithful SYSTEMS console drawer
   function groupedSystems() {
     const map = new Map();
     GAMES.forEach((g, idx) => {
       if (!map.has(g.sys)) {
-        map.set(g.sys, { id: g.sys, shortName: g.sysShort, fullName: g.sysName, count: 0, firstIdx: idx, games: [] });
+        map.set(g.sys, { id: g.sys, shortName: g.sysShort, fullName: g.sysName, count: 0, firstIdx: idx });
       }
-      const entry = map.get(g.sys);
-      entry.count++;
-      entry.games.push({ game: g, idx });
+      map.get(g.sys).count++;
     });
     return Array.from(map.values());
+  }
+
+  function jumpToLetter(ch) {
+    dualActiveLetter = ch;
+    const upper = ch.toUpperCase();
+    let best = -1;
+    for (let i = 0; i < GAMES.length; i++) {
+      const c0 = (GAMES[i].title || "").trim().charAt(0).toUpperCase();
+      if (upper === "#") {
+        if (c0 < "A" || c0 > "Z") { best = i; break; }
+      } else if (c0 === upper) {
+        best = i; break;
+      }
+    }
+    if (best < 0 && upper !== "#") {
+      // Nearest alphabetical match
+      let minDist = 999;
+      for (let i = 0; i < GAMES.length; i++) {
+        const c0 = (GAMES[i].title || "").trim().charAt(0).toUpperCase();
+        const d = Math.abs(c0.charCodeAt(0) - upper.charCodeAt(0));
+        if (d < minDist) { minDist = d; best = i; }
+      }
+    }
+    if (best >= 0) {
+      selectGame(best, true);
+    } else {
+      renderDualClamshell();
+    }
+  }
+
+  function spinDualWheel() {
+    if (wheelSpinning) return;
+    wheelSpinning = true;
+    const steps = 11 + Math.floor(Math.random() * 6);
+    let step = 0;
+    function tick() {
+      step++;
+      wheelPhase = (wheelPhase + 1) % 24;
+      selectGame((index + 1) % GAMES.length, true);
+      if (step < steps) {
+        const delay = 48 + Math.round((step / steps) * (step / steps) * 210);
+        setTimeout(tick, delay);
+      } else {
+        wheelSpinning = false;
+        Synth.confirm();
+        setDualNotice(`Roulette landed on ${GAMES[index].title}`);
+      }
+    }
+    tick();
   }
 
   function renderDualClamshell() {
@@ -4849,22 +4287,18 @@
       el.dataset.skin = t.id;
     });
 
-    // 1. TOP 16:9 SCREEN (760 x 406 logical canvas) - Same Flipside OS shelf, synced 1:1 with case flip & Desk Clock
+    // 1. TOP 16:9 CINEMA SHOWCASE STAGE (760 x 406 logical canvas)
     if (deskClockOpen) {
       const f = CLOCK_FACES[deskClockIdx] || CLOCK_FACES[0];
-      topCanvas.innerHTML = `
-        <div class="dual-top-clock">
-          ${deskClockMarkup(f.id, false)}
-        </div>
-      `;
+      topCanvas.innerHTML = `<div class="dual-top-clock">${deskClockMarkup(f.id, false)}</div>`;
     } else {
-      // Build rolling window of 4 covers keeping the focused game always visible & centered-left
       const total = GAMES.length;
       const win = [];
       for (let off = -1; off <= 3; off++) {
         const gi = (index + off + total) % total;
         win.push({ item: GAMES[gi], gi, active: off === 0 });
       }
+      const rotStyle = dualScrubDeg ? `transform: perspective(900px) rotateY(${dualScrubDeg}deg);` : "";
       topCanvas.innerHTML = `
         <div class="dt-bar">
           <span>CONTINUE &middot; ${index + 1} / ${GAMES.length}</span>
@@ -4875,7 +4309,7 @@
             const im = MEDIA[item.id] || {};
             if (active && flipped) {
               return `
-                <button type="button" class="dt-cover is-active is-flipped" data-dual-pick="${gi}" aria-label="${item.title} save-state case back">
+                <button type="button" class="dt-cover is-active is-flipped" data-dual-pick="${gi}" style="${rotStyle}" aria-label="${item.title} save-state case back">
                   <div class="dt-back-top"><span>${item.year} &middot; ${item.sysShort}</span><span>L2 FRONT</span></div>
                   <div class="dt-back-snap"><img src="${im.snap || im.box || ""}" alt="${item.title} saved frame"><span>SLOT 00</span></div>
                   <div class="dt-back-note">${item.note}</div>
@@ -4883,7 +4317,7 @@
               `;
             }
             return `
-              <button type="button" class="dt-cover${active ? " is-active" : ""}" data-dual-pick="${gi}" style="aspect-ratio:${item.ratio}" aria-label="${item.title}">
+              <button type="button" class="dt-cover${active ? " is-active" : ""}" data-dual-pick="${gi}" style="aspect-ratio:${item.ratio};${active ? rotStyle : ""}" aria-label="${item.title}">
                 <img src="${im.box || ""}" alt="${item.title} cover">
               </button>
             `;
@@ -4906,7 +4340,7 @@
       });
     }
 
-    // 2. BOTTOM 8:7 TOUCH CONSOLE (620 x 478 logical canvas) - Faithful 1:1 twin of DualScreenPresentation.java
+    // 2. BOTTOM 8:7 TOUCH CONSOLE (620 x 478 logical canvas) - 1:1 Twin of 4-Surface DualScreenPresentation.java
     if (deskClockOpen) {
       const now = new Date();
       const hrs = now.getHours() % 12 || 12;
@@ -4915,7 +4349,7 @@
       botCanvas.innerHTML = `
         <button type="button" class="db-standby" id="dualWakeClockBtn">
           <div class="db-standby-time">${hrs}:${mins} ${ampm}</div>
-          <div class="db-standby-sub">DUAL OLED STANDBY &middot; 88% &middot; TAP TO WAKE</div>
+          <div class="db-standby-sub">KOMA DUAL STANDBY &middot; 88% &middot; TAP TO WAKE</div>
         </button>
       `;
       const wakeBtn = botCanvas.querySelector("#dualWakeClockBtn");
@@ -4940,10 +4374,10 @@
             <button type="button" class="db-fav-btn${isFav ? " on" : ""}" data-db-fav aria-pressed="${isFav}">${isFav ? "★ FAV" : "☆ FAV"}</button>
           </div>
         </div>
-        <div class="db-tm-card">
+        <div class="db-tm-card" id="dbScrubPad">
           <div class="db-tm-head">
-            <span>TIME MACHINE &middot; TAP TO RESUME</span>
-            <button type="button" class="db-flip-mini" data-db-flip>${flipped ? "Front cover" : "Flip case"}</button>
+            <span>DRAG TO ROTATE TOP 3D CASE &middot; TIME MACHINE</span>
+            <button type="button" class="db-flip-mini" data-db-flip>${flipped ? "Front cover" : "Flip 3D case"}</button>
           </div>
           <button type="button" class="db-polaroid" data-db-state>
             <img src="${snapSrc}" alt="${g.title} saved frame">
@@ -4958,9 +4392,6 @@
     } else if (dualTab === 1) {
       const systems = groupedSystems();
       bodyHtml = `
-        <button type="button" class="db-roulette-strip" data-db-roulette>
-          SPIN MECHANICAL ROULETTE ON TOP DISPLAY
-        </button>
         <div class="db-sys-grid">
           ${systems.map((sys) => {
             const active = sys.id === g.sys;
@@ -4972,6 +4403,32 @@
             `;
           }).join("")}
         </div>
+        <div class="db-alpha-wrap">
+          <div class="db-slab-kicker">120 HZ INSTANT A-Z LIBRARY JUMP</div>
+          <div class="db-alpha-strip" role="group" aria-label="Jump library by letter">
+            ${ALPHA_BUCKETS.map((ch) => `
+              <button type="button" class="db-alpha-btn${dualActiveLetter === ch ? " on" : ""}" data-db-alpha="${ch}">${ch}</button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    } else if (dualTab === 2) {
+      const ticks = [];
+      for (let i = -8; i <= 8; i++) {
+        const idxT = (i + wheelPhase + 24) % 5;
+        const major = idxT === 0;
+        ticks.push(`<span class="db-tick${major ? " major" : ""}${i === 0 ? " center" : ""}"></span>`);
+      }
+      bodyHtml = `
+        <div class="db-wheel-drum">
+          <div class="db-slab-kicker">MECHANICAL ROULETTE &middot; DRIVES TOP DISPLAY</div>
+          <div class="db-wheel-ticks" aria-hidden="true">${ticks.join("")}</div>
+          <div class="db-wheel-cur">${g.title}</div>
+          ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : `<div class="db-wheel-sub">${g.sysName} &middot; ${g.year}</div>`}
+        </div>
+        <button type="button" class="db-spin-btn" data-db-spin ${wheelSpinning ? "disabled" : ""}>
+          ${wheelSpinning ? "SPINNING..." : "SPIN ROULETTE ON TOP DISPLAY"}
+        </button>
       `;
     } else {
       bodyHtml = `
@@ -4990,34 +4447,40 @@
             `).join("")}
           </div>
         </div>
-        <div class="db-ctrl-rows">
-          <button type="button" class="db-ctrl-row" data-db-swap>
-            <span>Confirm button layout</span>
-            <strong>${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</strong>
+        <div class="db-util-grid">
+          <button type="button" class="db-util-btn" data-db-swap>
+            <strong>Confirm Buttons</strong><span>${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
           </button>
-          <button type="button" class="db-ctrl-row" data-db-clock>
-            <span>Enter OLED Desk Clock</span>
-            <strong>Stand mode</strong>
+          <button type="button" class="db-util-btn" data-db-clock>
+            <strong>OLED Desk Clock</strong><span>Pure #000 stand mode</span>
+          </button>
+          <button type="button" class="db-util-btn" data-db-update>
+            <strong>Check for Updates</strong><span>SHA-256 verified APK</span>
+          </button>
+          <button type="button" class="db-util-btn" data-db-setup>
+            <strong>2026 Emulators</strong><span>DroidDeck, Eden, Azahar...</span>
           </button>
         </div>
+        ${dualNotice ? `<div class="db-notice" role="status">${dualNotice}</div>` : ""}
       `;
     }
 
     botCanvas.innerHTML = `
       <div class="db-hinge-rule"></div>
       <div class="db-top">
-        <div><span class="db-brand">FLIPSIDE DUAL</span><span class="db-skin-tag"> &middot; ${t.name.toUpperCase()}</span></div>
+        <div><span class="db-brand">KOMA DUAL</span><span class="db-skin-tag"> &middot; ${t.name.toUpperCase()}</span></div>
         <div class="db-clock-tag">88% &middot; 120 Hz</div>
       </div>
       <div class="db-body">${bodyHtml}</div>
-      <div class="db-dock" role="tablist" aria-label="Dual screen companion tabs">
+      <div class="db-dock" role="tablist" aria-label="Dual screen companion surfaces">
         <button type="button" class="db-tab${dualTab === 0 ? " on" : ""}" data-db-tab="0" role="tab" aria-selected="${dualTab === 0}">DECK</button>
-        <button type="button" class="db-tab${dualTab === 1 ? " on" : ""}" data-db-tab="1" role="tab" aria-selected="${dualTab === 1}">SYSTEMS</button>
-        <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">MONITOR</button>
+        <button type="button" class="db-tab${dualTab === 1 ? " on" : ""}" data-db-tab="1" role="tab" aria-selected="${dualTab === 1}">JUMP</button>
+        <button type="button" class="db-tab${dualTab === 2 ? " on" : ""}" data-db-tab="2" role="tab" aria-selected="${dualTab === 2}">WHEEL</button>
+        <button type="button" class="db-tab${dualTab === 3 ? " on" : ""}" data-db-tab="3" role="tab" aria-selected="${dualTab === 3}">SYSTEM</button>
       </div>
     `;
 
-    // Wire bottom screen interactions (moving focus cleanly when switching views)
+    // Wire 4-surface interactions cleanly with proper focus preservation
     botCanvas.querySelectorAll("[data-db-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         dualTab = Number(btn.dataset.dbTab);
@@ -5027,6 +4490,35 @@
         if (activeTab) activeTab.focus();
       });
     });
+
+    // Live horizontal drag scrub on DECK rotates the 3D case on the TOP display!
+    const scrubPad = botCanvas.querySelector("#dbScrubPad");
+    if (scrubPad) {
+      let dragging = false, startX = 0;
+      scrubPad.addEventListener("pointerdown", (ev) => {
+        if (ev.target.closest("button")) return;
+        dragging = true;
+        startX = ev.clientX;
+        scrubPad.setPointerCapture(ev.pointerId);
+      });
+      scrubPad.addEventListener("pointermove", (ev) => {
+        if (!dragging) return;
+        const dx = ev.clientX - startX;
+        dualScrubDeg = Math.max(-75, Math.min(75, dx * 0.65));
+        const activeCover = topCanvas.querySelector(".dt-cover.is-active");
+        if (activeCover) activeCover.style.transform = `perspective(900px) rotateY(${dualScrubDeg}deg)`;
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        const shouldFlip = Math.abs(dualScrubDeg) > 36;
+        dualScrubDeg = 0;
+        if (shouldFlip) toggleFlip();
+        else renderDualClamshell();
+      };
+      scrubPad.addEventListener("pointerup", endDrag);
+      scrubPad.addEventListener("pointercancel", endDrag);
+    }
 
     const playEl = botCanvas.querySelector("[data-db-play]");
     if (playEl) playEl.addEventListener("click", () => {
@@ -5042,21 +4534,13 @@
       Synth.confirm();
       setDualNotice(`Preview: resuming ${g.title} (Slot 00)`);
     });
-    const rouEl = botCanvas.querySelector("[data-db-roulette]");
-    if (rouEl) rouEl.addEventListener("click", () => {
-      const nextIdx = (index + 1 + Math.floor(Math.random() * (GAMES.length - 1))) % GAMES.length;
-      selectGame(nextIdx, true);
-      dualTab = 0;
-      setDualNotice(`Preview: roulette landed on ${GAMES[nextIdx].title}`);
-    });
     botCanvas.querySelectorAll("[data-db-sys]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const sysId = btn.dataset.dbSys;
         const sysGames = GAMES.map((item, gi) => ({ item, gi })).filter((x) => x.item.sys === sysId);
         if (sysGames.length) {
           const curPos = sysGames.findIndex((x) => x.gi === index);
-          const pick = sysGames[(curPos + 1) % sysGames.length];
-          selectGame(pick.gi, true);
+          selectGame(sysGames[(curPos + 1) % sysGames.length].gi, true);
         }
         dualTab = 0;
         renderDualClamshell();
@@ -5064,6 +4548,11 @@
         if (nextPlay) nextPlay.focus();
       });
     });
+    botCanvas.querySelectorAll("[data-db-alpha]").forEach((btn) => {
+      btn.addEventListener("click", () => jumpToLetter(btn.dataset.dbAlpha));
+    });
+    const spinEl = botCanvas.querySelector("[data-db-spin]");
+    if (spinEl) spinEl.addEventListener("click", spinDualWheel);
     botCanvas.querySelectorAll("[data-db-skin]").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyTheme(Number(btn.dataset.dbSkin), true);
@@ -5081,6 +4570,16 @@
     });
     const clkEl = botCanvas.querySelector("[data-db-clock]");
     if (clkEl) clkEl.addEventListener("click", () => openDeskClock());
+    const updEl = botCanvas.querySelector("[data-db-update]");
+    if (updEl) updEl.addEventListener("click", () => {
+      Synth.confirm();
+      setDualNotice("Preview: Koma v0.2.0 is up to date (SHA-256 verified)");
+    });
+    const setEl = botCanvas.querySelector("[data-db-setup]");
+    if (setEl) setEl.addEventListener("click", () => {
+      Synth.tick();
+      setDualNotice("Preview: 16 official 2026 tools (DroidDeck, Eden, Azahar, NetherSX2...)");
+    });
 
     fitDualScreens();
   }

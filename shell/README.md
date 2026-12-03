@@ -1,12 +1,12 @@
-# Flipside
+# Koma
 
-**A fast, tiny, tactile Android 11+ launcher built to make your handheld feel like a dedicated console.**
+**A fast, tiny, tactile Android 11+ handheld launcher built to make your handheld feel like a dedicated console.**
 
 Written in plain Java directly on one Android `Canvas` (`javac` + `d8` + `aapt2` + `apksigner`, no Gradle, no Kotlin runtime, no third-party libraries, no ads, and no telemetry).
 
 - **Live interactive showcase (single-screen and dual-screen clamshell):** [nova-shell-lac.vercel.app](https://nova-shell-lac.vercel.app)
-- **Latest signed APK (`217 KiB` / `221,740 B`):** [GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk)
-- **Automatic updates via Obtainium:** import [`obtainium.json`](../obtainium.json)
+- **Latest signed APK (`232.5 KiB` / `238,124 B`, `v0.2.0`):** [GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk)
+- **Automatic updates:** Built-in in-app updater (SHA-256 verified) or Obtainium ([`obtainium.json`](../obtainium.json))
 
 *(The Android package ID stays `info.maxwellyoung.nova` so existing installs update cleanly in place.)*
 
@@ -16,23 +16,21 @@ Written in plain Java directly on one Android `Canvas` (`javac` + `d8` + `aapt2`
 
 | Handheld / Class | Panel & Logical Canvas | Support Status |
 | --- | --- | --- |
-| **Retroid Pocket Nova / Mini** | `1280x960` 4:3 120Hz AMOLED (`W = 1280`) | Primary test hardware (tested directly on device as active Android Default Home) |
-| **AYN Thor / Dual-Screen Clamshells** | `1920x1080` top + `1240x1080` (8:7) touch bottom | Native `DisplayManager` + `Presentation` bottom console (`DECK` with box art & Polaroid save states, `SYSTEMS` console drawer, `MONITOR` live telemetry & 7-skin faceplate switcher); tested on Android 13 simulated secondary display |
+| **Retroid Pocket Nova / Mini** | `1280x960` 4:3 120Hz AMOLED (`W = 1280`) | Primary test hardware (tested daily on device as active Android Default Home) |
+| **AYN Thor / Dual-Screen Clamshells** | `1920x1080` top + `1240x1080` (8:7) touch bottom | Native 4-surface `Presentation` companion OS (`DECK` 3D case scrub + Polaroids, `JUMP` console drawer + A-Z scrubber, `WHEEL` touch-spinnable Roulette, `SYSTEM` telemetry + 7-skin faceplates + updates + 2026 setup); tested on Android 13 simulated secondary display |
 | **Retroid Pocket 6, RP5, Flip 2, AYN Odin 2** | `1920x1080` 16:9 120Hz AMOLED (`W = 1707`) | Edge-to-edge widescreen cover shelf, Nintendo/Xbox A-B button swap; layout host-tested |
 | **Anbernic RG Cube / Pocket DMG / Pocket Micro** | `1:1` (`W = 960`) and `3:2` (`W = 1440`) | Responsive canvas layout; host-tested |
 
 ---
 
-## What Makes Flipside Feel Different
+## Built-In Quality of Life & Launch Ecosystem
 
-- **3D Case Flip & Save-State Memory (`L2`, `LastFrame.java`):** Pull `L2` to flip any game case over and see up to 5 real save-state Polaroids (RetroArch, DuckStation, NetherSX2, Dolphin, PPSSPP), read your short stopping note, or jump straight back into a saved slot.
-- **Native Dual-Screen Companion (`DualScreenPresentation.java`):** Stays completely dormant on single-screen handhelds. On dual-screen clamshells, the lower touchscreen wakes up as a live touch deck with cover art, tap-to-resume save states, a grouped console drawer, hardware telemetry, and direct 7-skin faceplate switching.
-- **7 Tactile Hardware Skins (`Themes.java`):** Instant 180 ms morph across 7 WCAG AA (`>= 4.5:1`) material systems: **OLED Noir**, **Field 01**, **PS2 Midnight**, **Archival Paper**, **PVM Broadcast**, **Pocket DMG**, and **Famicom Lacquer**.
-- **6 Pure-`#000` OLED Desk Clocks:** **Split-Flap**, **Field 01 Dial**, **PVM Timecode**, **DMG Matrix**, **Archival Serif**, and **Midnight Monolith** with burn-in-safe pixel orbit and optional USB-C dock stand mode.
-- **Zero-Config 25-System microSD Auto-Scan (`AutoScan.java`):** Reads internal storage and external microSD ROM folders across 25 consoles, plus existing ES-DE `gamelist.xml`, RetroArch `Named_Boxarts`, and Pegasus `metadata.txt`.
-- **Opt-In Zero-Key Box Art (`ArtFetcher.java`):** Offline by default. Trigger **Fetch missing box art** from the `R2` Command Palette to pull covers directly from `thumbnails.libretro.com` with no API keys or PC setup.
-- **Procedural 24 kHz Acoustics & Haptics (`Synth.java`):** Zero bundled audio files. Tiny per-console clicks and matching vibration waveforms synthesized at boot, automatically softened late at night.
-- **True Android Default Home (`ROLE_HOME`):** Uses standard AOSP launcher flags so clearing Recents always returns cleanly to Flipside.
+- **Built-In In-App Updates (`SelfUpdate.java`):** Opt-in update checker right inside the `R2` Command Palette and Dual-Screen System deck. Fetches GitHub Releases over HTTPS, verifies SHA-256 digests, and hands verified APKs straight to Android's package installer.
+- **Automatic Self-Heal Safe Mode (`CrashGuard.java`):** Tracks rapid startup crashes in app-private storage. If Koma crashes twice within 30 seconds, the next boot automatically opens Safe Mode (pausing dual-screen presentation and custom art decodes) with one-tap art cache reset, update check, and an instant Android Home Settings escape hatch.
+- **Integrated Late-2026 Emulator & DroidDeck Setup Hub (`SetupHub.java`):** Built right into Koma using 100% official upstream links. Inspects what is installed vs what your microSD ROMs need across **DroidDeck** (native ARM64 Steam/Proton/FEX), **Obtainium**, **Syncthing-Fork**, **Winlator CMOD**, **GameHub**, **RetroArch**, **DuckStation**, **Flycast**, **NetherSX2**, **Dolphin**, **PPSSPP**, **Azahar (3DS)**, **melonDS**, **Cemu (Wii U)**, **Eden (Switch)**, and **Vita3K**, plus one-tap **Export Obtainium 2026 Pack (`koma-2026-pack.json`)**.
+- **3D Case Flip & Save-State Memory (`L2`, `LastFrame.java`):** Pull `L2` (or swipe across the lower touchscreen on dual-screen handhelds) to flip any game case over and browse up to 5 real save-state Polaroids plus your short stopping note.
+- **7 Tactile Hardware Skins & 6 Pure-`#000` OLED Desk Clocks (`Themes.java`):** Instant 180 ms morph across 7 WCAG AA material skins (OLED Noir, Field 01, PS2 Midnight, Archival Paper, PVM Broadcast, Pocket DMG, Famicom Lacquer) plus burn-in-safe USB-C stand clocks.
+- **Zero-Config 25-System microSD Scan & Opt-In Box Art (`AutoScan.java`, `ArtFetcher.java`):** Scans internal + external SD ROMs automatically and pulls missing covers on request from `thumbnails.libretro.com` with zero API keys.
 
 ---
 
@@ -40,14 +38,14 @@ Written in plain Java directly on one Android `Canvas` (`javac` + `d8` + `aapt2`
 
 ### On Your Handheld (Easiest)
 1. Download `nova.apk` from [GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk) and open it on Android 11+.
-2. Launch **Flipside** and tap **Allow All Files Access** so it can scan your ROM folders and box art.
-3. Optional: import [`obtainium.json`](../obtainium.json) in Obtainium for one-tap updates.
+2. Launch **Koma** and grant **All Files Access** so it can scan your ROM folders and box art.
+3. Open **R2 -> 2026 Emulators & DroidDeck** to install missing emulators or export the Obtainium 2026 pack, and **R2 -> Check for updates** anytime.
 
 ### Via ADB
 ```sh
 adb install -r nova.apk
 adb shell appops set info.maxwellyoung.nova MANAGE_EXTERNAL_STORAGE allow
-# Optional: set Flipside as Android Default Home immediately
+# Optional: set Koma as Android Default Home immediately
 adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity
 ```
 
@@ -55,14 +53,14 @@ adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity
 Requires JDK 11+ and Android SDK (`build-tools` + `android-33` or newer):
 ```sh
 cd shell && bash build.sh
-# Runs 363 pure-Java host checks, compiles with -Xlint:all -Werror, outputs shell/outputs/nova.apk
+# Runs pure-Java host checks, compiles with -Xlint:all -Werror, outputs shell/outputs/nova.apk
 ```
 
 ---
 
 ## Build Notes & Measurements
 
-- **Host test suite:** `363/363` pure-Java checks pass under `-Xlint:all -Werror` (WCAG AA contrast, responsive multi-aspect math, `AutoScan`, `ArtFetcher`, `DualScreenMath`, `Overrides`, `LastFrame`, `Prefs`, `History`, `Shelves`, `Notebook`, `StorageAudit`).
-- **On-device testing (Retroid Pocket Nova, Android 13, QCS8550, `1280x960` 120Hz):** Installed and tested as active Android Default Home (`type=home`, clean logcat), simulated `1240x1080` `DualScreenPresentation` crash-free, 7 skins / 6 Desk Clocks / Roulette / Play Log / 3D Case Flip / emulator launches checked on device.
+- **Host test suite:** Pure-Java logic tests cover WCAG AA contrast, responsive multi-aspect math, `AutoScan`, `ArtFetcher`, `DualScreenMath`, `SelfUpdate`, `CrashGuard`, `SetupHub`, `Overrides`, `LastFrame`, `Prefs`, `History`, `Shelves`, `Notebook`, and `StorageAudit` under `-Xlint:all -Werror`.
+- **On-device testing (Retroid Pocket Nova, Android 13, QCS8550, `1280x960` 120Hz):** Tested daily as active Android Default Home (`type=home`, clean logcat), simulated `1240x1080` `DualScreenPresentation` crash-free.
 - **Benchmark run (Retroid Pocket Nova, measured on the earlier `169 KiB` reference build):** `122 ms` median cold start, `24 ms` warm return, `93.1 MiB` PSS RAM on a 74-game shelf, `0 / 462` janky frames at `60 Hz` (`p99 9 ms`).
 - **Open hardware work:** Hands-on tuning on physical Retroid Pocket 6 and physical AYN Thor dual AMOLED hardware once devices are in hand.

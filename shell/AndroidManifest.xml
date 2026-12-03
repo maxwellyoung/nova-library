@@ -14,8 +14,10 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Custom micro-waveform haptics (cartridge seat, roulette ticks, edge stops). -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Strictly opt-in: only used when the user triggers Fetch missing box art (thumbnails.libretro.com). -->
+    <!-- Strictly opt-in: only used when the user triggers Fetch missing box art or Check for updates. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Strictly opt-in: lets the built-in self-updater launch Android's package installer for verified APKs. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="@string/app_name"

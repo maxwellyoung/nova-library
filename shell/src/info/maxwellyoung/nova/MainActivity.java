@@ -67,6 +67,12 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private String cachedDefaultHomeLabel = "Other";
     private final java.util.concurrent.atomic.AtomicBoolean artFetchRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean artFetchCancel = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean updateRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private boolean safeModeActive;
+    private String safeModeReason = "";
+    private final Runnable markStableBoot = () -> {
+        if (!safeModeActive) CrashGuard.markStable(crashStateFile());
+    };
     private DisplayManager displayManager;
     private DualScreenPresentation dualScreen;
     private int dualDisplayId = -1;
@@ -178,10 +184,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        installCrashGuard();
+        CrashGuard.State cg = CrashGuard.load(crashStateFile());
+        safeModeActive = cg.safeMode;
+        safeModeReason = cg.lastError;
         launcher = new Launcher(this);
         synth = new Synth(this);
         SharedPreferences sp = getPreferences(MODE_PRIVATE);
-        preferredTheme = Themes.byId(sp.getString("theme", "obsidian"));
+        preferredTheme = safeModeActive ? Themes.NOIR : Themes.byId(sp.getString("theme", "obsidian"));
         prefs.clock24h = sp.contains("clock_24h")
             ? sp.getBoolean("clock_24h", false)
             : DateFormat.is24HourFormat(this);
@@ -211,9 +221,48 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensors != null) accelSensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (safeModeActive) {
+            view.openSafeMode();
+        } else {
+            ui.postDelayed(markStableBoot, 10_000L);
+        }
+    }
+
+    private File crashStateFile() {
+        return new File(getFilesDir(), "crash-guard.tsv");
+    }
+
+    private File crashLogFile() {
+        File ext = getExternalFilesDir(null);
+        return new File(ext != null ? ext : getFilesDir(), "crash-latest.txt");
+    }
+
+    private String currentAppVersion() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi != null && pi.versionName != null ? pi.versionName : "0.1.0";
+        } catch (Exception e) {
+            return "0.1.0";
+        }
+    }
+
+    private void installCrashGuard() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        final File stFile = crashStateFile();
+        final File lgFile = crashLogFile();
+        final String ver = currentAppVersion();
+        final int sdk = android.os.Build.VERSION.SDK_INT;
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            CrashGuard.recordCrash(stFile, lgFile, System.currentTimeMillis(), ver, sdk, error);
+            if (prev != null) prev.uncaughtException(thread, error);
+        });
     }
 
     private void refreshDualScreen() {
+        if (safeModeActive) {
+            dismissDualScreen();
+            return;
+        }
         if (displayManager == null) return;
         Display[] pres = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
         Display target = null;
@@ -438,10 +487,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     }
 
     private void load() {
+        if (safeModeActive) {
+            if (view != null) view.openSafeMode();
+            return;
+        }
         saveCopies = null;
         if (!Environment.isExternalStorageManager()) {
-            view.notice("Welcome to Flipside",
-                "Grant All Files Access once so Flipside can auto-scan 25 console folders across internal storage and microSD, "
+            view.notice("Welcome to Koma",
+                "Grant All Files Access once so Koma can auto-scan 25 console folders across internal storage and microSD, "
                     + "import existing box art, and verify installed emulators before Play.");
             return;
         }
@@ -875,7 +928,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     @Override public void onDualPlay(Catalogue.Game game) { play(game); }
     @Override public void onDualPlayState(Catalogue.Game game, int slot, boolean autoState) { playWithState(game, slot, autoState); }
     @Override public void onDualToggleFavourite(Catalogue.Game game) { if (view != null) view.toggleFavouriteGame(game); }
+    @Override public void onDualFlipCase() { if (view != null) view.flipFromCompanion(); }
+    @Override public void onDualFlipPeek(float fraction) { if (view != null) view.flipPeekFromCompanion(fraction); }
     @Override public void onDualOpenSystem(String systemId) { if (view != null) view.openSystemFromCompanion(systemId); }
+    @Override public void onDualJumpLetter(char letter) { if (view != null) view.jumpLetterFromCompanion(letter); }
     @Override public void onDualOpenRoulette() { if (view != null) view.openRouletteFromCompanion(); }
     @Override public void onDualCycleSkin() {
         Themes.Palette next = Themes.step(preferredTheme, 1);
@@ -895,6 +951,124 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         syncDualScreen();
     }
     @Override public void onDualToggleDeskClock() { if (view != null) view.toggleDeskClockFromCompanion(); }
+    @Override public void onDualCheckUpdates() { checkForUpdates(); }
+    @Override public void onDualOpenSetupHub() { if (view != null) view.openSetupHub(); }
+
+    @Override public void checkForUpdates() {
+        if (!updateRunning.compareAndSet(false, true)) {
+            if (view != null) view.say("Update check already running...");
+            return;
+        }
+        final String curVer = currentAppVersion();
+        if (view != null) view.say("Checking GitHub Releases (v" + curVer + ")...");
+        background(() -> {
+            try {
+                SelfUpdate.Release rel = SelfUpdate.fetchLatest(curVer);
+                if (rel == null) {
+                    ui.post(() -> { if (view != null) view.say("No APK asset found on latest release"); });
+                    return;
+                }
+                if (!rel.isNewer) {
+                    ui.post(() -> { if (view != null) view.say("Koma v" + curVer + " is up to date"); });
+                    return;
+                }
+                ui.post(() -> { if (view != null) view.say("Downloading Koma " + rel.tag + "..."); });
+                File dest = new File(new File(getCacheDir(), "update"), rel.apkName);
+                SelfUpdate.downloadApk(rel, dest);
+                ui.post(() -> launchApkInstaller(dest, rel.tag));
+            } catch (Exception e) {
+                final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                ui.post(() -> { if (view != null) view.say("Update check failed: " + msg); });
+            } finally {
+                updateRunning.set(false);
+            }
+        });
+    }
+
+    private void launchApkInstaller(File apkFile, String tag) {
+        try {
+            Uri uri = FilesProvider.uriFor(apkFile);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            if (view != null) view.say("Installing Koma " + tag);
+        } catch (RuntimeException e) {
+            if (view != null) view.say("Could not open Android installer: " + e.getMessage());
+        }
+    }
+
+    @Override public void openExternalUrl(String url) {
+        if (url == null || url.isEmpty()) return;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (RuntimeException e) {
+            if (view != null) view.say("No browser available to open " + url);
+        }
+    }
+
+    @Override public void exportObtainiumPack() {
+        background(() -> {
+            try {
+                File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (dlDir != null && !dlDir.isDirectory()) dlDir.mkdirs();
+                File out = new File(dlDir != null ? dlDir : getFilesDir(), "koma-2026-pack.json");
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                    fos.write(SetupHub.buildObtainiumPackJson().getBytes(StandardCharsets.UTF_8));
+                }
+                ui.post(() -> {
+                    if (view != null) view.say("Saved Obtainium pack to Download/koma-2026-pack.json");
+                });
+            } catch (Exception e) {
+                ui.post(() -> {
+                    if (view != null) view.say("Could not export Obtainium pack: " + e.getMessage());
+                });
+            }
+        });
+    }
+
+    @Override public void clearArtCache() {
+        background(() -> {
+            int deleted = 0;
+            File cache = getCacheDir();
+            if (cache != null && cache.isDirectory()) deleted += deleteChildren(cache);
+            File box = boxartDir();
+            if (box != null && box.isDirectory()) deleted += deleteChildren(box);
+            final int count = deleted;
+            ui.post(() -> {
+                if (view != null) view.say("Cleared " + count + " cached files cleanly");
+            });
+        });
+    }
+
+    private static int deleteChildren(File dir) {
+        int n = 0;
+        File[] kids = dir.listFiles();
+        if (kids == null) return 0;
+        for (File k : kids) {
+            if (k.isDirectory()) n += deleteChildren(k);
+            if (k.delete()) n++;
+        }
+        return n;
+    }
+
+    @Override public void relaunchNormalFromSafeMode() {
+        CrashGuard.exitSafeMode(crashStateFile());
+        safeModeActive = false;
+        safeModeReason = "";
+        if (view != null) {
+            view.home();
+            view.say("Safe Mode cleared; reloading library");
+        }
+        load();
+        refreshDualScreen();
+        ui.postDelayed(markStableBoot, 10_000L);
+    }
+
+    @Override public boolean isSafeMode() { return safeModeActive; }
+    @Override public String safeModeSummary() { return safeModeReason; }
     @Override public Launcher.Readiness dualReadiness(Catalogue.Game game) { return readiness(game); }
     @Override public boolean dualIsFavourite(Catalogue.Game game) {
         return library != null && shelves != null && game != null && library.isFavourite(game, shelves);

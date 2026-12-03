@@ -86,6 +86,13 @@ public final class NovaView extends View {
         void stopFetchingArt();
         void onFocusChanged(Catalogue.Game focused, boolean curtainActive);
         StorageAudit.Report scanStorage();
+        void checkForUpdates();
+        void openExternalUrl(String url);
+        void exportObtainiumPack();
+        void clearArtCache();
+        void relaunchNormalFromSafeMode();
+        boolean isSafeMode();
+        String safeModeSummary();
     }
 
     static final float H = 960f;
@@ -105,7 +112,7 @@ public final class NovaView extends View {
         if (w > 0 && h > 0) updateLogicalWidth(w, h);
     }
 
-    enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE, STORAGE, HOTKEYS, SETTINGS, PLAYLOG }
+    enum Kind { HOME, SYSTEM, DETAILS, APPS, NOTICE, ALL, COLLECTIONS, LIST, PICKER, KEYBOARD, NOTES, SAVES, PALETTE, ROULETTE, STORAGE, HOTKEYS, SETTINGS, PLAYLOG, SETUP_HUB, SAFE_MODE }
 
     /** What the on-screen keyboard edits. done() returns true to close the keyboard, false to keep the draft open. */
     interface KeyTarget {
@@ -332,6 +339,57 @@ public final class NovaView extends View {
     public void toggleDeskClockFromCompanion() {
         if (isCurtainActive()) wake();
         else enterDeskClock();
+    }
+
+    public void flipFromCompanion() {
+        wake();
+        toggleFlip();
+    }
+
+    public void flipPeekFromCompanion(float fraction) {
+        wake();
+        setFlipPeek(fraction);
+    }
+
+    public void jumpLetterFromCompanion(char letter) {
+        if (library == null) return;
+        wake();
+        while (stack.size() > 1) stack.remove(stack.size() - 1);
+        List<Catalogue.Game> row = activeHomeDeck().games;
+        if (row.isEmpty()) return;
+        char target = Character.toUpperCase(letter);
+        int best = -1;
+        for (int i = 0; i < row.size(); i++) {
+            String t = row.get(i).setTitle();
+            if (t == null || t.isEmpty()) continue;
+            char c0 = Character.toUpperCase(t.charAt(0));
+            if (target == '#') {
+                if (c0 < 'A' || c0 > 'Z') { best = i; break; }
+            } else if (c0 >= target) {
+                best = i;
+                break;
+            }
+        }
+        if (best >= 0) {
+            Screen home = stack.get(0);
+            home.focus = best;
+            home.focusId = null;
+            home.followFocus = true;
+            tickSound(row.get(best).systemId());
+            invalidate();
+        }
+    }
+
+    public void openSetupHub() {
+        wake();
+        if (!stack.isEmpty() && stack.get(stack.size() - 1).kind == Kind.SETUP_HUB) return;
+        push(new Screen(Kind.SETUP_HUB, null, null, null, null));
+    }
+
+    public void openSafeMode() {
+        stack.clear();
+        stack.add(new Screen(Kind.SAFE_MODE, null, null, null, null));
+        invalidate();
     }
 
     public void toggleFavouriteGame(Catalogue.Game g) {
@@ -1546,6 +1604,8 @@ public final class NovaView extends View {
             case ROULETTE: drawRoulette(c, s, now); break;
             case STORAGE: drawStorage(c, s); break;
             case HOTKEYS: drawHotkeys(c, s); break;
+            case SETUP_HUB: drawSetupHub(c, s); break;
+            case SAFE_MODE: drawSafeMode(c, s); break;
             case SETTINGS: drawSettings(c, s); break;
             case PLAYLOG: drawPlayLog(c, s); break;
         }
@@ -2867,7 +2927,7 @@ public final class NovaView extends View {
 
     private void drawHome(Canvas c, Screen s) {
         if (library == null) {
-            header(c, "Flipside");
+            header(c, "Koma");
             return;
         }
         List<HomeDeck> decks = homeDecks();
@@ -3442,7 +3502,21 @@ public final class NovaView extends View {
             }
         }
 
-        // 4. Storage & unified Hotkeys (Nova-specific utilities)
+        // 4. Storage, 2026 Setup Hub, Self-Update & Hotkeys
+        titles.add("2026 Emulators & DroidDeck");
+        subs.add("Official links + one-tap Obtainium bundle export");
+        icons.add("@apps");
+        acts.add(() -> {
+            stack.remove(stack.size() - 1);
+            push(new Screen(Kind.SETUP_HUB, null, null, null, null));
+        });
+        titles.add("Check for updates");
+        subs.add("GitHub Releases with SHA-256 verification");
+        icons.add("@settings");
+        acts.add(() -> {
+            stack.remove(stack.size() - 1);
+            host.checkForUpdates();
+        });
         titles.add("Storage");
         subs.add(storageReport != null
             ? StorageAudit.formatBytes(storageReport.freeBytes) + " free · ROMs, saves & leftovers"
@@ -6549,8 +6623,76 @@ public final class NovaView extends View {
         hints(c, "A", "Check copy", "B", "Back");
     }
 
+    private void drawSetupHub(Canvas c, final Screen s) {
+        header(c, "2026 Emulators & Tools");
+        para(c, "Official upstream releases for late-2026 Android handhelds (DroidDeck, Obtainium, Syncthing, RetroArch, Eden, Azahar, NetherSX2, Dolphin, Cemu, Winlator). Zero mirrors, zero ROMs.", 64, 116, 19f, cQuiet(), W - 128, 2);
+        java.util.Set<String> present = new java.util.HashSet<>();
+        if (library != null) present.addAll(library.systems());
+        List<SetupHub.StatusItem> items = SetupHub.evaluate(pkg -> host.isAppInstalled(pkg), present);
+        List<Row> rows = new ArrayList<>();
+        Row packRow = new Row();
+        packRow.title = "Export Obtainium 2026 Bundle (koma-2026-pack.json)";
+        packRow.note = "Writes official Obtainium pack to /sdcard/Download for 1-tap auto-updating";
+        packRow.select = () -> host.exportObtainiumPack();
+        rows.add(packRow);
+
+        Row updRow = new Row();
+        updRow.title = "Check for Koma update now";
+        updRow.note = "Fetches latest GitHub release and verifies SHA-256 before Android install";
+        updRow.select = () -> host.checkForUpdates();
+        rows.add(updRow);
+
+        for (final SetupHub.StatusItem item : items) {
+            Row r = new Row();
+            r.title = (item.installed ? "✓ " : (item.needed ? "● " : "○ ")) + item.entry.name + "  [" + item.badge() + "]";
+            r.note = item.entry.category + " · " + item.entry.role;
+            r.warn = item.needed && !item.installed;
+            r.select = () -> host.openExternalUrl(item.entry.url);
+            rows.add(r);
+        }
+        drawRows(c, s, rows, 196, 10, 0);
+        hints(c, "A", "Open official release", "B", "Back");
+    }
+
+    private void drawSafeMode(Canvas c, final Screen s) {
+        header(c, "Koma Safe Mode");
+        String reason = host.safeModeSummary();
+        String msg = "Koma noticed repeated startup crashes and switched to Safe Mode so you are never trapped. "
+            + "Dual-screen presentation and custom art decoding are paused."
+            + (reason != null && !reason.isEmpty() ? (" Last error: " + reason) : "");
+        para(c, msg, 64, 118, 20f, cQuiet(), W - 128, 3);
+        List<Row> rows = new ArrayList<>();
+
+        Row r1 = new Row();
+        r1.title = "Continue in normal mode";
+        r1.note = "Clears Safe Mode and reloads your game library";
+        r1.select = () -> host.relaunchNormalFromSafeMode();
+        rows.add(r1);
+
+        Row r2 = new Row();
+        r2.title = "Clear art & temp cache (safe)";
+        r2.note = "Removes cached thumbnails without touching ROMs, saves, or stopping notes";
+        r2.select = () -> host.clearArtCache();
+        rows.add(r2);
+
+        Row r3 = new Row();
+        r3.title = "Check for a Koma update";
+        r3.note = "Download a newer verified build from GitHub Releases";
+        r3.select = () -> host.checkForUpdates();
+        rows.add(r3);
+
+        Row r4 = new Row();
+        r4.title = "Open Android Home settings";
+        r4.note = "Switch your Default Home app immediately at any time";
+        r4.select = () -> host.openHomeSettings();
+        rows.add(r4);
+
+        drawRows(c, s, rows, 224, 6, 0);
+        hints(c, "A", "Run recovery action");
+    }
+
     private void drawNotice(Canvas c, Screen s) {
-        header(c, "Flipside");
+        header(c, "Koma");
         float maxW = Math.min(W - 128f, 920f);
         float y = para(c, s.title, 64, 186, 44, cInk(), maxW, 2);
         y = para(c, s.body, 64, y + 18, 22.5f, cQuiet(), maxW, 4);

@@ -28,22 +28,32 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Native secondary-display Presentation for dual-screen Android handhelds (AYN Thor 1240x1080
- * bottom AMOLED, AYANEO Pocket DS, Retroid Dual Screen add-on, or external display).
- * Stays completely dormant on single-screen handhelds. Renders a touch-first Deck, Systems Dock,
- * and live Hardware Monitor synced to the top screen's active skin and focused game.
+ * Native 4-surface secondary-display Presentation for dual-screen Android handhelds
+ * (AYN Thor 1240x1080 bottom AMOLED, AYANEO Pocket DS, Retroid Dual Screen add-on).
+ * Stays completely dormant on single-screen handhelds.
+ *
+ * Surfaces:
+ * 0. DECK   - Live 3D case scrub/flip controller for the top display + Time Machine Polaroids + PLAY/FAV.
+ * 1. JUMP   - Grouped console drawer + 120 Hz A-Z instant library scrubber strip.
+ * 2. WHEEL  - Touch-spinnable physical vernier Roulette wheel synced to the top display.
+ * 3. SYSTEM - Telemetry + 7-skin tactile faceplate switcher + button layout + Updates + 2026 Setup Hub.
  */
 public final class DualScreenPresentation extends Presentation {
     public interface Listener {
         void onDualPlay(Catalogue.Game game);
         void onDualPlayState(Catalogue.Game game, int slot, boolean autoState);
         void onDualToggleFavourite(Catalogue.Game game);
+        void onDualFlipCase();
+        void onDualFlipPeek(float fraction);
         void onDualOpenSystem(String systemId);
+        void onDualJumpLetter(char letter);
         void onDualOpenRoulette();
         void onDualCycleSkin();
         void onDualSelectSkin(int index);
         void onDualToggleSwapAB();
         void onDualToggleDeskClock();
+        void onDualCheckUpdates();
+        void onDualOpenSetupHub();
         Launcher.Readiness dualReadiness(Catalogue.Game game);
         boolean dualIsFavourite(Catalogue.Game game);
         String dualStoppingNote(Catalogue.Game game);
@@ -120,7 +130,7 @@ public final class DualScreenPresentation extends Presentation {
         private final SimpleDateFormat fmt24 = new SimpleDateFormat("HH:mm", Locale.getDefault());
         private final Date clockDate = new Date();
 
-        private Themes.Palette theme = Themes.OBSIDIAN;
+        private Themes.Palette theme = Themes.NOIR;
         private Library library;
         private Catalogue.Game focused;
         private boolean curtainActive;
@@ -135,14 +145,24 @@ public final class DualScreenPresentation extends Presentation {
 
         private final RectF playBtn = new RectF();
         private final RectF favBtn = new RectF();
+        private final RectF flipBtn = new RectF();
+        private final RectF scrubArea = new RectF();
+        private final RectF sysGridBounds = new RectF();
+        private final RectF alphaStrip = new RectF();
+        private final RectF wheelSpinBtn = new RectF();
         private final RectF skinBtn = new RectF();
-        private final List<RectF> skinSwatchHits = new ArrayList<>();
         private final RectF swapBtn = new RectF();
         private final RectF clockBtn = new RectF();
-        private final RectF rouletteBtn = new RectF();
+        private final RectF updateBtn = new RectF();
+        private final RectF setupBtn = new RectF();
         private final List<RectF> thumbHits = new ArrayList<>();
-        private final RectF sysGridBounds = new RectF();
+        private final List<RectF> skinSwatchHits = new ArrayList<>();
         private final List<String> sysIds = new ArrayList<>();
+
+        private boolean scrubbingCase = false;
+        private float scrubStartX = 0f;
+        private float lastScrubFrac = 0f;
+        private char activeJumpLetter = 0;
 
         CompanionView(Context ctx, Listener listener) {
             super(ctx);
@@ -241,26 +261,26 @@ public final class DualScreenPresentation extends Presentation {
             }
 
             c.drawColor(theme.ground);
-            // Subtle skin-matched hairline along hinge edge
             p.setColor(theme.accent);
             p.setAlpha(theme.light ? 180 : 120);
             c.drawRect(0f, 0f, w, 3f, p);
             p.setAlpha(255);
             float pad = Math.max(24f, w * 0.032f);
-            float dockH = Math.max(78f, h * 0.105f);
+            float dockH = Math.max(76f, h * 0.10f);
             float dockTop = h - pad - dockH;
-            float contentBottom = dockTop - 20f;
+            float contentBottom = dockTop - 18f;
 
-            // Top micro-header: FLIPSIDE DUAL · Active Skin · Clock + Battery
             drawTopStrip(c, pad, w - pad, pad + 26f);
 
-            float bodyTop = pad + 54f;
+            float bodyTop = pad + 52f;
             if (tab == DualScreenMath.TAB_DECK) {
                 drawDeckTab(c, pad, bodyTop, w - pad, contentBottom);
-            } else if (tab == DualScreenMath.TAB_SYSTEMS) {
-                drawSystemsTab(c, pad, bodyTop, w - pad, contentBottom);
+            } else if (tab == DualScreenMath.TAB_JUMP) {
+                drawJumpTab(c, pad, bodyTop, w - pad, contentBottom);
+            } else if (tab == DualScreenMath.TAB_WHEEL) {
+                drawWheelTab(c, pad, bodyTop, w - pad, contentBottom);
             } else {
-                drawMonitorTab(c, pad, bodyTop, w - pad, contentBottom);
+                drawSystemTab(c, pad, bodyTop, w - pad, contentBottom);
             }
 
             drawBottomDock(c, pad, dockTop, w - pad, h - pad);
@@ -278,7 +298,7 @@ public final class DualScreenPresentation extends Presentation {
             p.setTypeface(monoBold);
             p.setColor(0xFF8892A0);
             c.drawText(t, w / 2f - p.measureText(t) / 2f + dx, h / 2f + dy, p);
-            String sub = "DUAL OLED STANDBY" + (batteryPct >= 0 ? (" · " + batteryPct + "%") : "");
+            String sub = "KOMA DUAL STANDBY" + (batteryPct >= 0 ? (" · " + batteryPct + "%") : "");
             p.setTextSize(20f);
             p.setTypeface(mono);
             p.setColor(0xFF454C56);
@@ -289,8 +309,8 @@ public final class DualScreenPresentation extends Presentation {
             p.setTypeface(monoBold);
             p.setTextSize(19f);
             p.setColor(theme.accent);
-            c.drawText("FLIPSIDE DUAL", left, baseline, p);
-            float nw = p.measureText("FLIPSIDE DUAL");
+            c.drawText("KOMA DUAL", left, baseline, p);
+            float nw = p.measureText("KOMA DUAL");
             p.setTypeface(mono);
             p.setColor(theme.quiet);
             c.drawText(" · " + theme.name.toUpperCase(Locale.ROOT), left + nw, baseline, p);
@@ -298,7 +318,7 @@ public final class DualScreenPresentation extends Presentation {
             clockDate.setTime(System.currentTimeMillis());
             Prefs pr = listener.dualPrefs();
             String clk = (pr != null && pr.clock24h ? fmt24 : fmt12).format(clockDate);
-            String rightStr = (batteryPct >= 0 ? ((charging ? "⚡ " : "") + batteryPct + "% · ") : "") + clk;
+            String rightStr = (batteryPct >= 0 ? ((charging ? "CHG " : "") + batteryPct + "% · ") : "") + clk;
             p.setColor(theme.ink);
             c.drawText(rightStr, right - p.measureText(rightStr), baseline, p);
 
@@ -309,183 +329,174 @@ public final class DualScreenPresentation extends Presentation {
         private void drawDeckTab(Canvas c, float left, float top, float right, float bottom) {
             playBtn.setEmpty();
             favBtn.setEmpty();
+            flipBtn.setEmpty();
             thumbHits.clear();
             float r = Math.min(16f, theme.tileRadius);
 
             if (focused == null) {
                 p.setTypeface(bold);
-                p.setTextSize(30f);
+                p.setTextSize(28f);
                 p.setColor(theme.quiet);
-                String msg = "Select a game on the top display";
+                String msg = "Pick a game on the top screen";
                 c.drawText(msg, (left + right) / 2f - p.measureText(msg) / 2f, (top + bottom) / 2f, p);
                 return;
             }
 
-            // Card 1: Focused Game Header + 1-tap PLAY & FAV
-            float headH = 164f;
+            // Top console card: Cover + Title + PLAY / FAV
+            float headH = 156f;
             RectF card = new RectF(left, top, right, top + headH);
             fillSlab(c, card, r, false);
 
-            float btnW = Math.min(200f, (right - left) * 0.24f);
-            playBtn.set(right - 20f - btnW, top + 20f, right - 20f, top + 92f);
+            float btnW = Math.min(196f, (right - left) * 0.24f);
+            playBtn.set(right - 18f - btnW, top + 18f, right - 18f, top + 86f);
             p.setColor(theme.accent);
             c.drawRoundRect(playBtn, Math.min(12f, r), Math.min(12f, r), p);
             p.setTypeface(bold);
-            p.setTextSize(26f);
+            p.setTextSize(25f);
             p.setColor(inkOn(theme.accent));
             String playTxt = "PLAY";
             c.drawText(playTxt, playBtn.centerX() - p.measureText(playTxt) / 2f, playBtn.centerY() + 9f, p);
 
             boolean isFav = listener.dualIsFavourite(focused);
-            favBtn.set(right - 20f - btnW, top + 104f, right - 20f, top + headH - 16f);
+            favBtn.set(right - 18f - btnW, top + 96f, right - 18f, top + headH - 16f);
             fillSlab(c, favBtn, Math.min(10f, r), isFav);
             p.setTypeface(bold);
-            p.setTextSize(19f);
+            p.setTextSize(18f);
             p.setColor(isFav ? theme.star : theme.ink);
             String favTxt = isFav ? "★ FAVOURITE" : "☆ FAVOURITE";
-            c.drawText(favTxt, favBtn.centerX() - p.measureText(favTxt) / 2f, favBtn.centerY() + 7f, p);
+            c.drawText(favTxt, favBtn.centerX() - p.measureText(favTxt) / 2f, favBtn.centerY() + 6f, p);
 
-            float textLeft = left + 22f;
+            float textLeft = left + 20f;
             if (coverBmp != null && !coverBmp.isRecycled()) {
-                float ch = headH - 32f;
+                float ch = headH - 30f;
                 float aspect = Math.max(0.62f, Math.min(1.45f, coverBmp.getWidth() / (float) Math.max(1, coverBmp.getHeight())));
-                float cw = Math.min(148f, ch * aspect);
-                RectF covRect = new RectF(left + 18f, top + 16f, left + 18f + cw, top + 16f + ch);
+                float cw = Math.min(142f, ch * aspect);
+                RectF covRect = new RectF(left + 16f, top + 15f, left + 16f + cw, top + 15f + ch);
                 c.drawBitmap(coverBmp, null, covRect, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.5f);
                 p.setColor(theme.borderStrong);
                 c.drawRoundRect(covRect, 6f, 6f, p);
                 p.setStyle(Paint.Style.FILL);
-                textLeft = covRect.right + 20f;
+                textLeft = covRect.right + 18f;
             }
-            float textMax = playBtn.left - textLeft - 20f;
+            float textMax = playBtn.left - textLeft - 18f;
             p.setTypeface(monoBold);
-            p.setTextSize(17f);
+            p.setTextSize(16f);
             p.setColor(theme.accent);
             c.drawText(trim(focused.systemName().toUpperCase(Locale.ROOT), textMax), textLeft, top + 36f, p);
-
             p.setTypeface(bold);
-            p.setTextSize(34f);
+            p.setTextSize(32f);
             p.setColor(theme.ink);
-            c.drawText(trim(focused.setTitle(), textMax), textLeft, top + 82f, p);
-
+            c.drawText(trim(focused.setTitle(), textMax), textLeft, top + 78f, p);
             Launcher.Readiness rd = listener.dualReadiness(focused);
             p.setTypeface(sans);
-            p.setTextSize(20f);
+            p.setTextSize(19f);
             p.setColor(rd != null && rd.ready ? theme.ok : theme.warn);
-            String rdStr = rd != null ? ((rd.ready ? "● Ready · " : "● ") + rd.reason) : "Checking route…";
-            c.drawText(trim(rdStr, textMax), textLeft, top + 120f, p);
+            String rdStr = rd != null ? ((rd.ready ? "● Ready · " : "● ") + rd.reason) : "Checking route...";
+            c.drawText(trim(rdStr, textMax), textLeft, top + 114f, p);
 
-            String meta = focused.get("developer");
-            String genre = focused.get("genre");
-            if (!genre.isEmpty()) meta = meta.isEmpty() ? genre : (meta + " · " + genre);
-            if (library != null) {
-                String hist = library.historyText(focused);
-                if (!hist.isEmpty()) meta = meta.isEmpty() ? hist : (meta + " · " + hist);
-            }
-            if (!meta.isEmpty()) {
-                p.setTypeface(mono);
-                p.setTextSize(17f);
-                p.setColor(theme.quiet);
-                c.drawText(trim(meta, textMax), textLeft, top + 148f, p);
-            }
-
-            // Card 2: Time Machine Instant-Film Polaroids OR Stopping Note & Synopsis
-            float midTop = card.bottom + 18f;
+            // Interactive 3D Case Scrub & Time Machine Polaroid Stage
+            float midTop = card.bottom + 16f;
             RectF mid = new RectF(left, midTop, right, bottom);
-            fillSlab(c, mid, r, false);
+            scrubArea.set(mid);
+            fillSlab(c, mid, r, scrubbingCase);
 
             p.setTypeface(monoBold);
-            p.setTextSize(17f);
+            p.setTextSize(16f);
             p.setColor(theme.quiet);
-            String secLabel = thumbs.isEmpty() ? "GAME DOSSIER & NOTES" : "TIME MACHINE · TAP POLAROID TO RESUME";
-            c.drawText(secLabel, mid.left + 22f, mid.top + 34f, p);
+            String secLabel = thumbs.isEmpty()
+                ? "DRAG TO ROTATE TOP 3D CASE · NOTES"
+                : "TIME MACHINE · TAP POLAROID OR DRAG TO FLIP TOP CASE";
+            c.drawText(secLabel, mid.left + 20f, mid.top + 34f, p);
+
+            flipBtn.set(mid.right - 178f, mid.top + 12f, mid.right - 16f, mid.top + 52f);
+            fillSlab(c, flipBtn, 8f, true);
+            p.setTypeface(monoBold);
+            p.setTextSize(16f);
+            p.setColor(theme.accent);
+            String fLbl = "FLIP 3D CASE";
+            c.drawText(fLbl, flipBtn.centerX() - p.measureText(fLbl) / 2f, flipBtn.centerY() + 6f, p);
 
             if (!thumbs.isEmpty()) {
                 int n = Math.min(3, thumbs.size());
-                float gap = 18f;
-                float innerW = mid.width() - 44f - (n - 1) * gap;
+                float gap = 16f;
+                float innerW = mid.width() - 40f - (n - 1) * gap;
                 float tw = innerW / n;
-                float thTop = mid.top + 52f;
-                float thBot = mid.bottom - 22f;
+                float thTop = mid.top + 62f;
+                float thBot = mid.bottom - 18f;
                 for (int i = 0; i < n; i++) {
                     FrameThumb ft = thumbs.get(i);
-                    float tx = mid.left + 22f + i * (tw + gap);
+                    float tx = mid.left + 20f + i * (tw + gap);
                     RectF tile = new RectF(tx, thTop, tx + tw, thBot);
                     thumbHits.add(tile);
-                    // Instant-film Polaroid frame (warm matte cream stock + dark ink caption strip)
                     p.setColor(0xFFF4F0E8);
                     c.drawRoundRect(tile, 8f, 8f, p);
-                    RectF imgRect = new RectF(tile.left + 10f, tile.top + 10f, tile.right - 10f, tile.bottom - 52f);
+                    RectF imgRect = new RectF(tile.left + 10f, tile.top + 10f, tile.right - 10f, tile.bottom - 48f);
                     p.setColor(0xFF101216);
                     c.drawRect(imgRect, p);
                     if (ft.bmp != null && !ft.bmp.isRecycled()) {
                         c.drawBitmap(ft.bmp, null, imgRect, p);
                     }
                     p.setTypeface(monoBold);
-                    p.setTextSize(16f);
+                    p.setTextSize(15f);
                     p.setColor(ft.isState ? 0xFF181715 : 0xFF525660);
                     String cap = ft.isState ? ("▶ " + ft.label) : ft.label;
-                    c.drawText(trim(cap, tile.width() - 20f), tile.left + 12f, tile.bottom - 18f, p);
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(ft.isState ? 2f : 1.2f);
-                    p.setColor(ft.isState ? theme.accent : 0x44181715);
-                    c.drawRoundRect(tile, 8f, 8f, p);
-                    p.setStyle(Paint.Style.FILL);
+                    c.drawText(trim(cap, tile.width() - 20f), tile.left + 12f, tile.bottom - 16f, p);
                 }
             } else {
-                float y = mid.top + 74f;
+                float y = mid.top + 86f;
                 String note = listener.dualStoppingNote(focused);
                 if (note != null && !note.isEmpty()) {
                     p.setTypeface(bold);
-                    p.setTextSize(22f);
+                    p.setTextSize(21f);
                     p.setColor(theme.accent);
-                    c.drawText("Stopping note:", mid.left + 22f, y, p);
-                    y += 32f;
+                    c.drawText("Stopping note:", mid.left + 20f, y, p);
+                    y += 30f;
                     p.setTypeface(sans);
-                    p.setTextSize(22f);
+                    p.setTextSize(21f);
                     p.setColor(theme.ink);
-                    y = drawWrappedSimple(c, note, mid.left + 22f, y, mid.width() - 44f, 30f, 3);
-                    y += 18f;
+                    y = drawWrappedSimple(c, note, mid.left + 20f, y, mid.width() - 40f, 28f, 3);
+                    y += 14f;
                 }
-                String desc = focused.get("description");
-                if (desc == null || desc.isEmpty()) desc = focused.get("summary");
-                if (desc == null || desc.isEmpty()) {
-                    desc = "Tap PLAY above to launch on the primary screen, or save a RetroArch state to populate Time Machine Polaroids right here.";
-                }
+                String desc = "Swipe left or right anywhere here to rotate the 3D game case on the top display, or save a RetroArch state to fill this filmstrip.";
                 p.setTypeface(sans);
-                p.setTextSize(21f);
+                p.setTextSize(20f);
                 p.setColor(theme.quiet);
-                drawWrappedSimple(c, desc, mid.left + 22f, y, mid.width() - 44f, 30f, 7);
+                drawWrappedSimple(c, desc, mid.left + 20f, y, mid.width() - 40f, 28f, 5);
             }
         }
 
-        private void drawSystemsTab(Canvas c, float left, float top, float right, float bottom) {
+        private void drawJumpTab(Canvas c, float left, float top, float right, float bottom) {
             sysIds.clear();
-            rouletteBtn.setEmpty();
             float r = Math.min(14f, theme.tileRadius);
-            if (library != null) {
-                sysIds.addAll(library.systems());
-            }
-            // Quick Roulette strip across top of Systems Dock
-            rouletteBtn.set(left, top, right, top + 64f);
-            fillSlab(c, rouletteBtn, r, true);
-            p.setTypeface(bold);
-            p.setTextSize(22f);
-            p.setColor(theme.accent);
-            String rTxt = "SPIN MECHANICAL ROULETTE ON TOP DISPLAY";
-            c.drawText(rTxt, rouletteBtn.centerX() - p.measureText(rTxt) / 2f, rouletteBtn.centerY() + 8f, p);
+            if (library != null) sysIds.addAll(library.systems());
 
-            float gTop = rouletteBtn.bottom + 18f;
-            sysGridBounds.set(left, gTop, right, bottom);
+            // Bottom A-Z 120 Hz Instant Jump Scrubber Strip
+            float alphaH = 74f;
+            alphaStrip.set(left, bottom - alphaH, right, bottom);
+            fillSlab(c, alphaStrip, r, false);
+            p.setTypeface(monoBold);
+            p.setTextSize(15f);
+            float stepW = (alphaStrip.width() - 24f) / DualScreenMath.ALPHA_BUCKETS.length();
+            for (int i = 0; i < DualScreenMath.ALPHA_BUCKETS.length(); i++) {
+                char ch = DualScreenMath.ALPHA_BUCKETS.charAt(i);
+                float cx = alphaStrip.left + 12f + stepW * (i + 0.5f);
+                boolean hi = ch == activeJumpLetter;
+                p.setColor(hi ? theme.accent : theme.quiet);
+                String s = String.valueOf(ch);
+                c.drawText(s, cx - p.measureText(s) / 2f, alphaStrip.centerY() + 6f, p);
+            }
+
+            // Grouped Console Drawer above the A-Z strip
+            sysGridBounds.set(left, top, right, alphaStrip.top - 16f);
             if (sysIds.isEmpty()) return;
 
             int cols = DualScreenMath.systemGridCols(sysGridBounds.width(), sysGridBounds.height());
             float gap = 14f;
-            int maxRows = Math.min((int) Math.ceil(sysIds.size() / (double) cols), 5);
+            int maxRows = Math.min((int) Math.ceil(sysIds.size() / (double) cols), 4);
             float cellW = (sysGridBounds.width() - (cols - 1) * gap) / cols;
-            float cellH = Math.min(118f, (sysGridBounds.height() - (maxRows - 1) * gap) / maxRows);
+            float cellH = Math.min(110f, (sysGridBounds.height() - (maxRows - 1) * gap) / maxRows);
             int maxShow = Math.min(sysIds.size(), cols * maxRows);
 
             for (int i = 0; i < maxShow; i++) {
@@ -497,23 +508,62 @@ public final class DualScreenPresentation extends Presentation {
                 boolean active = focused != null && id.equalsIgnoreCase(focused.systemId());
                 fillSlab(c, cell, r, active);
                 p.setTypeface(bold);
-                p.setTextSize(23f);
+                p.setTextSize(22f);
                 p.setColor(active ? theme.accent : theme.ink);
                 String name = library != null ? library.shortName(id) : id.toUpperCase(Locale.ROOT);
                 c.drawText(trim(name, cellW - 28f), cell.left + 16f, cell.centerY() - 2f, p);
                 p.setTypeface(mono);
-                p.setTextSize(17f);
+                p.setTextSize(16f);
                 p.setColor(theme.quiet);
                 int cnt = library != null ? library.browse(id).size() : 0;
-                c.drawText(cnt + (cnt == 1 ? " game" : " games"), cell.left + 16f, cell.centerY() + 26f, p);
+                c.drawText(cnt + (cnt == 1 ? " game" : " games"), cell.left + 16f, cell.centerY() + 24f, p);
             }
         }
 
-        private void drawMonitorTab(Canvas c, float left, float top, float right, float bottom) {
+        private void drawWheelTab(Canvas c, float left, float top, float right, float bottom) {
+            float r = Math.min(16f, theme.tileRadius);
+            RectF drum = new RectF(left, top, right, bottom - 110f);
+            fillSlab(c, drum, r, false);
+
+            // Physical vernier roulette drum ticks
+            p.setTypeface(monoBold);
+            p.setTextSize(17f);
+            p.setColor(theme.quiet);
+            String title = "MECHANICAL ROULETTE · FLICK OR TAP TO SPIN";
+            c.drawText(title, drum.centerX() - p.measureText(title) / 2f, drum.top + 42f, p);
+
+            float midY = drum.centerY() + 10f;
+            p.setColor(theme.borderStrong);
+            for (int i = -10; i <= 10; i++) {
+                float tx = drum.centerX() + i * 34f;
+                if (tx < drum.left + 32f || tx > drum.right - 32f) continue;
+                float hTick = (i % 5 == 0) ? 56f : 28f;
+                p.setColor(i == 0 ? theme.accent : theme.borderStrong);
+                c.drawRect(tx - 1.5f, midY - hTick, tx + 1.5f, midY + hTick, p);
+            }
+            if (focused != null) {
+                p.setTypeface(bold);
+                p.setTextSize(30f);
+                p.setColor(theme.ink);
+                String cur = trim(focused.setTitle(), drum.width() - 60f);
+                c.drawText(cur, drum.centerX() - p.measureText(cur) / 2f, drum.bottom - 34f, p);
+            }
+
+            wheelSpinBtn.set(left, drum.bottom + 18f, right, bottom);
+            p.setColor(theme.accent);
+            c.drawRoundRect(wheelSpinBtn, r, r, p);
+            p.setTypeface(bold);
+            p.setTextSize(26f);
+            p.setColor(inkOn(theme.accent));
+            String sLbl = "SPIN ROULETTE ON TOP DISPLAY";
+            c.drawText(sLbl, wheelSpinBtn.centerX() - p.measureText(sLbl) / 2f, wheelSpinBtn.centerY() + 9f, p);
+        }
+
+        private void drawSystemTab(Canvas c, float left, float top, float right, float bottom) {
             float r = Math.min(14f, theme.tileRadius);
-            float gap = 18f;
+            float gap = 14f;
             float cardW = (right - left - gap * 2f) / 3f;
-            float statH = 148f;
+            float statH = 112f;
 
             String[] labels = {"REFRESH", "THERMAL", "POWER"};
             String[] vals = {
@@ -525,38 +575,34 @@ public final class DualScreenPresentation extends Presentation {
                 RectF box = new RectF(left + i * (cardW + gap), top, left + i * (cardW + gap) + cardW, top + statH);
                 fillSlab(c, box, r, false);
                 p.setTypeface(monoBold);
-                p.setTextSize(16f);
+                p.setTextSize(15f);
                 p.setColor(theme.quiet);
-                c.drawText(labels[i], box.left + 20f, box.top + 36f, p);
+                c.drawText(labels[i], box.left + 18f, box.top + 32f, p);
                 p.setTypeface(monoBold);
-                p.setTextSize(34f);
+                p.setTextSize(30f);
                 p.setColor(i == 0 ? theme.accent : theme.ink);
-                c.drawText(vals[i], box.left + 20f, box.top + 102f, p);
+                c.drawText(vals[i], box.left + 18f, box.top + 84f, p);
             }
 
-            // Tactile 7-skin faceplate switcher + hardware action rows
-            float btnTop = top + statH + 22f;
-            float skinRowH = Math.min(138f, (bottom - btnTop - 32f) * 0.42f);
-            float btnH = Math.min(104f, (bottom - btnTop - skinRowH - 32f) / 2f);
-            Prefs pr = listener.dualPrefs();
-
-            skinBtn.set(left, btnTop, right, btnTop + skinRowH);
+            // 7-skin tactile faceplate switcher
+            float skinTop = top + statH + 16f;
+            float skinRowH = 122f;
+            skinBtn.set(left, skinTop, right, skinTop + skinRowH);
             fillSlab(c, skinBtn, r, false);
             p.setTypeface(monoBold);
-            p.setTextSize(16f);
+            p.setTextSize(15f);
             p.setColor(theme.quiet);
-            c.drawText("FACEPLATE SKIN · " + theme.name.toUpperCase(Locale.ROOT), skinBtn.left + 22f, skinBtn.top + 32f, p);
+            c.drawText("FACEPLATE SKIN · " + theme.name.toUpperCase(Locale.ROOT), skinBtn.left + 20f, skinBtn.top + 30f, p);
             skinSwatchHits.clear();
             int nSkins = Themes.ALL.length;
-            float swAreaW = skinBtn.width() - 44f;
+            float swAreaW = skinBtn.width() - 40f;
             float step = swAreaW / nSkins;
-            float cy = skinBtn.top + 84f;
-            float rad = Math.min(26f, step * 0.34f);
+            float cy = skinBtn.top + 78f;
+            float rad = Math.min(24f, step * 0.33f);
             for (int i = 0; i < nSkins; i++) {
                 Themes.Palette tp = Themes.ALL[i];
-                float cx = skinBtn.left + 22f + step * (i + 0.5f);
-                RectF hit = new RectF(cx - step * 0.45f, skinBtn.top + 42f, cx + step * 0.45f, skinBtn.bottom - 8f);
-                skinSwatchHits.add(hit);
+                float cx = skinBtn.left + 20f + step * (i + 0.5f);
+                skinSwatchHits.add(new RectF(cx - step * 0.46f, skinBtn.top + 36f, cx + step * 0.46f, skinBtn.bottom - 6f));
                 boolean active = tp.id.equals(theme.id);
                 if (active) {
                     p.setStyle(Paint.Style.STROKE);
@@ -567,7 +613,6 @@ public final class DualScreenPresentation extends Presentation {
                 }
                 p.setColor(tp.ground);
                 c.drawCircle(cx, cy, rad, p);
-                // Half-accent inlay matching the physical faceplate swatch
                 p.setColor(tp.accent);
                 c.drawArc(new RectF(cx - rad, cy - rad, cx + rad, cy + rad), -45f, 180f, true, p);
                 p.setStyle(Paint.Style.STROKE);
@@ -577,29 +622,40 @@ public final class DualScreenPresentation extends Presentation {
                 p.setStyle(Paint.Style.FILL);
             }
 
-            swapBtn.set(left, skinBtn.bottom + 16f, right, skinBtn.bottom + 16f + btnH);
-            drawActionRow(c, swapBtn, r, "Confirm Button Layout",
-                pr != null ? pr.buttonLayoutLabel() : "Xbox (A/B)");
+            // 2x2 Tactile Utility Deck (Buttons, Stand Clock, Self-Update, 2026 Setup Hub)
+            float gridTop = skinBtn.bottom + 16f;
+            float halfW = (right - left - gap) / 2f;
+            float rowH = Math.min(92f, (bottom - gridTop - gap) / 2f);
+            Prefs pr = listener.dualPrefs();
 
-            clockBtn.set(left, swapBtn.bottom + 16f, right, swapBtn.bottom + 16f + btnH);
-            drawActionRow(c, clockBtn, r, "Enter OLED Desk Clock", "Pure #000 stand mode on both displays");
+            swapBtn.set(left, gridTop, left + halfW, gridTop + rowH);
+            drawCompactAction(c, swapBtn, r, "Confirm Buttons", pr != null ? pr.buttonLayoutLabel() : "Xbox (A/B)");
+
+            clockBtn.set(left + halfW + gap, gridTop, right, gridTop + rowH);
+            drawCompactAction(c, clockBtn, r, "OLED Desk Clock", "Pure #000 stand mode");
+
+            updateBtn.set(left, gridTop + rowH + gap, left + halfW, gridTop + rowH * 2f + gap);
+            drawCompactAction(c, updateBtn, r, "Check for Updates", "GitHub Releases + SHA-256");
+
+            setupBtn.set(left + halfW + gap, gridTop + rowH + gap, right, gridTop + rowH * 2f + gap);
+            drawCompactAction(c, setupBtn, r, "2026 Emulators", "DroidDeck, Eden, Azahar...");
         }
 
-        private void drawActionRow(Canvas c, RectF box, float r, String title, String sub) {
+        private void drawCompactAction(Canvas c, RectF box, float r, String title, String sub) {
             fillSlab(c, box, r, false);
             p.setTypeface(bold);
-            p.setTextSize(25f);
+            p.setTextSize(21f);
             p.setColor(theme.ink);
-            c.drawText(title, box.left + 24f, box.centerY() - 2f, p);
+            c.drawText(trim(title, box.width() - 32f), box.left + 18f, box.centerY() - 2f, p);
             p.setTypeface(sans);
-            p.setTextSize(19f);
+            p.setTextSize(16f);
             p.setColor(theme.quiet);
-            c.drawText(trim(sub, box.width() - 48f), box.left + 24f, box.centerY() + 28f, p);
+            c.drawText(trim(sub, box.width() - 32f), box.left + 18f, box.centerY() + 24f, p);
         }
 
         private void drawBottomDock(Canvas c, float left, float top, float right, float bottom) {
             float r = Math.min(14f, theme.tileRadius);
-            float gap = 14f;
+            float gap = 12f;
             float tw = (right - left - gap * (DualScreenMath.TAB_COUNT - 1)) / DualScreenMath.TAB_COUNT;
             for (int i = 0; i < DualScreenMath.TAB_COUNT; i++) {
                 RectF t = new RectF(left + i * (tw + gap), top, left + i * (tw + gap) + tw, bottom);
@@ -612,10 +668,10 @@ public final class DualScreenPresentation extends Presentation {
                 c.drawRoundRect(t, r, r, p);
                 p.setStyle(Paint.Style.FILL);
                 p.setTypeface(monoBold);
-                p.setTextSize(21f);
+                p.setTextSize(19f);
                 p.setColor(on ? inkOn(theme.accent) : theme.quiet);
                 String lbl = DualScreenMath.TAB_LABELS[i];
-                c.drawText(lbl, t.centerX() - p.measureText(lbl) / 2f, t.centerY() + 8f, p);
+                c.drawText(lbl, t.centerX() - p.measureText(lbl) / 2f, t.centerY() + 7f, p);
             }
         }
 
@@ -659,33 +715,72 @@ public final class DualScreenPresentation extends Presentation {
             if (s == null || maxW <= 0f) return "";
             if (p.measureText(s) <= maxW) return s;
             int n = s.length();
-            while (n > 1 && p.measureText(s.substring(0, n) + "…") > maxW) n--;
-            return s.substring(0, n) + "…";
+            while (n > 1 && p.measureText(s.substring(0, n) + "...") > maxW) n--;
+            return s.substring(0, n) + "...";
         }
 
         @Override public boolean onTouchEvent(MotionEvent ev) {
-            if (ev.getAction() != MotionEvent.ACTION_UP) return true;
             float x = ev.getX(), y = ev.getY();
+            int act = ev.getActionMasked();
             if (curtainActive) {
-                listener.onDualToggleDeskClock();
+                if (act == MotionEvent.ACTION_UP) listener.onDualToggleDeskClock();
                 return true;
             }
+
+            // Live drag scrubbing on DECK to rotate the 3D case on the TOP display in real time!
+            if (tab == DualScreenMath.TAB_DECK && focused != null) {
+                if (act == MotionEvent.ACTION_DOWN && scrubArea.contains(x, y) && !flipBtn.contains(x, y)) {
+                    scrubbingCase = false;
+                    scrubStartX = x;
+                    lastScrubFrac = 0f;
+                    return true;
+                }
+                if (act == MotionEvent.ACTION_MOVE && scrubArea.contains(x, y)) {
+                    float dx = x - scrubStartX;
+                    if (Math.abs(dx) > 22f) {
+                        scrubbingCase = true;
+                        lastScrubFrac = DualScreenMath.scrubPeekFraction(dx, scrubArea.width());
+                        listener.onDualFlipPeek(lastScrubFrac);
+                        invalidate();
+                    }
+                    return true;
+                }
+                if ((act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) && scrubbingCase) {
+                    boolean commitFlip = lastScrubFrac >= 0.45f;
+                    scrubbingCase = false;
+                    lastScrubFrac = 0f;
+                    listener.onDualFlipPeek(0f);
+                    if (commitFlip) listener.onDualFlipCase();
+                    invalidate();
+                    return true;
+                }
+            }
+
+            // Continuous A-Z scrubbing on JUMP strip
+            if (tab == DualScreenMath.TAB_JUMP && (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE)
+                && alphaStrip.contains(x, y)) {
+                char letter = DualScreenMath.hitAlphaJump(x, alphaStrip.left + 12f, alphaStrip.right - 12f);
+                if (letter != 0 && letter != activeJumpLetter) {
+                    activeJumpLetter = letter;
+                    listener.onDualJumpLetter(letter);
+                    invalidate();
+                }
+                return true;
+            }
+
+            if (act != MotionEvent.ACTION_UP) return true;
+
             int hitTab = DualScreenMath.hitTab(x, y, getWidth(), getHeight());
             if (hitTab >= 0) {
                 tab = hitTab;
                 invalidate();
                 return true;
             }
+
             if (tab == DualScreenMath.TAB_DECK && focused != null) {
-                if (playBtn.contains(x, y)) {
-                    listener.onDualPlay(focused);
-                    return true;
-                }
-                if (favBtn.contains(x, y)) {
-                    listener.onDualToggleFavourite(focused);
-                    invalidate();
-                    return true;
-                }
+                if (playBtn.contains(x, y)) { listener.onDualPlay(focused); return true; }
+                if (favBtn.contains(x, y)) { listener.onDualToggleFavourite(focused); invalidate(); return true; }
+                if (flipBtn.contains(x, y)) { listener.onDualFlipCase(); return true; }
                 for (int i = 0; i < thumbHits.size() && i < thumbs.size(); i++) {
                     if (thumbHits.get(i).contains(x, y)) {
                         FrameThumb ft = thumbs.get(i);
@@ -694,9 +789,14 @@ public final class DualScreenPresentation extends Presentation {
                         return true;
                     }
                 }
-            } else if (tab == DualScreenMath.TAB_SYSTEMS) {
-                if (rouletteBtn.contains(x, y)) {
-                    listener.onDualOpenRoulette();
+            } else if (tab == DualScreenMath.TAB_JUMP) {
+                if (alphaStrip.contains(x, y)) {
+                    char letter = DualScreenMath.hitAlphaJump(x, alphaStrip.left + 12f, alphaStrip.right - 12f);
+                    if (letter != 0) {
+                        activeJumpLetter = letter;
+                        listener.onDualJumpLetter(letter);
+                        invalidate();
+                    }
                     return true;
                 }
                 int cols = DualScreenMath.systemGridCols(sysGridBounds.width(), sysGridBounds.height());
@@ -706,26 +806,22 @@ public final class DualScreenPresentation extends Presentation {
                     listener.onDualOpenSystem(sysIds.get(idx));
                     return true;
                 }
-            } else if (tab == DualScreenMath.TAB_MONITOR) {
+            } else if (tab == DualScreenMath.TAB_WHEEL) {
+                if (wheelSpinBtn.contains(x, y) || y < wheelSpinBtn.top) {
+                    listener.onDualOpenRoulette();
+                    return true;
+                }
+            } else if (tab == DualScreenMath.TAB_SYSTEM) {
                 for (int i = 0; i < skinSwatchHits.size(); i++) {
                     if (skinSwatchHits.get(i).contains(x, y)) {
                         listener.onDualSelectSkin(i);
                         return true;
                     }
                 }
-                if (skinBtn.contains(x, y)) {
-                    listener.onDualCycleSkin();
-                    return true;
-                }
-                if (swapBtn.contains(x, y)) {
-                    listener.onDualToggleSwapAB();
-                    invalidate();
-                    return true;
-                }
-                if (clockBtn.contains(x, y)) {
-                    listener.onDualToggleDeskClock();
-                    return true;
-                }
+                if (swapBtn.contains(x, y)) { listener.onDualToggleSwapAB(); invalidate(); return true; }
+                if (clockBtn.contains(x, y)) { listener.onDualToggleDeskClock(); return true; }
+                if (updateBtn.contains(x, y)) { listener.onDualCheckUpdates(); return true; }
+                if (setupBtn.contains(x, y)) { listener.onDualOpenSetupHub(); return true; }
             }
             return true;
         }
