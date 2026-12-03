@@ -45,7 +45,7 @@ public final class DualScreenPresentation extends Presentation {
     public interface Listener {
         void onDualPlay(Catalogue.Game game);
         void onDualPlayState(Catalogue.Game game, int slot, boolean autoState);
-        void onDualSelectGame(Catalogue.Game game);
+        void onDualSelectGame(Catalogue.Game game, boolean allowFlip);
         void onDualToggleFavourite(Catalogue.Game game);
         void onDualFlipCase();
         void onDualFlipPeek(float fraction);
@@ -157,11 +157,14 @@ public final class DualScreenPresentation extends Presentation {
         private String shelfFilter = "all";
         private int shelfPage = 0;
         private int lastShelfPerPage = 7;
+        private int shelfPillOffset = 0;
+        private int lastVisibleSysPills = 1;
         private String loadedFrameKey = "";
         private List<FrameThumb> thumbs = new ArrayList<>();
 
         private final List<RectF> filterPillHits = new ArrayList<>();
         private final List<String> filterPillIds = new ArrayList<>();
+        private final RectF shelfPillMoreBtn = new RectF();
         private final List<RectF> shelfTileHits = new ArrayList<>();
         private final List<Catalogue.Game> shelfTileGames = new ArrayList<>();
         private final RectF shelfNextBtn = new RectF();
@@ -190,6 +193,7 @@ public final class DualScreenPresentation extends Presentation {
         private boolean draggingBright = false;
         private boolean draggingVol = false;
         private int pendingBrightPct = 0;
+        private boolean scrubbingAlpha = false;
         private char activeJumpLetter = 0;
 
         CompanionView(Context ctx, Listener listener) {
@@ -374,45 +378,57 @@ public final class DualScreenPresentation extends Presentation {
             float r = Math.min(12f, theme.tileRadius);
             filterPillHits.clear();
             filterPillIds.clear();
+            shelfPillMoreBtn.setEmpty();
             shelfTileHits.clear();
             shelfTileGames.clear();
             shelfNextBtn.setEmpty();
 
             float pillH = 44f;
-            List<String> ids = new ArrayList<>();
-            List<String> labels = new ArrayList<>();
-            ids.add("all"); labels.add("ALL");
-            ids.add("fav"); labels.add("FAV");
-            if (library != null) {
-                for (String s : library.systems()) {
-                    if (ids.size() >= 8) break;
-                    ids.add(s);
-                    labels.add(library.shortName(s).toUpperCase(Locale.ROOT));
-                }
-            }
             float px = left;
             p.setTypeface(monoBold);
             p.setTextSize(15f);
-            for (int i = 0; i < ids.size(); i++) {
-                String lbl = labels.get(i);
-                float pw = Math.max(66f, p.measureText(lbl) + 26f);
-                if (px + pw > right) break;
+
+            String[][] fixedPills = {{"all", "ALL"}, {"fav", "FAV"}};
+            for (String[] fp : fixedPills) {
+                float pw = Math.max(66f, p.measureText(fp[1]) + 26f);
                 RectF pill = new RectF(px, top, px + pw, top + pillH);
-                boolean active = ids.get(i).equals(shelfFilter);
-                p.setColor(active ? theme.accent : theme.slab);
-                c.drawRoundRect(pill, pillH * 0.5f, pillH * 0.5f, p);
-                if (!active) {
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(1.2f);
-                    p.setColor(theme.border);
-                    c.drawRoundRect(pill, pillH * 0.5f, pillH * 0.5f, p);
-                    p.setStyle(Paint.Style.FILL);
-                }
-                p.setColor(active ? inkOn(theme.accent) : theme.ink);
-                c.drawText(lbl, pill.centerX() - p.measureText(lbl) / 2f, pill.centerY() + 5.5f, p);
+                drawFilterPill(c, pill, fp[1], fp[0].equals(shelfFilter));
                 filterPillHits.add(pill);
-                filterPillIds.add(ids.get(i));
+                filterPillIds.add(fp[0]);
                 px += pw + 8f;
+            }
+
+            List<String> sysList = library != null ? library.systems() : new ArrayList<>();
+            int sysCount = sysList.size();
+            if (sysCount > 0) {
+                if (shelfPillOffset >= sysCount) shelfPillOffset = 0;
+                float neededAll = 0f;
+                for (int i = 0; i < sysCount; i++) {
+                    String lbl = library.shortName(sysList.get(i)).toUpperCase(Locale.ROOT);
+                    neededAll += Math.max(66f, p.measureText(lbl) + 26f) + 8f;
+                }
+                boolean needsMore = (px + neededAll - 8f) > right;
+                float moreW = 74f;
+                float sysRight = needsMore ? (right - moreW - 8f) : right;
+                int drawnSys = 0;
+                for (int i = 0; i < sysCount; i++) {
+                    int si = (shelfPillOffset + i) % sysCount;
+                    String sid = sysList.get(si);
+                    String lbl = library.shortName(sid).toUpperCase(Locale.ROOT);
+                    float pw = Math.max(66f, p.measureText(lbl) + 26f);
+                    if (px + pw > sysRight && drawnSys > 0) break;
+                    RectF pill = new RectF(px, top, Math.min(sysRight, px + pw), top + pillH);
+                    drawFilterPill(c, pill, lbl, sid.equals(shelfFilter));
+                    filterPillHits.add(pill);
+                    filterPillIds.add(sid);
+                    px += pill.width() + 8f;
+                    drawnSys++;
+                }
+                lastVisibleSysPills = Math.max(1, drawnSys);
+                if (needsMore) {
+                    shelfPillMoreBtn.set(right - moreW, top, right, top + pillH);
+                    drawFilterPill(c, shelfPillMoreBtn, "MORE>", false);
+                }
             }
 
             List<Catalogue.Game> filtered = filteredShelfGames();
@@ -420,64 +436,78 @@ public final class DualScreenPresentation extends Presentation {
             float gridTop = top + pillH + 14f;
             float gridBottom = bottom - alphaH - 12f;
 
-            int cols = DualScreenMath.shelfGridCols(right - left, gridBottom - gridTop);
-            int rows = 2;
-            int pageSize = cols * rows;
-            int[] pg = DualScreenMath.shelfPageRange(filtered.size(), pageSize, shelfPage);
-            int start = pg[0], end = pg[1], totalPages = pg[2];
-            shelfPage = pg[3];
-            lastShelfPerPage = pg[4];
-            boolean hasMore = pg[5] == 1;
+            if (filtered.isEmpty()) {
+                RectF emptyBox = new RectF(left, gridTop, right, gridBottom);
+                fillSlab(c, emptyBox, r, false);
+                p.setTypeface(sans);
+                p.setTextSize(20f);
+                p.setColor(theme.quiet);
+                String msg = "fav".equals(shelfFilter)
+                    ? "No favourites yet. Press Y on the top display to pin games."
+                    : "No games in this filter yet.";
+                c.drawText(trim(msg, emptyBox.width() - 40f),
+                    emptyBox.centerX() - Math.min(emptyBox.width() - 40f, p.measureText(msg)) / 2f,
+                    emptyBox.centerY() + 7f, p);
+            } else {
+                int cols = DualScreenMath.shelfGridCols(right - left, gridBottom - gridTop);
+                int rows = 2;
+                int pageSize = cols * rows;
+                int[] pg = DualScreenMath.shelfPageRange(filtered.size(), pageSize, shelfPage);
+                int start = pg[0], end = pg[1], totalPages = pg[2];
+                shelfPage = pg[3];
+                lastShelfPerPage = pg[4];
+                boolean hasMore = pg[5] == 1;
 
-            float gap = 12f;
-            float cellW = (right - left - (cols - 1) * gap) / cols;
-            float cellH = (gridBottom - gridTop - (rows - 1) * gap) / rows;
-            String focusedKey = focused != null ? focused.noteKey() : "";
+                float gap = 12f;
+                float cellW = (right - left - (cols - 1) * gap) / cols;
+                float cellH = (gridBottom - gridTop - (rows - 1) * gap) / rows;
+                String focusedKey = focused != null ? focused.noteKey() : "";
 
-            for (int idx = start; idx < end; idx++) {
-                int slot = idx - start;
-                int col = slot % cols;
-                int row = slot / cols;
-                float cx = left + col * (cellW + gap);
-                float cy = gridTop + row * (cellH + gap);
-                RectF box = new RectF(cx, cy, cx + cellW, cy + cellH);
-                Catalogue.Game g = filtered.get(idx);
-                boolean isCur = g.noteKey().equals(focusedKey);
-                fillSlab(c, box, r, isCur);
-                ensureTileCover(g);
-                Bitmap bmp = tileCovers.get(g.noteKey());
-                float artH = Math.max(40f, cellH - 44f);
-                RectF artRect = new RectF(box.left + 8f, box.top + 8f, box.right - 8f, box.top + 8f + artH);
-                if (bmp != null && !bmp.isRecycled()) {
-                    drawCroppedBitmap(c, bmp, artRect);
-                } else {
-                    p.setColor(theme.ground);
-                    c.drawRoundRect(artRect, 6f, 6f, p);
+                for (int idx = start; idx < end; idx++) {
+                    int slot = idx - start;
+                    int col = slot % cols;
+                    int row = slot / cols;
+                    float cx = left + col * (cellW + gap);
+                    float cy = gridTop + row * (cellH + gap);
+                    RectF box = new RectF(cx, cy, cx + cellW, cy + cellH);
+                    Catalogue.Game g = filtered.get(idx);
+                    boolean isCur = g.noteKey().equals(focusedKey);
+                    fillSlab(c, box, r, isCur);
+                    ensureTileCover(g);
+                    Bitmap bmp = tileCovers.get(g.noteKey());
+                    float artH = Math.max(40f, cellH - 44f);
+                    RectF artRect = new RectF(box.left + 8f, box.top + 8f, box.right - 8f, box.top + 8f + artH);
+                    if (bmp != null && !bmp.isRecycled()) {
+                        drawCroppedBitmap(c, bmp, artRect);
+                    } else {
+                        p.setColor(theme.ground);
+                        c.drawRoundRect(artRect, 6f, 6f, p);
+                        p.setTypeface(monoBold);
+                        p.setTextSize(16f);
+                        p.setColor(theme.quiet);
+                        String sys = library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId();
+                        c.drawText(sys, artRect.centerX() - p.measureText(sys) / 2f, artRect.centerY() + 6f, p);
+                    }
+                    p.setTypeface(bold);
+                    p.setTextSize(15f);
+                    p.setColor(isCur ? theme.accent : theme.ink);
+                    c.drawText(trim(g.setTitle(), cellW - 16f), box.left + 8f, box.bottom - 12f, p);
+                    shelfTileHits.add(box);
+                    shelfTileGames.add(g);
+                }
+
+                if (hasMore) {
+                    int slot = pageSize - 1;
+                    float cx = left + (slot % cols) * (cellW + gap);
+                    float cy = gridTop + (slot / cols) * (cellH + gap);
+                    shelfNextBtn.set(cx, cy, cx + cellW, cy + cellH);
+                    fillSlab(c, shelfNextBtn, r, false);
                     p.setTypeface(monoBold);
                     p.setTextSize(16f);
-                    p.setColor(theme.quiet);
-                    String sys = library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId();
-                    c.drawText(sys, artRect.centerX() - p.measureText(sys) / 2f, artRect.centerY() + 6f, p);
+                    p.setColor(theme.accent);
+                    String nextLbl = "PAGE " + (shelfPage + 1) + "/" + totalPages + " ->";
+                    c.drawText(nextLbl, shelfNextBtn.centerX() - p.measureText(nextLbl) / 2f, shelfNextBtn.centerY() + 6f, p);
                 }
-                p.setTypeface(bold);
-                p.setTextSize(15f);
-                p.setColor(isCur ? theme.accent : theme.ink);
-                c.drawText(trim(g.setTitle(), cellW - 16f), box.left + 8f, box.bottom - 12f, p);
-                shelfTileHits.add(box);
-                shelfTileGames.add(g);
-            }
-
-            if (hasMore) {
-                int slot = pageSize - 1;
-                float cx = left + (slot % cols) * (cellW + gap);
-                float cy = gridTop + (slot / cols) * (cellH + gap);
-                shelfNextBtn.set(cx, cy, cx + cellW, cy + cellH);
-                fillSlab(c, shelfNextBtn, r, false);
-                p.setTypeface(monoBold);
-                p.setTextSize(16f);
-                p.setColor(theme.accent);
-                String nextLbl = "PAGE " + (shelfPage + 1) + "/" + totalPages + " ->";
-                c.drawText(nextLbl, shelfNextBtn.centerX() - p.measureText(nextLbl) / 2f, shelfNextBtn.centerY() + 6f, p);
             }
 
             alphaStrip.set(left, bottom - alphaH, right, bottom);
@@ -502,6 +532,24 @@ public final class DualScreenPresentation extends Presentation {
             }
         }
 
+        private void drawFilterPill(Canvas c, RectF pill, String lbl, boolean active) {
+            float rad = pill.height() * 0.5f;
+            p.setColor(active ? theme.accent : theme.slab);
+            c.drawRoundRect(pill, rad, rad, p);
+            if (!active) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.2f);
+                p.setColor(theme.border);
+                c.drawRoundRect(pill, rad, rad, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            p.setTypeface(monoBold);
+            p.setTextSize(15f);
+            p.setColor(active ? inkOn(theme.accent) : theme.ink);
+            String shown = trim(lbl, pill.width() - 16f);
+            c.drawText(shown, pill.centerX() - p.measureText(shown) / 2f, pill.centerY() + 5.5f, p);
+        }
+
         private List<Catalogue.Game> filteredShelfGames() {
             List<Catalogue.Game> out = new ArrayList<>();
             if (library == null) return out;
@@ -512,8 +560,9 @@ public final class DualScreenPresentation extends Presentation {
                     if (listener.dualIsFavourite(g)) out.add(g);
                 }
             } else {
-                out.addAll(library.games(shelfFilter));
+                out.addAll(library.browse(shelfFilter));
             }
+            out.sort((a, b) -> a.setTitle().compareToIgnoreCase(b.setTitle()));
             return out;
         }
 
@@ -960,23 +1009,33 @@ public final class DualScreenPresentation extends Presentation {
                 }
             }
 
-            // Filtered Shelf A-Z live scrub (updates bottom shelfPage AND focuses matching game on top)
-            if (tab == DualScreenMath.TAB_SHELF && alphaStrip.contains(x, y)
-                    && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE)) {
-                char ch = DualScreenMath.hitAlphaJump(x, alphaStrip.left, alphaStrip.right);
-                if (ch != 0 && ch != activeJumpLetter) {
-                    activeJumpLetter = ch;
-                    List<Catalogue.Game> filtered = filteredShelfGames();
-                    List<String> titles = new ArrayList<>(filtered.size());
-                    for (Catalogue.Game g : filtered) titles.add(g.setTitle());
-                    int idx = DualScreenMath.findLetterIndex(titles, ch);
-                    if (idx >= 0) {
-                        shelfPage = idx / Math.max(1, lastShelfPerPage);
-                        listener.onDualSelectGame(filtered.get(idx));
-                    }
-                    invalidate();
+            // Filtered Shelf A-Z live scrub (updates bottom shelfPage AND focuses matching game on top without flipping)
+            if (tab == DualScreenMath.TAB_SHELF) {
+                if (action == MotionEvent.ACTION_DOWN && alphaStrip.contains(x, y)) {
+                    scrubbingAlpha = true;
                 }
-                return true;
+                if (scrubbingAlpha && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE)) {
+                    char ch = DualScreenMath.hitAlphaJump(x, alphaStrip.left, alphaStrip.right);
+                    if (ch != 0 && ch != activeJumpLetter) {
+                        activeJumpLetter = ch;
+                        List<Catalogue.Game> filtered = filteredShelfGames();
+                        List<String> titles = new ArrayList<>(filtered.size());
+                        for (Catalogue.Game g : filtered) titles.add(g.setTitle());
+                        int idx = DualScreenMath.findLetterIndex(titles, ch);
+                        if (idx >= 0) {
+                            shelfPage = idx / Math.max(1, lastShelfPerPage);
+                            listener.onDualSelectGame(filtered.get(idx), false);
+                        }
+                        invalidate();
+                    }
+                    return true;
+                }
+                if (scrubbingAlpha && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
+                    scrubbingAlpha = false;
+                    activeJumpLetter = 0;
+                    invalidate();
+                    return true;
+                }
             }
 
             if (tab == DualScreenMath.TAB_SAVES) {
@@ -1028,9 +1087,18 @@ public final class DualScreenPresentation extends Presentation {
                             return true;
                         }
                     }
+                    if (!shelfPillMoreBtn.isEmpty() && shelfPillMoreBtn.contains(x, y)) {
+                        int sysCount = library != null ? library.systems().size() : 0;
+                        if (sysCount > 0) {
+                            int next = shelfPillOffset + Math.max(1, lastVisibleSysPills);
+                            shelfPillOffset = next >= sysCount ? 0 : next;
+                        }
+                        invalidate();
+                        return true;
+                    }
                     for (int i = 0; i < shelfTileHits.size(); i++) {
                         if (shelfTileHits.get(i).contains(x, y)) {
-                            listener.onDualSelectGame(shelfTileGames.get(i));
+                            listener.onDualSelectGame(shelfTileGames.get(i), true);
                             return true;
                         }
                     }

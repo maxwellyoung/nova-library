@@ -2379,7 +2379,7 @@
   // Official box art + real in-game snapshots (per-game authentic bookmark chips, ratios, notes & intents)
   const GAMES = [
     {
-      id: "chrono", title: "Chrono Trigger", year: "1995", sys: "snes", sysShort: "SNES",
+      id: "chrono", title: "Chrono Trigger", year: "1995", hours: "18h 40m", starts: 24, sys: "snes", sysShort: "SNES",
       sysName: "Super Nintendo", emu: "RetroArch (Snes9x)", ratio: 1.41,
       aura: "214, 152, 68",
       note: "1000 AD Guardia Forest, heading back to Millennial Fair",
@@ -2390,7 +2390,7 @@
       intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/snes/Chrono Trigger (USA).sfc" -e LIBRETRO /data/user/0/com.retroarch.aarch64/cores/snes9x_libretro_android.so --esn QUITFOCUS --activity-clear-top --activity-clear-task --activity-no-history'
     },
     {
-      id: "metroid", title: "Super Metroid", year: "1994", sys: "snes", sysShort: "SNES",
+      id: "metroid", title: "Super Metroid", year: "1994", hours: "6h 15m", starts: 11, sys: "snes", sysShort: "SNES",
       sysName: "Super Nintendo", emu: "RetroArch (Snes9x)", ratio: 1.43,
       aura: "212, 74, 58",
       note: "Maridia glass tube, grabbing Gravity Suit next",
@@ -2401,7 +2401,7 @@
       intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/snes/Super Metroid (Japan, USA).sfc" -e LIBRETRO /data/user/0/com.retroarch.aarch64/cores/snes9x_libretro_android.so --esn QUITFOCUS --activity-clear-top --activity-clear-task --activity-no-history'
     },
     {
-      id: "mgs", title: "Metal Gear Solid", year: "1998", sys: "psx", sysShort: "PS1",
+      id: "mgs", title: "Metal Gear Solid", year: "1998", hours: "9h 20m", starts: 14, sys: "psx", sysShort: "PS1",
       sysName: "PlayStation · 2 discs", emu: "DuckStation (Standalone)", ratio: 1.00,
       aura: "184, 58, 52",
       note: "Disc 1 · Comm Tower B stairs, equip Stinger",
@@ -2412,7 +2412,7 @@
       intent: 'am start -n com.github.stenzek.duckstation/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/f/psx/Metal%20Gear%20Solid.m3u" --grant-read-uri-permission'
     },
     {
-      id: "ssx3", title: "SSX 3", year: "2003", sys: "ps2", sysShort: "PS2",
+      id: "ssx3", title: "SSX 3", year: "2003", hours: "12h 05m", starts: 31, sys: "ps2", sysShort: "PS2",
       sysName: "PlayStation 2", emu: "NetherSX2 (Standalone)", ratio: 0.71,
       aura: "94, 152, 224",
       note: "Peak 2 Big Challenge cleared, drop into Peak 3 next",
@@ -2423,7 +2423,7 @@
       intent: 'am start -n xyz.aethersx2.android/.EmulationActivity -e bootPath "content://info.maxwellyoung.nova.files/f/ps2/SSX%203%20(USA).chd" --grant-read-uri-permission'
     },
     {
-      id: "fzero", title: "F-Zero GX", year: "2003", sys: "gc", sysShort: "GC",
+      id: "fzero", title: "F-Zero GX", year: "2003", hours: "4h 50m", starts: 19, sys: "gc", sysShort: "GC",
       sysName: "GameCube", emu: "Dolphin (Standalone)", ratio: 0.71,
       aura: "160, 96, 228",
       note: "Sapphire Cup Master, Big Blue boost timing",
@@ -2434,7 +2434,7 @@
       intent: 'am start -n org.dolphinemu.dolphinemu/.ui.main.MainActivity -a android.intent.action.VIEW -d "content://info.maxwellyoung.nova.files/f/gc/F-Zero%20GX%20(USA).rvz" --grant-read-uri-permission --ez AutoStart true'
     },
     {
-      id: "tetris", title: "Tetris DX", year: "1998", sys: "gbc", sysShort: "GBC",
+      id: "tetris", title: "Tetris DX", year: "1998", hours: "22h 10m", starts: 64, sys: "gbc", sysShort: "GBC",
       sysName: "Game Boy Color", emu: "RetroArch (Gambatte)", ratio: 1.00,
       aura: "152, 184, 72",
       note: "40 Lines sprint · PB 1:18, aim for 1:12",
@@ -2445,7 +2445,7 @@
       intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/gbc/Tetris DX (World).gbc" -e LIBRETRO /data/user/0/com.retroarch.aarch64/cores/gambatte_libretro_android.so --esn QUITFOCUS --activity-clear-top --activity-clear-task --activity-no-history'
     },
     {
-      id: "taxi", title: "Crazy Taxi", year: "2000", sys: "dc", sysShort: "DC",
+      id: "taxi", title: "Crazy Taxi", year: "2000", hours: "3h 35m", starts: 18, sys: "dc", sysShort: "DC",
       sysName: "Dreamcast", emu: "RetroArch (Flycast)", ratio: 1.00,
       aura: "234, 184, 52",
       note: "Arcade Rules · Class A license run",
@@ -2456,7 +2456,7 @@
       intent: 'am start --user 0 -n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM "/sdcard/ROMs/dreamcast/Crazy Taxi (USA).chd" -e LIBRETRO /data/user/0/com.retroarch.aarch64/cores/flycast_libretro_android.so --esn QUITFOCUS --activity-clear-top --activity-clear-task --activity-no-history'
     },
     {
-      id: "oot", title: "Ocarina of Time", year: "1998", sys: "n64", sysShort: "N64",
+      id: "oot", title: "Ocarina of Time", year: "1998", hours: "14h 55m", starts: 21, sys: "n64", sysShort: "N64",
       sysName: "Nintendo 64", emu: "RetroArch (Mupen64Plus)", ratio: 1.43,
       aura: "196, 154, 62",
       note: "Forest Temple courtyard, two small keys left",
@@ -4073,7 +4073,7 @@
     { name: "Cocoon", bytes: 218509596, source: "beta-3.12 release APK" },
     { name: "ES-DE (Android)", bytes: 84304106, source: "installed APK binary on Android" },
     { name: "Pegasus", bytes: 18165810, source: "installed APK binary on Android" },
-    { name: "Koma", bytes: 250412, source: "v0.2.3 release-signed APK (plain Java on one Android Canvas)", highlight: true }
+    { name: "Koma", bytes: 250412, source: "v0.2.4 release-signed APK (plain Java on one Android Canvas)", highlight: true }
   ];
 
   function fmtBinaryBytes(b) {
@@ -4117,6 +4117,7 @@
   let dualNoticeTimer = null;
   let dualScrubDeg = 0;
   let dualActiveLetter = "";
+  let dualLetterTimer = null;
   const ALPHA_BUCKETS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const QUICK_TAGS = ["Boss ahead", "Need key", "Sidequest"];
   const RETROARCH_SYS = new Set(["snes", "n64", "gb", "gbc", "gba", "nes", "megadrive"]);
@@ -4125,54 +4126,38 @@
     return RETROARCH_SYS.has((sys || "").toLowerCase());
   }
 
-  function hotkeysForSystem(sys) {
-    const s = (sys || "").toLowerCase();
-    if (s === "ps1" || s === "psx") {
-      return [
-        ["Back / Sel+Start", "DuckStation Pause & Save Menu"],
-        ["R2 + Select", "Toggle PGXP / Widescreen"],
-        ["L3 / R3", "Analog Mode / Fast Forward"],
-        ["Start + Select", "Disc Swap & Memory Card"]
-      ];
+  function clearDualActiveLetter() {
+    if (dualLetterTimer) { clearTimeout(dualLetterTimer); dualLetterTimer = null; }
+    dualActiveLetter = "";
+  }
+
+  function syncDockSlidersInPlace() {
+    const brightText = dualBrightness <= 0 ? "Auto" : `${dualBrightness}%`;
+    const volText = `${dualVolume}%`;
+    const dbBrightVal = document.getElementById("dbBrightVal");
+    if (dbBrightVal) dbBrightVal.textContent = brightText;
+    const dbBrightIn = document.querySelector("[data-db-bright]");
+    if (dbBrightIn) {
+      if (document.activeElement !== dbBrightIn) dbBrightIn.value = String(dualBrightness);
+      const fill = dbBrightIn.closest(".db-slider-card")?.querySelector(".db-slider-fill");
+      if (fill) fill.style.width = `${dualBrightness}%`;
     }
-    if (s === "ps2") {
-      return [
-        ["Back", "NetherSX2 Pause & State Slots"],
-        ["L1 + R1 + Select", "Toggle 2x / 3x Upscale"],
-        ["R3", "Fast Forward (Turbo)"],
-        ["L2 / R2", "Analog Triggers (Pressure)"]
-      ];
+    const dbVolVal = document.getElementById("dbVolVal");
+    if (dbVolVal) dbVolVal.textContent = volText;
+    const dbVolIn = document.querySelector("[data-db-vol]");
+    if (dbVolIn) {
+      if (document.activeElement !== dbVolIn) dbVolIn.value = String(dualVolume);
+      const fill = dbVolIn.closest(".db-slider-card")?.querySelector(".db-slider-fill");
+      if (fill) fill.style.width = `${dualVolume}%`;
     }
-    if (s === "gc" || s === "gamecube") {
-      return [
-        ["Back", "Dolphin Quick Menu & States"],
-        ["Right Stick", "GameCube C-Stick"],
-        ["R1", "Z-Button (GameCube)"],
-        ["L2 / R2", "Analog L / R Triggers"]
-      ];
-    }
-    if (s === "dc" || s === "dreamcast") {
-      return [
-        ["Back", "Flycast Menu & VMU States"],
-        ["L2 / R2", "Analog Triggers"],
-        ["Start", "Pause / VMU LCD Status"],
-        ["A / B / X / Y", "Dreamcast Face Layout"]
-      ];
-    }
-    if (s === "n64") {
-      return [
-        ["L1 + Select", "RetroArch Quick Load State"],
-        ["R1 + Select", "RetroArch Quick Save State"],
-        ["Right Stick", "N64 Yellow C-Buttons"],
-        ["L2 / R2", "N64 Z-Trigger / R-Button"]
-      ];
-    }
-    return [
-      ["L1 + Select", "RetroArch Quick Load State"],
-      ["R1 + Select", "RetroArch Quick Save State"],
-      ["L3 + R3", "RetroArch Quick Menu"],
-      ["R2 + Select", "Fast Forward Toggle"]
-    ];
+    const mobBrightVal = document.getElementById("mobBrightVal");
+    if (mobBrightVal) mobBrightVal.textContent = brightText;
+    const mobBrightIn = document.querySelector("[data-mob-bright]");
+    if (mobBrightIn && document.activeElement !== mobBrightIn) mobBrightIn.value = String(dualBrightness);
+    const mobVolVal = document.getElementById("mobVolVal");
+    if (mobVolVal) mobVolVal.textContent = volText;
+    const mobVolIn = document.querySelector("[data-mob-vol]");
+    if (mobVolIn && document.activeElement !== mobVolIn) mobVolIn.value = String(dualVolume);
   }
 
   function dualClockString() {
@@ -4263,6 +4248,12 @@
     }
     if (best >= 0) selectGame(best, true);
     else renderDualClamshell();
+    if (dualLetterTimer) clearTimeout(dualLetterTimer);
+    dualLetterTimer = setTimeout(() => {
+      dualActiveLetter = "";
+      dualLetterTimer = null;
+      document.querySelectorAll(".db-alpha-btn.on").forEach((el) => el.classList.remove("on"));
+    }, 650);
   }
 
   function syncMobileDualBar() {
@@ -4287,6 +4278,7 @@
       `;
       card.querySelectorAll("[data-mob-filter]").forEach((b) => {
         b.addEventListener("click", () => {
+          clearDualActiveLetter();
           dualShelfFilter = b.dataset.mobFilter;
           const entries = filteredShelfEntries();
           if (entries.length && !entries.some((x) => x.gi === index)) selectGame(entries[0].gi, true);
@@ -4339,16 +4331,12 @@
       const mb = card.querySelector("[data-mob-bright]");
       if (mb) mb.addEventListener("input", () => {
         dualBrightness = Number(mb.value) <= 6 ? 0 : Number(mb.value);
-        const v = card.querySelector("#mobBrightVal");
-        if (v) v.textContent = dualBrightness <= 0 ? "Auto" : `${dualBrightness}%`;
-        renderDualClamshell();
+        syncDockSlidersInPlace();
       });
       const mv = card.querySelector("[data-mob-vol]");
       if (mv) mv.addEventListener("input", () => {
         dualVolume = Number(mv.value);
-        const v = card.querySelector("#mobVolVal");
-        if (v) v.textContent = `${dualVolume}%`;
-        renderDualClamshell();
+        syncDockSlidersInPlace();
       });
       const ms = card.querySelector("[data-mob-swap]");
       if (ms) ms.addEventListener("click", () => {
@@ -4517,10 +4505,7 @@
               <img src="${snapSrc}" alt="${g.title} latest captured frame">
               <div class="db-slot-bar"><span>▶ LAUNCH</span><span>LAST FRAME</span></div>
             </button>
-            <button type="button" class="db-slot has-save" data-db-slot="Earlier snapshot">
-              <img src="${snapSrc}" alt="${g.title} earlier snapshot" style="filter:saturate(0.84) contrast(1.06)">
-              <div class="db-slot-bar"><span>▶ LAUNCH</span><span>SNAPSHOT</span></div>
-            </button>
+            <div class="db-slot"><div class="db-slot-empty">No frame captured yet</div></div>
             <div class="db-slot"><div class="db-slot-empty">No frame captured yet</div></div>
             <div class="db-slot"><div class="db-slot-empty">No frame captured yet</div></div>
           </div>
@@ -4538,8 +4523,8 @@
       const routeRows = [
         ["SYSTEM", g.sysName],
         ["LAUNCH ROUTE", g.emu],
-        ["PLAY LOG", `${g.hours || "4.2h"} · ${g.year}`],
-        ["CAPTURED FRAMES", "2 cached locally"]
+        ["PLAY LOG", `${g.hours} · ${g.starts} starts`],
+        ["CAPTURED FRAMES", "1 cached locally"]
       ];
       bodyHtml = `
         <div class="db-hotkey-sheet">
@@ -4653,6 +4638,7 @@
     // SHELF bindings
     botCanvas.querySelectorAll("[data-db-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        clearDualActiveLetter();
         dualShelfFilter = btn.dataset.dbFilter;
         Synth.tick();
         renderDualClamshell();
@@ -4660,6 +4646,7 @@
     });
     botCanvas.querySelectorAll("[data-db-cart]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        clearDualActiveLetter();
         const gi = Number(btn.dataset.dbCart);
         if (gi === index) toggleFlip();
         else selectGame(gi, true);
@@ -4736,18 +4723,12 @@
     if (brInput) brInput.addEventListener("input", () => {
       const raw = Number(brInput.value);
       dualBrightness = raw <= 6 ? 0 : raw;
-      const vEl = botCanvas.querySelector("#dbBrightVal");
-      if (vEl) vEl.textContent = dualBrightness <= 0 ? "Auto" : `${dualBrightness}%`;
-      const fEl = brInput.closest(".db-slider-card")?.querySelector(".db-slider-fill");
-      if (fEl) fEl.style.width = `${dualBrightness}%`;
+      syncDockSlidersInPlace();
     });
     const volInput = botCanvas.querySelector("[data-db-vol]");
     if (volInput) volInput.addEventListener("input", () => {
       dualVolume = Number(volInput.value);
-      const vEl = botCanvas.querySelector("#dbVolVal");
-      if (vEl) vEl.textContent = `${dualVolume}%`;
-      const fEl = volInput.closest(".db-slider-card")?.querySelector(".db-slider-fill");
-      if (fEl) fEl.style.width = `${dualVolume}%`;
+      syncDockSlidersInPlace();
     });
     botCanvas.querySelectorAll("[data-db-skin]").forEach((btn) => {
       btn.addEventListener("click", () => {

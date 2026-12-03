@@ -104,7 +104,7 @@ public final class SetupHub {
             "Keep saves and save states in sync across handhelds and PC",
             "https://github.com/researchxxl/syncthing-android/releases",
             "https://github.com/researchxxl/syncthing-android",
-            "\\.apk$",
+            "arm64-v8a\\.apk$",
             new String[] {"com.github.catfriend1.syncthingfork", "com.github.catfriend1.syncthingandroid"},
             new String[] {}
         ));

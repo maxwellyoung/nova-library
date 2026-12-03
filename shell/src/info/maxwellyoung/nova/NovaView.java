@@ -322,7 +322,7 @@ public final class NovaView extends View {
     }
 
     /** Companion secondary-display hooks (experimental dual-screen Presentation). */
-    public void selectGameFromCompanion(Catalogue.Game target) {
+    public void selectGameFromCompanion(Catalogue.Game target, boolean allowFlip) {
         if (library == null || target == null) return;
         wake();
         while (stack.size() > 1) stack.remove(stack.size() - 1);
@@ -331,7 +331,7 @@ public final class NovaView extends View {
             if (row.get(i).noteKey().equals(target.noteKey())) {
                 Screen home = stack.get(0);
                 if (home.focus == i) {
-                    toggleFlip();
+                    if (allowFlip) toggleFlip();
                 } else {
                     home.focus = i;
                     home.focusId = null;
@@ -343,16 +343,12 @@ public final class NovaView extends View {
                 return;
             }
         }
-        // Game is outside the Continue deck: open its System view and focus that exact title
+        // Game is outside the Continue deck: open its System view and resolve focus by canonical game ID
+        // (matching drawSystem's ready-first partitioned layout instead of raw alphabetical index).
         Screen sys = new Screen(Kind.SYSTEM, target.systemId(), null, null, null);
-        List<Catalogue.Game> sysGames = library.browse(target.systemId());
-        for (int i = 0; i < sysGames.size(); i++) {
-            if (sysGames.get(i).noteKey().equals(target.noteKey())) {
-                sys.focus = i;
-                sys.followFocus = true;
-                break;
-            }
-        }
+        Catalogue.Game canon = library.canonical(target);
+        sys.focusId = "g:" + (canon != null ? canon : target).editionId();
+        sys.followFocus = true;
         tickSound(target.systemId());
         push(sys);
     }

@@ -5,7 +5,7 @@
 Written in plain Java directly on one Android `Canvas` (`javac` + `d8` + `aapt2` + `apksigner`, no Gradle, no Kotlin runtime, no third-party libraries, no ads, and no telemetry).
 
 - **Live interactive preview (single-screen and dual-screen clamshell):** [nova-shell-lac.vercel.app](https://nova-shell-lac.vercel.app)
-- **Latest signed APK (`244.5 KiB` / `250,412 B`, `v0.2.3`):** [koma.apk on GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk)
+- **Latest signed APK (`244.5 KiB` / `250,412 B`, `v0.2.4`):** [koma.apk on GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk)
 - **Release signing certificate SHA-256 (`CN=Koma Release, O=Maxwell Young, C=NZ`):** `10:CB:D2:69:F4:5C:B0:91:75:51:1F:C3:DB:40:5D:A4:17:FB:E8:E8:4A:85:FF:1C:5E:E4:51:C8:11:90:76:48`
 - **Automatic updates:** Built-in in-app updater (fail-closed SHA-256 + archive package/lineage certificate verification) or Obtainium ([`obtainium.json`](../obtainium.json))
 

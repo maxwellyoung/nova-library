@@ -940,8 +940,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     @Override public void onDualPlay(Catalogue.Game game) { play(game); }
     @Override public void onDualPlayState(Catalogue.Game game, int slot, boolean autoState) { playWithState(game, slot, autoState); }
-    @Override public void onDualSelectGame(Catalogue.Game game) {
-        if (view != null && game != null) view.selectGameFromCompanion(game);
+    @Override public void onDualSelectGame(Catalogue.Game game, boolean allowFlip) {
+        if (view != null && game != null) view.selectGameFromCompanion(game, allowFlip);
     }
     @Override public void onDualToggleFavourite(Catalogue.Game game) { if (view != null) view.toggleFavouriteGame(game); }
     @Override public void onDualFlipCase() { if (view != null) view.flipFromCompanion(); }
@@ -1079,7 +1079,16 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                 ui.post(() -> launchApkInstaller(dest, rel.tag));
             } catch (Exception e) {
                 final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                ui.post(() -> { if (view != null) view.say("Update check failed: " + msg); });
+                ui.post(() -> {
+                    if (view != null) {
+                        if (msg.contains("403")) {
+                            view.say("GitHub API rate-limited · opening releases page");
+                            openExternalUrl(SelfUpdate.RELEASES_PAGE);
+                        } else {
+                            view.say("Update check failed: " + msg);
+                        }
+                    }
+                });
             } finally {
                 updateRunning.set(false);
             }
@@ -1103,27 +1112,24 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             if (arch.getLongVersionCode() <= installed.getLongVersionCode()) {
                 return "archive version is not newer";
             }
+            if (arch.signingInfo.hasMultipleSigners() || installed.signingInfo.hasMultipleSigners()) {
+                return "multi-signer APK rejected";
+            }
             android.content.pm.Signature[] curSigs = installed.signingInfo.getApkContentsSigners();
             android.content.pm.Signature[] newCur = arch.signingInfo.getApkContentsSigners();
             android.content.pm.Signature[] newHist = arch.signingInfo.getSigningCertificateHistory();
-            if (curSigs == null || curSigs.length == 0 || newCur == null || newCur.length == 0) {
-                return "empty APK signing certificate set";
+            if (curSigs == null || curSigs.length != 1 || newCur == null || newCur.length != 1) {
+                return "unexpected APK signing certificate set";
             }
-            // Accept either identical current signer sets or a v3 rotated lineage containing the current signer
-            boolean allCurMatched = true;
-            for (android.content.pm.Signature cur : curSigs) {
-                boolean found = false;
-                for (android.content.pm.Signature cand : newCur) {
-                    if (java.util.Arrays.equals(cur.toByteArray(), cand.toByteArray())) { found = true; break; }
+            byte[] curBytes = curSigs[0].toByteArray();
+            boolean exactMatch = java.util.Arrays.equals(curBytes, newCur[0].toByteArray());
+            boolean lineageMatch = false;
+            if (!exactMatch && newHist != null) {
+                for (android.content.pm.Signature cand : newHist) {
+                    if (java.util.Arrays.equals(curBytes, cand.toByteArray())) { lineageMatch = true; break; }
                 }
-                if (!found && newHist != null) {
-                    for (android.content.pm.Signature cand : newHist) {
-                        if (java.util.Arrays.equals(cur.toByteArray(), cand.toByteArray())) { found = true; break; }
-                    }
-                }
-                if (!found) { allCurMatched = false; break; }
             }
-            if (!allCurMatched) return "signing certificate mismatch";
+            if (!exactMatch && !lineageMatch) return "signing certificate mismatch";
             return null;
         } catch (RuntimeException | android.content.pm.PackageManager.NameNotFoundException e) {
             return "archive verification failed";

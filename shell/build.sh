@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$ROOT/build"; OUT_APK="$ROOT/outputs/koma.apk"; COMPAT_APK="$ROOT/outputs/nova.apk"
 PACKAGE=info.maxwellyoung.nova; MIN_SDK=30; TARGET_SDK=33
-VERSION_CODE="${NOVA_VERSION_CODE:-5}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.3}"
+VERSION_CODE="${NOVA_VERSION_CODE:-6}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.4}"
 if [[ -z "${KOMA_KEYSTORE:-}" && -f "$HOME/.config/koma/release.env" ]]; then
   # shellcheck disable=SC1091
   source "$HOME/.config/koma/release.env"
@@ -68,7 +68,9 @@ if [[ ! -f "$KEYSTORE" && "$SIGN_MODE" == "debug" ]]; then
   keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env KOMA_SIGN_PASS -keypass:env KOMA_SIGN_PASS \
     -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Koma Local Debug, O=Local Build" >/dev/null
 fi
-if [[ "$SIGN_MODE" == "release" && -n "${KOMA_LINEAGE:-}" && -f "${KOMA_LINEAGE:-}" && -f "${KOMA_OLD_KEYSTORE:-}" ]]; then
+if [[ "$SIGN_MODE" == "release" ]]; then
+  [[ -n "${KOMA_LINEAGE:-}" && -f "${KOMA_LINEAGE:-}" ]] || die "release build requires KOMA_LINEAGE signing lineage file"
+  [[ -n "${KOMA_OLD_KEYSTORE:-}" && -f "${KOMA_OLD_KEYSTORE:-}" ]] || die "release build requires KOMA_OLD_KEYSTORE for v3 rotation"
   export KOMA_OLD_SIGN_PASS="${KOMA_OLD_PASS:-android}"
   "$BT/apksigner" sign \
     --ks "$KOMA_OLD_KEYSTORE" --ks-key-alias "${KOMA_OLD_ALIAS:-novadebug}" --ks-pass env:KOMA_OLD_SIGN_PASS --key-pass env:KOMA_OLD_SIGN_PASS \
@@ -82,5 +84,9 @@ else
 fi
 rm -f "$BUILD/koma.apk.idsig"
 "$BT/apksigner" verify --min-sdk-version "$MIN_SDK" --print-certs "$BUILD/koma.apk" | grep -E "certificate (DN|SHA-256)|Signer" || die "signature verification failed"
+if [[ "$SIGN_MODE" == "release" ]]; then
+  "$BT/apksigner" verify --min-sdk-version "$MIN_SDK" --verbose "$BUILD/koma.apk" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" || die "missing v3 signature"
+  "$BT/apksigner" lineage --in "$KOMA_LINEAGE" --print-certs | grep -q "CN=Koma Release" || die "lineage missing CN=Koma Release"
+fi
 "$BT/aapt2" dump badging "$BUILD/koma.apk" | grep -E "^(package|launchable-activity):"
 mkdir -p "$(dirname "$OUT_APK")"; cp "$BUILD/koma.apk" "$OUT_APK"; cp "$BUILD/koma.apk" "$COMPAT_APK"; log "APK ($SIGN_MODE) $OUT_APK"; shasum -a 256 "$OUT_APK"

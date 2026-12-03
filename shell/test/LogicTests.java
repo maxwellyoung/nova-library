@@ -893,7 +893,7 @@ public final class LogicTests {
         List<Object> packApps = Json.arr(parsedPack.get("apps"));
         check(packApps.size() >= 8, "SetupHub exports valid parseable Obtainium pack JSON");
         boolean allValidInner = true, badRepo = false, anyPrerelease = false;
-        boolean droidFilterOk = false, obtFilterOk = false, azaharFilterOk = false;
+        boolean droidFilterOk = false, obtFilterOk = false, azaharFilterOk = false, syncFilterOk = false;
         for (Object o : packApps) {
             Map<String, Object> app = Json.obj(o);
             String add = Json.str(app, "additionalSettings");
@@ -915,13 +915,17 @@ public final class LogicTests {
             } else if ("org.azahar_emu.azahar".equals(id)) {
                 azaharFilterOk = java.util.regex.Pattern.compile(rx).matcher("azahar-android-vanilla-2127.1.apk").find()
                     && !java.util.regex.Pattern.compile(rx).matcher("azahar-android-googleplay-2127.1.apk").find();
+            } else if ("com.github.catfriend1.syncthingfork".equals(id)) {
+                syncFilterOk = java.util.regex.Pattern.compile(rx).matcher("com.github.catfriend1.syncthingfork_v2.1.7.1_arm64-v8a.apk").find()
+                    && !java.util.regex.Pattern.compile(rx).matcher("com.github.catfriend1.syncthingfork_v2.1.7.1_x86.apk").find()
+                    && !java.util.regex.Pattern.compile(rx).matcher("com.github.catfriend1.syncthingfork_v2.1.7.1_armeabi-v7a.apk").find();
             }
             String u = Json.str(app, "url");
             if (u.contains("dolphin-emu/dolphin") || u.contains("hrydgard/ppsspp") || u.contains("stenzek/duckstation")) {
                 badRepo = true;
             }
         }
-        check(allValidInner && !badRepo && !anyPrerelease && droidFilterOk && obtFilterOk && azaharFilterOk,
+        check(allValidInner && !badRepo && !anyPrerelease && droidFilterOk && obtFilterOk && azaharFilterOk && syncFilterOk,
             "Obtainium pack inner additionalSettings parses cleanly with exact APK filters and stable channel");
     }
 
