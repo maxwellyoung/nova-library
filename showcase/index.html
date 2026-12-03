@@ -12,7 +12,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Nova Shell - 217 KB Native Launcher for Retroid Pocket 6, AYN Thor & Nova">
 <meta name="twitter:description" content="217 KB pure-Java Android handheld shell with 7 architectural skins, 6 OLED Desk Clocks, native AYN Thor Dual-Screen companion, 25-system microSD discovery, and zero-key Libretro box art.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0B0D'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%236BCB8B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%23141412'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23D63C14'/%3E%3C/svg%3E">
 <style>
   :root {
     --page-bg: #09090B;
@@ -2801,6 +2804,774 @@
     .handheld-grid { grid-template-columns: 1fr; }
   }
 
+  /* ═══════════════════════════════════════════════════════════════════════
+     SWISS / BRAUN / ANALOGUE INDUSTRIAL STUDIO SYSTEM
+     Overrides outer page chrome completely; preserves internal #novaScreen OS.
+     ═══════════════════════════════════════════════════════════════════════ */
+  :root {
+    --page-bg: #F3F2EC;
+    --page-surface: #EAE8E0;
+    --page-panel: #F8F7F3;
+    --page-border: rgba(20, 20, 18, 0.14);
+    --page-border-strong: rgba(20, 20, 18, 0.36);
+    --page-ink: #141412;
+    --page-muted: #52504A;
+    --page-faint: #78756E;
+    --page-accent: #D63C14;
+    --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  html[data-studio="dark"] {
+    --page-bg: #0A0A09;
+    --page-surface: #121210;
+    --page-panel: #10100E;
+    --page-border: rgba(243, 242, 236, 0.14);
+    --page-border-strong: rgba(243, 242, 236, 0.34);
+    --page-ink: #F3F2EC;
+    --page-muted: #A6A39B;
+    --page-faint: #7E7B73;
+    --page-accent: #E8471E;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+  /* Architectural Top Bar */
+  nav {
+    padding: 0;
+    min-height: 58px;
+    border-bottom: 1px solid var(--page-border-strong);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 24px;
+  }
+  .brand {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 12px;
+    height: 12px;
+    border-radius: 1px;
+    border: none;
+    background: var(--page-accent);
+  }
+  .brand-mark::after { display: none; }
+  .brand-spec {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--page-faint);
+    padding-left: 10px;
+    border-left: 1px solid var(--page-border);
+  }
+  .nav-links {
+    justify-content: flex-end;
+    gap: 20px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--page-muted);
+  }
+  .nav-links a:hover { color: var(--page-ink); }
+  .studio-toggle {
+    background: transparent;
+    border: 1px solid var(--page-border-strong);
+    border-radius: 2px;
+    padding: 0 10px;
+    min-height: 32px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--page-muted);
+    cursor: pointer;
+    transition: border-color 120ms ease, color 120ms ease;
+  }
+  .studio-toggle:hover { border-color: var(--page-ink); color: var(--page-ink); }
+  .nav-cta {
+    background: var(--page-ink);
+    color: var(--page-bg);
+    border-radius: 2px;
+    min-height: 32px;
+    padding: 0 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .nav-cta:hover { background: var(--page-accent); color: #FFFFFF; }
+
+  /* Asymmetric Swiss Masthead (zero centered SaaS boilerplate) */
+  .hero {
+    padding: 44px 0 0;
+    text-align: left;
+  }
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.92fr);
+    gap: 36px 48px;
+    align-items: end;
+    padding-bottom: 36px;
+  }
+  .masthead-kicker {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--page-accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .masthead-kicker::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--page-accent);
+    display: inline-block;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 5.4vw, 68px);
+    line-height: 0.96;
+    letter-spacing: -0.042em;
+    font-weight: 700;
+    margin: 0;
+    max-width: none;
+    color: var(--page-ink);
+  }
+  .masthead-right {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hero-sub {
+    margin: 0;
+    max-width: none;
+    font-size: 15.5px;
+    line-height: 1.56;
+    color: var(--page-muted);
+  }
+  .spec-strip-mini {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--page-border);
+    border-bottom: 1px solid var(--page-border);
+  }
+  .spec-mini-cell {
+    padding: 10px 0;
+    border-right: 1px solid var(--page-border);
+    padding-right: 12px;
+  }
+  .spec-mini-cell:not(:first-child) { padding-left: 14px; }
+  .spec-mini-cell:last-child { border-right: none; }
+  .spec-mini-cell span {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--page-faint);
+  }
+  .spec-mini-cell strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--page-ink);
+    margin-top: 2px;
+  }
+  .hero-actions {
+    justify-content: flex-start;
+    margin-bottom: 0;
+    gap: 10px;
+  }
+  .btn-primary, .btn-secondary {
+    border-radius: 2px;
+    min-height: 40px;
+    padding: 0 13px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--page-ink);
+    color: var(--page-bg);
+    border: 1px solid var(--page-ink);
+  }
+  .btn-primary:hover { background: var(--page-accent); border-color: var(--page-accent); color: #FFFFFF; }
+  .btn-primary .sub-kb { color: inherit; opacity: 0.65; font-size: 11px; }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--page-border-strong);
+    color: var(--page-ink);
+  }
+  .btn-secondary:hover { background: var(--page-ink); color: var(--page-bg); border-color: var(--page-ink); }
+
+  /* Drafting-Table Interactive Hardware Studio */
+  .studio-frame {
+    border: 1px solid var(--page-border-strong);
+    background: var(--page-surface);
+    background-image: radial-gradient(rgba(20, 20, 18, 0.09) 0.75px, transparent 0.75px);
+    background-size: 18px 18px;
+    margin-bottom: 24px;
+  }
+  html[data-studio="dark"] .studio-frame {
+    background-image: radial-gradient(rgba(243, 242, 236, 0.08) 0.75px, transparent 0.75px);
+  }
+  .studio-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    min-height: 46px;
+    background: var(--page-bg);
+    border-bottom: 1px solid var(--page-border-strong);
+    flex-wrap: wrap;
+  }
+  .device-switcher {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    flex-wrap: wrap;
+  }
+  .device-pill {
+    border-radius: 0;
+    min-height: 46px;
+    padding: 0 16px;
+    border: none;
+    border-right: 1px solid var(--page-border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--page-muted);
+    position: relative;
+  }
+  .device-pill:first-child { padding-left: 4px; }
+  .device-pill:hover { color: var(--page-ink); background: transparent; }
+  .device-pill.active {
+    background: transparent;
+    border-color: var(--page-border);
+    color: var(--page-ink);
+    font-weight: 600;
+  }
+  .device-pill.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--page-accent);
+  }
+  .device-pill .pill-spec {
+    color: var(--page-faint);
+    font-size: 10.5px;
+  }
+  .device-pill.active .pill-spec { color: var(--page-accent); }
+  .studio-body {
+    padding: 36px 28px 28px;
+  }
+  .stage-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .nova-device-stage {
+    filter: drop-shadow(0 28px 42px rgba(20, 20, 18, 0.24));
+  }
+  html[data-studio="dark"] .nova-device-stage {
+    filter: drop-shadow(0 30px 54px rgba(0, 0, 0, 0.85));
+  }
+  .nova-device-stage::before { display: none; }
+
+  /* Real Physical Hardware Body: Retroid Pocket 6 (16:9 120Hz AMOLED) */
+  .rp6-photo {
+    display: none;
+    position: relative;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .nova-device-stage[data-device="rp6"] {
+    aspect-ratio: 1600 / 740;
+    max-width: 880px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .nova-device-stage[data-device="rp6"] .rp6-photo { display: block; }
+  .nova-device-stage[data-device="rp6"] .nova-photo,
+  .nova-device-stage[data-device="rp6"] .hw-layer { display: none; }
+  .nova-device-stage[data-device="rp6"] .nova-screen-slot {
+    position: absolute;
+    left: 19.35%;
+    top: 9.6%;
+    width: 61.3%;
+    height: 78.2%;
+    padding: 0.7%;
+    border-radius: 2.2% / 3.8%;
+    background: #000000;
+  }
+  .nova-device-stage[data-device="rp6"] .nova-amoled {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+  }
+  .nova-device-stage[data-device="rp6"] .nova-screen {
+    width: 854px;
+    height: 480px;
+  }
+
+  /* Real Physical Hardware Body: AYN Thor Dual-Screen Clamshell */
+  .nova-device-stage[data-device="thor"] {
+    aspect-ratio: 16 / 9;
+    max-width: 640px;
+    padding: 12px 16px 14px;
+    border-radius: 20px 20px 10px 10px;
+    background: linear-gradient(175deg, #25282F 0%, #14161A 55%, #0C0D10 100%);
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 18px 40px rgba(20, 20, 18, 0.30);
+  }
+  .nova-device-stage[data-device="thor"] .nova-screen-slot {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 9px;
+  }
+  .nova-device-stage[data-device="thor"] .nova-amoled {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+  }
+  .nova-device-stage[data-device="thor"] .nova-screen {
+    width: 854px;
+    height: 480px;
+  }
+  .thor-hero-clamshell {
+    display: none;
+    max-width: 690px;
+    margin: -4px auto 0;
+    padding-top: 0;
+    position: relative;
+  }
+  .thor-hero-clamshell.visible { display: block; }
+  .thor-lower-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1200 / 540;
+    filter: drop-shadow(0 22px 34px rgba(20, 20, 18, 0.28));
+  }
+  .thor-lower-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .thor-lower-slot {
+    position: absolute;
+    left: 27.2%;
+    top: 10.6%;
+    width: 45.6%;
+    height: 80.8%;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000000;
+    display: flex;
+  }
+  .thor-lower-slot .thor-screen {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 10px;
+    gap: 6px;
+  }
+  .thor-lower-slot .thor-top { font-size: 9px; padding-bottom: 5px; }
+  .thor-lower-slot .thor-card { padding: 7px 8px; border-radius: 6px; }
+  .thor-lower-slot .thor-title { font-size: 12.5px; }
+  .thor-lower-slot .thor-sys { font-size: 8.5px; }
+  .thor-lower-slot .thor-meta { font-size: 8.5px; }
+  .thor-lower-slot .thor-cover-mini { width: 34px; height: 44px; border-radius: 3px; }
+  .thor-lower-slot .thor-play-btn { padding: 6px 10px; font-size: 10px; border-radius: 4px; }
+  .thor-lower-slot .thor-polaroids { gap: 5px; margin-top: 5px; }
+  .thor-lower-slot .thor-pol { padding: 4px 4px 5px; font-size: 8px; border-radius: 4px; }
+  .thor-lower-slot .thor-pol img { margin-bottom: 3px; }
+  .thor-lower-slot .thor-stop-note { display: none; }
+  .thor-lower-slot .thor-tab { padding: 5px 4px; font-size: 9px; border-radius: 4px; }
+  .thor-lower-slot .thor-sys-grid { gap: 5px; }
+  .thor-lower-slot .thor-sys-tile { padding: 6px 7px; border-radius: 4px; }
+  .thor-lower-slot .thor-sys-tile strong { font-size: 10px; }
+  .thor-lower-slot .thor-sys-tile span { font-size: 8.5px; }
+  .thor-lower-slot .thor-mon-stats { gap: 5px; }
+  .thor-lower-slot .thor-stat { padding: 6px 7px; border-radius: 4px; }
+  .thor-lower-slot .thor-stat strong { font-size: 12px; }
+  .thor-lower-slot .thor-mon-btn { padding: 6px 8px; font-size: 10px; border-radius: 4px; }
+
+  /* Studio Bottom Controls Strip (replaces stacked floating SaaS pills) */
+  .studio-foot {
+    background: var(--page-bg);
+    border-top: 1px solid var(--page-border-strong);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hw-caption {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--page-faint);
+    text-align: left;
+  }
+  .controls-row {
+    margin: 0;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .skin-bar {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+  .skin-indicator { display: none !important; }
+  .skin-pill {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 2px;
+    border: 1px solid var(--page-border);
+    background: var(--page-panel);
+    color: var(--page-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .skin-pill:hover { border-color: var(--page-ink); color: var(--page-ink); }
+  .skin-pill.active {
+    background: var(--page-ink);
+    border-color: var(--page-ink);
+    color: var(--page-bg);
+  }
+  .skin-swatch { border-color: rgba(128, 128, 128, 0.4); }
+  .sound-pill {
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 2px;
+    border: 1px solid var(--page-border-strong);
+    background: transparent;
+    color: var(--page-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sound-pill[aria-pressed="true"] .sound-dot { background: var(--page-accent); }
+  .kbd-strip {
+    justify-content: flex-start;
+    margin-top: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--page-border);
+    font-size: 11px;
+    color: var(--page-faint);
+  }
+  .kbd-strip kbd {
+    border-radius: 2px;
+    background: var(--page-panel);
+    border: 1px solid var(--page-border-strong);
+    color: var(--page-ink);
+    font-size: 10.5px;
+    min-width: 20px;
+    height: 20px;
+  }
+  .kbd-strip kbd.lit { border-color: var(--page-accent); color: var(--page-accent); }
+
+  /* Editorial Sections (Pure Swiss Hairline Grid, zero rounded SaaS boxes) */
+  section {
+    padding: 68px 0;
+    border-top: 1px solid var(--page-border-strong);
+  }
+  .sec-head {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 16px 48px;
+    align-items: end;
+    margin-bottom: 36px;
+  }
+  .sec-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--page-accent);
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3.4vw, 40px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+    margin: 0;
+    color: var(--page-ink);
+  }
+  .sec-lead {
+    margin: 0;
+    max-width: none;
+    font-size: 14.5px;
+    line-height: 1.58;
+    color: var(--page-muted);
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--page-ink);
+  }
+
+  /* Typographic Metrics Strip (no dark cards, no rounded corners) */
+  .metrics {
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--page-border-strong);
+    border-bottom: 1px solid var(--page-border-strong);
+    border-radius: 0;
+    gap: 0;
+  }
+  .metric {
+    background: transparent;
+    padding: 26px 22px 26px 0;
+    border-right: 1px solid var(--page-border);
+  }
+  .metric:not(:first-child) { padding-left: 22px; }
+  .metric:last-child { border-right: none; padding-right: 0; }
+  .metric-val {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 3.8vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--page-ink);
+  }
+  .metric:first-child .metric-val { color: var(--page-accent); }
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 12px;
+    color: var(--page-ink);
+  }
+  .metric-sub { font-size: 12.5px; color: var(--page-muted); margin-top: 6px; }
+
+  /* Full-Width Architectural Comparison Table */
+  .proof-table-card {
+    margin-top: 28px;
+    background: transparent;
+    border: 1px solid var(--page-border-strong);
+    border-radius: 0;
+  }
+  .proof-table thead th {
+    background: var(--page-surface);
+    color: var(--page-muted);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--page-border-strong);
+  }
+  .proof-table thead th.col-nova {
+    background: var(--page-ink);
+    color: var(--page-bg);
+  }
+  .proof-table td.col-nova {
+    background: rgba(214, 60, 20, 0.045);
+    border-left: 1px solid var(--page-border);
+    border-right: 1px solid var(--page-border);
+  }
+  html[data-studio="dark"] .proof-table td.col-nova { background: rgba(232, 71, 30, 0.08); }
+  .tbl-tag, .status-badge {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--page-faint);
+  }
+  .tbl-tag.hw::before, .status-badge.hw::before { background: var(--page-ink); border-radius: 0; width: 5px; height: 5px; }
+  .tbl-tag.host::before, .status-badge.host::before { background: var(--page-accent); border-radius: 0; width: 5px; height: 5px; }
+  .proof-footnote {
+    background: var(--page-surface);
+    border-top: 1px solid var(--page-border-strong);
+    color: var(--page-muted);
+    font-size: 11.5px;
+  }
+
+  /* Braun / Pantone Material Specimen Book */
+  .skins-showcase, .clocks-showcase {
+    gap: 12px;
+  }
+  .skin-card, .clock-card {
+    border-radius: 2px;
+    background: var(--page-panel);
+    border: 1px solid var(--page-border-strong);
+    padding: 10px;
+    transition: border-color 120ms ease, transform 120ms var(--ease-out);
+  }
+  .skin-card:hover, .clock-card:hover { border-color: var(--page-ink); }
+  .skin-card.active, .clock-card.active {
+    border-color: var(--page-accent);
+    box-shadow: 0 0 0 1px var(--page-accent);
+  }
+  .skin-card-preview, .clock-card-stage { border-radius: 1px; }
+  .skin-card-name {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--page-ink);
+  }
+  .skin-card-sub { font-size: 11px; color: var(--page-muted); }
+
+  /* 3x2 Swiss Architectural Spec Grid (zero rounded cards) */
+  .feat-grid {
+    border-radius: 0;
+    border: 1px solid var(--page-border-strong);
+    background: var(--page-border-strong);
+    gap: 1px;
+  }
+  .feat {
+    background: var(--page-bg);
+    padding: 26px 24px;
+    gap: 10px;
+  }
+  .feat.feat-lead { grid-column: span 1; }
+  .feat-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--page-accent);
+  }
+  .feat h3 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--page-ink);
+  }
+  .feat p { font-size: 13.5px; line-height: 1.58; color: var(--page-muted); }
+
+  /* Verification Ledger & Carbon Install Sheet */
+  .ledger {
+    border-radius: 0;
+    border: 1px solid var(--page-border-strong);
+    background: var(--page-border-strong);
+    gap: 1px;
+  }
+  .ledger-card {
+    background: var(--page-bg);
+    padding: 28px 26px;
+  }
+  .ledger-card h3 {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .dot-ok { background: var(--page-ink); border-radius: 0; }
+  .dot-warn { background: var(--page-accent); border-radius: 0; }
+
+  .install-grid {
+    gap: 20px;
+  }
+  .code-panel {
+    border-radius: 2px;
+    background: #141412;
+    border: 1px solid #141412;
+    color: #F3F2EC;
+  }
+  .code-panel.release-panel {
+    background: var(--page-panel);
+    border: 1px solid var(--page-border-strong);
+    color: var(--page-ink);
+  }
+  .code-head {
+    color: #9A9890;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+  }
+  .release-panel .code-head { color: var(--page-faint); }
+  .copy-btn {
+    border-radius: 2px;
+    min-height: 32px;
+    background: rgba(243, 242, 236, 0.08);
+    border: 1px solid rgba(243, 242, 236, 0.24);
+    color: #F3F2EC;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .copy-btn:hover { background: var(--page-accent); border-color: var(--page-accent); }
+  pre { color: #EEEDE8; font-size: 12px; }
+  pre .c { color: #8B8980; }
+
+  footer {
+    border-top: 1px solid var(--page-border-strong);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--page-faint);
+  }
+
+  @media (max-width: 900px) {
+    .masthead, .sec-head { grid-template-columns: 1fr; gap: 18px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .metric { padding: 18px 14px; border-bottom: 1px solid var(--page-border); }
+    .metric:nth-child(2n) { border-right: none; }
+    .feat-grid { grid-template-columns: 1fr; }
+    .ledger { grid-template-columns: 1fr; }
+    .install-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    .brand-spec { display: none; }
+    .studio-body { padding: 18px 14px; }
+    .device-pill { min-height: 40px; padding: 0 10px; font-size: 10.5px; }
+    .thor-lower-slot { left: 26.8%; top: 10.4%; width: 46.4%; height: 81.2%; }
+    .nova-device-stage[data-device="rp6"],
+    .nova-device-stage[data-device="thor"] { width: 100%; margin-left: 0; }
+  }
+
   @media (prefers-contrast: more) {
     :root {
       --page-border: rgba(255, 255, 255, 0.26);
@@ -2816,61 +3587,91 @@
   <nav>
     <a class="brand" href="#">
       <span class="brand-mark" aria-hidden="true"></span>
-      Nova Shell
+      Nova
+      <span class="brand-spec">0.1.0 / 217 KB</span>
     </a>
     <div class="nav-links">
       <a href="#proof">Benchmarks</a>
-      <a href="#skins">Skins</a>
-      <a href="#handhelds">Handhelds</a>
+      <a href="#skins">Materials</a>
       <a href="#architecture">Architecture</a>
-      <a href="#honesty">Verification</a>
-      <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">GitHub</a>
-      <a class="nav-cta" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">Download</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">Source</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="studio-toggle" id="studioToggleBtn" type="button" aria-pressed="false">Darkroom</button>
+      <a class="nav-cta" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">APK</a>
     </div>
   </nav>
 
   <header class="hero">
-    <h1>A 217 KB launcher for every Android handheld.</h1>
-    <p class="hero-sub">
-      Plain Java on one Android Canvas. Responsive across 16:9 (Retroid Pocket 6, Odin 2), dual AMOLED (AYN Thor), 4:3 (Retroid Nova), and 1:1 (RG Cube) with 7 hardware skins, 6 pure-#000 OLED Desk Clocks, 25-system microSD discovery, and opt-in zero-key Libretro box art.
-    </p>
-    <div class="hero-actions">
-      <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
-        Download nova.apk <span class="sub-kb">217 KB</span>
-      </a>
-      <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
-        Obtainium JSON
-      </a>
-      <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
-        Java source
-      </a>
+    <div class="masthead">
+      <div>
+        <div class="masthead-kicker">Android 11+ Native Handheld Shell</div>
+        <h1>217 KB.<br>Zero bloat.<br>Every handheld.</h1>
+      </div>
+      <div class="masthead-right">
+        <p class="hero-sub">
+          Plain Java on one Android Canvas. Built like an instrument for Retroid Pocket 6 (16:9), AYN Thor (Dual AMOLED), Retroid Pocket Nova (4:3), Odin 2, and RG Cube (1:1). Seven hardware skins, six pure-#000 OLED Desk Clocks, 25-system microSD auto-scan, and opt-in zero-key Libretro covers.
+        </p>
+        <div class="spec-strip-mini">
+          <div class="spec-mini-cell"><span>Signed APK</span><strong>221,740 B</strong></div>
+          <div class="spec-mini-cell"><span>Cold Return</span><strong>110 ms</strong></div>
+          <div class="spec-mini-cell"><span>Dependencies</span><strong>0 (Plain Java)</strong></div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/nova.apk">
+            Download nova.apk <span class="sub-kb">217 KB</span>
+          </a>
+          <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/obtainium.json" target="_blank" rel="noopener">
+            Obtainium JSON
+          </a>
+          <a class="btn-secondary" href="https://github.com/maxwellyoung/nova-library/tree/native-shell/shell" target="_blank" rel="noopener">
+            Source
+          </a>
+        </div>
+      </div>
     </div>
 
-    <!-- Interactive Hero Form-Factor Switcher (4:3 Nova / 16:9 RP6 / Dual AMOLED AYN Thor) -->
-    <div class="device-switcher" role="group" aria-label="Switch handheld hardware preview">
-      <button class="device-pill active" data-device-mode="nova" type="button">
-        Retroid Pocket Nova <span class="pill-spec">4:3</span>
-      </button>
-      <button class="device-pill" data-device-mode="rp6" type="button">
-        Retroid Pocket 6 <span class="pill-spec">16:9 · 120Hz</span>
-      </button>
-      <button class="device-pill" data-device-mode="thor" type="button">
-        AYN Thor <span class="pill-spec">Dual AMOLED</span>
-      </button>
-    </div>
+    <!-- Drafting-Table Interactive Hardware Studio -->
+    <div class="studio-frame">
+      <div class="studio-bar">
+        <div class="device-switcher" role="group" aria-label="Switch handheld hardware preview">
+          <button class="device-pill active" data-device-mode="nova" type="button">
+            01 Nova <span class="pill-spec">4:3</span>
+          </button>
+          <button class="device-pill" data-device-mode="rp6" type="button">
+            02 Pocket 6 <span class="pill-spec">16:9</span>
+          </button>
+          <button class="device-pill" data-device-mode="thor" type="button">
+            03 AYN Thor <span class="pill-spec">Dual</span>
+          </button>
+        </div>
+        <button class="sound-pill" id="audioToggleBtn" type="button" aria-pressed="true">
+          <span class="sound-dot" aria-hidden="true"></span>
+          <span id="audioToggleLabel">Sound: On</span>
+        </button>
+      </div>
 
-    <!-- Real Retroid Pocket Nova (Crystal) / RP6 16:9 / AYN Thor Dual-Screen Stage -->
-    <div class="stage-wrap">
-      <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Nova Shell showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, C for OLED Desk Clock, M for Sound, Enter to Play.">
-        <div class="nova-device-stage" id="deviceStage" data-device="nova">
-          <img
-            class="nova-photo"
-            src="retroid-pocket-nova.svg"
-            alt="Retroid Pocket Nova handheld console in translucent Crystal"
-            width="1400"
-            height="693"
-            decoding="async"
-          >
+      <div class="studio-body">
+        <div class="stage-wrap">
+          <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive Nova Shell showcase. Use Left and Right arrows to browse, L to flip box, R for Roulette, P for Palette, T for Skin, C for OLED Desk Clock, M for Sound, Enter to Play.">
+            <div class="nova-device-stage" id="deviceStage" data-device="nova">
+              <img
+                class="nova-photo"
+                src="retroid-pocket-nova.svg"
+                alt="Retroid Pocket Nova handheld console in translucent Crystal"
+                width="1400"
+                height="693"
+                decoding="async"
+              >
+              <img
+                class="rp6-photo"
+                src="retroid-pocket-6.svg"
+                alt="Retroid Pocket 6 16:9 120Hz matte obsidian handheld console"
+                width="1600"
+                height="740"
+                decoding="async"
+              >
 
           <!-- Exact 4:3 Laminated AMOLED Screen Inset -->
           <div class="nova-screen-slot">
@@ -3054,20 +3855,22 @@
         </div>
       </div>
 
-      <!-- Hinged AYN Thor Bottom 1240x1080 AMOLED Companion (shown in Hero when AYN Thor mode is active) -->
-      <div class="thor-hero-clamshell" id="thorHeroClamshell" aria-label="AYN Thor bottom 1240x1080 touch display">
-        <div class="thor-hinge" aria-hidden="true"></div>
-        <div class="thor-hero-bottom">
-          <div class="thor-screen" id="thorHeroScreen">
-            <div class="thor-top">
-              <div><span class="thor-brand">NOVA DUAL</span> <span id="thorHeroSkinName">&middot; OLED NOIR</span></div>
-              <div>1240&times;1080 &middot; 8:7 TOUCH</div>
-            </div>
-            <div class="thor-body" id="thorHeroBody"></div>
-            <div class="thor-dock" role="tablist" aria-label="AYN Thor hero bottom display tabs">
-              <button class="thor-tab active" data-thor-tab="0" type="button">DECK</button>
-              <button class="thor-tab" data-thor-tab="1" type="button">SYSTEMS</button>
-              <button class="thor-tab" data-thor-tab="2" type="button">MONITOR</button>
+      <!-- Hinged AYN Thor Full Lower Control Deck + 1240x1080 AMOLED Companion -->
+      <div class="thor-hero-clamshell" id="thorHeroClamshell" aria-label="AYN Thor lower control deck and 1240x1080 touch display">
+        <div class="thor-lower-stage">
+          <img class="thor-lower-svg" src="ayn-thor-lower.svg" alt="AYN Thor lower dual-screen clamshell control deck" width="1200" height="540" decoding="async">
+          <div class="thor-lower-slot">
+            <div class="thor-screen" id="thorHeroScreen">
+              <div class="thor-top">
+                <div><span class="thor-brand">NOVA DUAL</span> <span id="thorHeroSkinName">&middot; OLED NOIR</span></div>
+                <div>8:7 TOUCH</div>
+              </div>
+              <div class="thor-body" id="thorHeroBody"></div>
+              <div class="thor-dock" role="tablist" aria-label="AYN Thor hero bottom display tabs">
+                <button class="thor-tab active" data-thor-tab="0" type="button">DECK</button>
+                <button class="thor-tab" data-thor-tab="1" type="button">SYSTEMS</button>
+                <button class="thor-tab" data-thor-tab="2" type="button">MONITOR</button>
+              </div>
             </div>
           </div>
         </div>
@@ -3096,50 +3899,54 @@
         <button class="mpad-btn" data-act="palette" type="button">Palette</button>
         <button class="mpad-btn" data-act="play" type="button">Play</button>
       </div>
-
-      <div class="hw-caption">
-        <span class="hw-caption-desktop" id="hwCaptionDesktop">Retroid Pocket Nova, Crystal &middot; Press hardware buttons, keyboard, or a connected gamepad</span>
-        <span class="hw-caption-mobile" id="hwCaptionMobile">Retroid Pocket Nova, Crystal &middot; Tap controls</span>
-      </div>
-      <div class="gamepad-badge" id="gamepadBadge" aria-live="polite">
-        <span class="gamepad-dot" aria-hidden="true"></span>
-        <span id="gamepadLabel">Controller connected</span>
+        </div>
       </div>
 
-      <!-- Live Skin Switcher + Sound Toggle -->
-      <div class="controls-row">
-        <div class="skin-bar" id="skinBar" role="group" aria-label="Hardware skins"></div>
-        <span class="ctrl-divider" aria-hidden="true"></span>
-        <button class="sound-pill" id="audioToggleBtn" type="button" aria-pressed="true">
-          <span class="sound-dot" aria-hidden="true"></span>
-          <span id="audioToggleLabel">Sound: On</span>
-        </button>
-      </div>
+      <div class="studio-foot">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div class="hw-caption">
+            <span class="hw-caption-desktop" id="hwCaptionDesktop">Retroid Pocket Nova, Crystal &middot; Press hardware buttons, keyboard, or a connected gamepad</span>
+            <span class="hw-caption-mobile" id="hwCaptionMobile">Retroid Pocket Nova, Crystal &middot; Tap controls</span>
+          </div>
+          <div class="gamepad-badge" id="gamepadBadge" aria-live="polite">
+            <span class="gamepad-dot" aria-hidden="true"></span>
+            <span id="gamepadLabel">Controller connected</span>
+          </div>
+        </div>
 
-      <div class="kbd-strip">
-        <span>
-          <kbd data-kbd="prev" aria-label="Left arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m0 0l4-4M3 8l4 4"/></svg></kbd>
-          <kbd data-kbd="next" aria-label="Right arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m0 0l-4-4m4 4l-4 4"/></svg></kbd>
-          Browse
-        </span>
-        <span><kbd data-kbd="flip">L</kbd> Flip box</span>
-        <span><kbd data-kbd="roulette">R</kbd> Roulette</span>
-        <span><kbd data-kbd="palette">P</kbd> Palette</span>
-        <span><kbd data-kbd="skin">T</kbd> Skin</span>
-        <span><kbd data-kbd="clock">C</kbd> Clock</span>
-        <span><kbd data-kbd="mute">M</kbd> Mute</span>
-        <span><kbd data-kbd="play">Enter</kbd> Play</span>
+        <div class="controls-row">
+          <div class="skin-bar" id="skinBar" role="group" aria-label="Hardware skins"></div>
+        </div>
+
+        <div class="kbd-strip">
+          <span>
+            <kbd data-kbd="prev" aria-label="Left arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m0 0l4-4M3 8l4 4"/></svg></kbd>
+            <kbd data-kbd="next" aria-label="Right arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m0 0l-4-4m4 4l-4 4"/></svg></kbd>
+            Browse
+          </span>
+          <span><kbd data-kbd="flip">L</kbd> Flip</span>
+          <span><kbd data-kbd="roulette">R</kbd> Roulette</span>
+          <span><kbd data-kbd="palette">P</kbd> Palette</span>
+          <span><kbd data-kbd="skin">T</kbd> Skin</span>
+          <span><kbd data-kbd="clock">C</kbd> Clock</span>
+          <span><kbd data-kbd="mute">M</kbd> Mute</span>
+          <span><kbd data-kbd="play">Enter</kbd> Play</span>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Proof vs Alternatives -->
+  <!-- 01 · Proof vs Alternatives -->
   <section id="proof">
-    <div class="sec-kicker">Benchmarks</div>
-    <h2>Measured on the Retroid Pocket Nova.</h2>
-    <p class="sec-lead">
-      Same hardware (Android 13, QCS8550, 1280&times;960 at 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 217 KB with zero telemetry and strictly opt-in Libretro cover downloads.
-    </p>
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">01 &middot; Benchmarks</div>
+        <h2>Measured on real hardware.</h2>
+      </div>
+      <p class="sec-lead">
+        Same device (Retroid Pocket Nova, Android 13, QCS8550, 1280&times;960 120Hz): Cocoon ships a 208.39 MB APK, ES-DE installs at 80.40 MB, Pegasus at 17.32 MB, and Nova Shell compiles with <code>javac</code>, <code>d8</code>, and <code>aapt2</code> to 217 KB with zero telemetry.
+      </p>
+    </div>
 
     <div class="metrics">
       <div class="metric">
@@ -3277,138 +4084,98 @@
     </div>
   </section>
 
-  <!-- 7 Architectural Hardware Skins + 6 Pure-#000 OLED Desk Clocks Gallery -->
+  <!-- 02 · Materials & Pure-#000 OLED Desk Clocks Specimen Book -->
   <section id="skins">
-    <div class="sec-kicker">Hardware skins &amp; OLED desk clocks</div>
-    <h2>Seven material skins. Six pure-#000 Desk Clocks.</h2>
-    <p class="sec-lead">
-      Every skin changes real geometry, focus language, surface craft, and typography across the whole launcher. Pick any skin or pure-#000 OLED Desk Clock below to preview live on the handheld above.
-    </p>
-    <div class="skins-showcase" id="skinsShowcase" role="group" aria-label="Live hardware skin gallery"></div>
-    <div style="margin-top:34px;">
-      <div class="sec-kicker">Pure-#000 OLED stand mode</div>
-      <p class="sec-lead" style="margin-bottom:0;">
-        Automatic burn-in safe pixel orbit, live Settings miniature preview, and instant browsing with <code>&lsaquo; &rsaquo;</code>. Click any face to try it on the Nova screen above (or press <code>C</code>).
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">02 &middot; Material Specimen Book</div>
+        <h2>Seven skins. Six OLED clocks.</h2>
+      </div>
+      <p class="sec-lead">
+        Every skin alters geometry, corner radius, focus rules, surface texture, and typography across both displays. Click any swatch or pure-#000 Desk Clock below to drive the hardware stage above.
       </p>
+    </div>
+    <div class="skins-showcase" id="skinsShowcase" role="group" aria-label="Live hardware skin gallery"></div>
+    <div style="margin-top:36px;">
+      <div class="sec-kicker">Pure-#000 OLED Stand Mode &middot; Burn-In Safe Orbit</div>
       <div class="clocks-showcase" id="clocksShowcase" role="group" aria-label="Interactive OLED Desk Clock gallery"></div>
     </div>
   </section>
 
-  <!-- Multi-Handheld & Live AYN Thor Dual-Screen Companion -->
-  <section id="handhelds">
-    <div class="sec-kicker">Multi-handheld &amp; dual-screen</div>
-    <h2>Built for Retroid Pocket 6, AYN Thor, Odin 2, and Nova.</h2>
-    <p class="sec-lead">
-      One 217 KB binary adapts dynamically across 16:9, 4:3, 3:2, and 1:1 displays with Nintendo/Xbox A-B button swap, native dual-screen <code>Presentation</code> for the AYN Thor bottom 1240&times;1080 AMOLED, and one-tap Default Home setup.
-    </p>
-    <div class="handheld-grid">
-      <div class="thor-shell">
-        <div class="thor-shell-head">
-          <span>AYN THOR BOTTOM AMOLED (1240&times;1080 · 8:7)</span>
-          <span class="status-badge host">Live interactive preview</span>
-        </div>
-        <div class="thor-screen" id="thorScreen">
-          <div class="thor-top">
-            <div><span class="thor-brand">NOVA DUAL</span> <span id="thorSkinName">&middot; OLED NOIR</span></div>
-            <div id="thorClock">88% &middot; 12:00</div>
-          </div>
-          <div class="thor-body" id="thorBody"></div>
-          <div class="thor-dock" role="tablist" aria-label="AYN Thor bottom display tabs">
-            <button class="thor-tab active" data-thor-tab="0" type="button">DECK</button>
-            <button class="thor-tab" data-thor-tab="1" type="button">SYSTEMS</button>
-            <button class="thor-tab" data-thor-tab="2" type="button">MONITOR</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="device-list">
-        <div class="device-card">
-          <div class="device-card-head">
-            <h3>AYN Thor &amp; Dual-Screen Clamshells</h3>
-            <span class="device-ratio">16:9 + 8:7 Dual AMOLED</span>
-          </div>
-          <p>Native Android <code>DisplayManager</code> + <code>Presentation</code> drives the 1240&times;1080 bottom touchscreen with zero overhead on single-screen handhelds. Tap Time Machine Polaroids to resume RetroArch save states, jump consoles from the 3-column Systems Dock, or cycle skins across both displays at once.</p>
-        </div>
-        <div class="device-card">
-          <div class="device-card-head">
-            <h3>Retroid Pocket 6, RP5, Flip 2 &amp; AYN Odin 2</h3>
-            <span class="device-ratio">16:9 · 120Hz AMOLED</span>
-          </div>
-          <p>Dynamic logical width (<code>W = 1707</code>) fills 1920&times;1080 edge-to-edge with 5-column App grids, wider Settings previews, Nintendo/Xbox A-B button swap, and Snapdragon 8 Gen 2 routes for Switch (Eden/Sudachi/Citron), 3DS (Azahar), Wii U (Cemu), and PC (Winlator / GameHub).</p>
-        </div>
-        <div class="device-card">
-          <div class="device-card-head">
-            <h3>Retroid Pocket Nova / Mini &amp; Anbernic RG Cube</h3>
-            <span class="device-ratio">4:3 &amp; 1:1 · Pixel-locked</span>
-          </div>
-          <p>Preserves the exact 1280&times;960 4:3 shelf layout on Retroid Pocket Nova/Mini and adapts cleanly down to 960&times;960 1:1 (RG Cube, Pocket DMG) and 1440&times;960 3:2 (Pocket Micro) with zero stretching or clipping.</p>
-        </div>
-        <div class="device-card">
-          <div class="device-card-head">
-            <h3>Zero-Key Box Art + Default Home Fix</h3>
-            <span class="device-ratio">Opt-in Libretro CDN</span>
-          </div>
-          <p>Press <code>R2</code> &rarr; <strong>Fetch missing box art</strong> to pull covers straight from <code>thumbnails.libretro.com</code> with no API keys or PC setup, and use the one-tap Android <code>ROLE_HOME</code> prompt so Recents Clear All always returns straight to Nova.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Architectural Pillars (with Honest Verification Badges) -->
+  <!-- 03 · Architecture & Multi-Handheld Spec (3x2 Swiss Grid) -->
   <section id="architecture">
-    <div class="sec-kicker">Architecture</div>
-    <h2>How it is built.</h2>
-    <p class="sec-lead">
-      Pure-Java host-tested logic separated from one Android Canvas view. Status dots match the verification ledger below.
-    </p>
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">03 &middot; Architecture &amp; Hardware</div>
+        <h2>One 217 KB binary.<br>Every aspect ratio.</h2>
+      </div>
+      <p class="sec-lead">
+        Pure-Java host-tested logic separated from one Android Canvas view. Zero external libraries, zero layout-pass jank, and zero overhead on single-screen hardware.
+      </p>
+    </div>
     <div class="feat-grid">
-      <div class="feat feat-lead">
+      <div class="feat">
         <div class="feat-top">
-          <div class="feat-tag">LastFrame.java &middot; L2 Time Machine</div>
+          <div class="feat-tag">01 &middot; Responsive Canvas</div>
+          <span class="status-badge hw">Nova &middot; RP6 &middot; Cube</span>
+        </div>
+        <h3>16:9, 4:3, 3:2 &amp; 1:1 Layout + A/B Swap</h3>
+        <p>Dynamic logical width adapts cleanly across Retroid Pocket 6 &amp; Odin 2 (1920&times;1080 16:9), Retroid Pocket Nova (1280&times;960 4:3), Pocket Micro (3:2), and RG Cube (1:1) with Nintendo/Xbox A-B button swap in Settings.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-top">
+          <div class="feat-tag">02 &middot; Dual-Screen</div>
+          <span class="status-badge host">AYN Thor</span>
+        </div>
+        <h3>Native Dual-Screen Companion</h3>
+        <p>Android <code>DisplayManager</code> + <code>Presentation</code> drives the AYN Thor 1240&times;1080 bottom touchscreen with box art, archival Time Machine Polaroids, a 3-column Systems Dock, and live thermal/wattage telemetry.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-top">
+          <div class="feat-tag">03 &middot; AutoScan + Art</div>
+          <span class="status-badge host">25 Systems</span>
+        </div>
+        <h3>Zero-Config Scan &amp; Zero-Key Covers</h3>
+        <p>Scans internal + external microSD across 25 systems (Switch Eden/Sudachi, 3DS Azahar, Wii U Cemu, PC Winlator/GameHub, PS2, Saturn, Vita), imports ES-DE <code>gamelist.xml</code>, and pulls missing covers on-device from <code>thumbnails.libretro.com</code>.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-top">
+          <div class="feat-tag">04 &middot; LastFrame &amp; L2 Flip</div>
           <span class="status-badge hw">Verified on Nova</span>
         </div>
-        <h3>3D Living Memory Cartridge &amp; Direct Save-State Resume</h3>
-        <p>Half-squeeze analog L2 to peek smoothly around each console's physical spine; pull past the detent to rotate 180&deg;. Scrub up to 5 real save-state Polaroids across RetroArch, DuckStation, NetherSX2, Dolphin, and PPSSPP, press <code>A</code> on any RetroArch save-state Polaroid to jump straight into that slot, read your stopping note slip, or swap emulator cores per game right in Details.</p>
+        <h3>3D Living Cartridge &amp; Time Machine</h3>
+        <p>Half-squeeze analog L2 to peek around each case spine; pull past the detent to rotate 180&deg;. Scrub up to 5 real save-state Polaroids and press <code>A</code> on any RetroArch state to jump straight back into that slot.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
-          <div class="feat-tag">NovaView.java</div>
-          <span class="status-badge hw">Verified on Nova</span>
-        </div>
-        <h3>Single-Canvas Focus Engine &amp; Offline Posters</h3>
-        <p>Zero RecyclerView recycling stalls or layout passes. Every screen draws on one Android Canvas with spring-eased focus, uniform-height native box ratios, tactile cartridge/disc fallbacks, live Command Palette hardware telemetry (<code>Hz / °C / W</code>), and 1-tap offline 1280&times;960 Shelf Poster PNG export to <code>Pictures/Nova</code>.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">AutoScan &middot; ArtFetcher &middot; microSD</div>
-          <span class="status-badge host">Host-tested</span>
-        </div>
-        <h3>25-System microSD &amp; Zero-Key Box Art Fetch</h3>
-        <p>Auto-scans internal storage and mounted external microSD cards across 25 systems (including Switch, 3DS, Wii U / Cemu, PC Windows / Winlator &amp; GameHub, Saturn, Arcade, PS Vita, and PICO-8), reads ES-DE <code>gamelist.xml</code>, links RetroArch <code>Named_Boxarts</code>, and pulls missing covers on-device from <code>thumbnails.libretro.com</code> with zero API keys.</p>
-      </div>
-      <div class="feat">
-        <div class="feat-top">
-          <div class="feat-tag">Synth.java</div>
+          <div class="feat-tag">05 &middot; Synth.java</div>
           <span class="status-badge hw">Verified on Nova</span>
         </div>
         <h3>Procedural 24 kHz Acoustics &amp; Haptics</h3>
-        <p>Zero MP3 or OGG files. Synthesises tiny PCM buffers at boot tuned per platform (SNES wood pluck, PSX chime, GBC square, Dreamcast chirp) paired with matching per-console <code>VibrationEffect</code> waveforms and 22:00-06:00 late-night softening.</p>
+        <p>Zero MP3 or OGG files. Synthesizes tiny PCM voices at boot tuned per platform (SNES wood pluck, PSX chime, GBC square, Dreamcast chirp) with matching <code>VibrationEffect</code> waveforms and 22:00-06:00 softening.</p>
       </div>
       <div class="feat">
         <div class="feat-top">
-          <div class="feat-tag">StorageAudit &middot; Parked &middot; Hotkeys</div>
+          <div class="feat-tag">06 &middot; ROLE_HOME &amp; Atomic State</div>
           <span class="status-badge hw">Verified on Nova</span>
         </div>
-        <h3>Storage, Park-to-Mac &amp; Unified Hotkeys</h3>
-        <p>Crash-safe atomic <code>fsync()</code> state paired with an on-device Storage breakdown, one-button <code>Park on Mac</code> ISO offloading via <code>tools/nova_tidy.py</code>, automatic 22:00 OLED Stealth night shift + pure <code>#000</code> idle curtain, and one unified <code>Select</code> hotkey chord across emulators via <code>tools/nova_hotkeys.py</code>.</p>
+        <h3>True Default Home &amp; Crash-Safe Storage</h3>
+        <p>One-tap Android <code>ROLE_HOME</code> prompt keeps Recents Clear All inside Nova. Atomic <code>fsync()</code> state, on-device Storage breakdown, offline 1280&times;960 Shelf Poster PNG export, and unified emulator hotkeys.</p>
       </div>
     </div>
   </section>
 
-  <!-- Verification Ledger -->
+  <!-- 04 · Verification Ledger -->
   <section id="honesty">
-    <div class="sec-kicker">Verification</div>
-    <h2>Verified on hardware, and what stays open.</h2>
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">04 &middot; Verification Ledger</div>
+        <h2>What is verified, and what stays open.</h2>
+      </div>
+      <p class="sec-lead">
+        No mock benchmarks or unverified claims. Every hardware number below was collected directly via ADB on the Retroid Pocket Nova; multi-handheld and dual-screen modules are host-tested and simulated-display verified.
+      </p>
+    </div>
     <div class="ledger">
       <div class="ledger-card">
         <h3><span class="dot-ok"></span> Verified on Physical Retroid Pocket Nova</h3>
@@ -3428,36 +4195,37 @@
     </div>
   </section>
 
-  <!-- Install -->
+  <!-- 05 · Install -->
   <section id="install">
-    <div class="sec-kicker">Install</div>
-    <h2>Install over ADB or build from source.</h2>
-    <p class="sec-lead">
-      Requires Android 11+ (<code>MIN_SDK=30</code>). Grant all-files access so Nova reads <code>/sdcard/ROMs</code> and existing ES-DE box art; without ROMs it opens Showcase Mode.
-    </p>
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">05 &middot; Install &amp; Build</div>
+        <h2>Install in 10 seconds.<br>Or compile in 4.</h2>
+      </div>
+      <p class="sec-lead">
+        Requires Android 11+ (<code>MIN_SDK=30</code>). Installs safely beside Pegasus, ES-DE, or Daijisho. Import <code>obtainium.json</code> for automatic GitHub Release updates.
+      </p>
+    </div>
     <div class="install-grid">
       <div class="code-panel">
         <div class="code-head">
-          <span>ADB Install (Android 11+ Handhelds)</span>
+          <span>ADB Install &amp; Zero-Gradle Source Build</span>
           <button class="copy-btn" data-copy="adbCmd" type="button">Copy</button>
         </div>
-<pre id="adbCmd"><span class="c"># 1. Install signed APK from Releases</span>
+<pre id="adbCmd"><span class="c"># 1. Install signed 217 KB APK</span>
 adb install -r nova.apk
 
-<span class="c"># 2. Grant all-files access for ROM &amp; cover discovery</span>
-adb shell appops set \
-  info.maxwellyoung.nova \
-  MANAGE_EXTERNAL_STORAGE allow
+<span class="c"># 2. Grant all-files access for 25-system ROM discovery</span>
+adb shell appops set info.maxwellyoung.nova MANAGE_EXTERNAL_STORAGE allow
 
-<span class="c"># 3. Optional: auto-sync missing box art &amp; snaps over ADB</span>
-python3 tools/nova_sync.py --grant-storage
+<span class="c"># 3. Optional: set Nova as Android Default Home immediately</span>
+adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity
 
-<span class="c"># 4. Optional: build without Gradle</span>
-git clone -b native-shell \
-  https://github.com/maxwellyoung/nova-library.git
+<span class="c"># 4. Optional: build from plain Java source (no Gradle)</span>
+git clone -b native-shell https://github.com/maxwellyoung/nova-library.git
 cd nova-library/shell &amp;&amp; bash build.sh</pre>
       </div>
-      <div class="code-panel">
+      <div class="code-panel release-panel">
         <div class="code-head">
           <span>Release Artifact</span>
           <span>v0.1.0-nova-shell</span>
@@ -3910,6 +4678,17 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
       renderThorCompanion();
     });
     if (playSound) Synth.confirm();
+  }
+
+  const studioToggleBtn = document.getElementById("studioToggleBtn");
+  if (studioToggleBtn) {
+    studioToggleBtn.addEventListener("click", () => {
+      const dark = document.documentElement.dataset.studio === "dark";
+      document.documentElement.dataset.studio = dark ? "" : "dark";
+      studioToggleBtn.setAttribute("aria-pressed", String(!dark));
+      studioToggleBtn.textContent = dark ? "Darkroom" : "Alabaster";
+      Synth.tick();
+    });
   }
 
   document.querySelectorAll("[data-device-mode]").forEach((btn) => {
@@ -5337,7 +6116,7 @@ cd nova-library/shell &amp;&amp; bash build.sh</pre>
                 <div>&#9654; Slot 2</div>
               </button>
             </div>
-            <div class="thor-meta" style="margin-top:auto;padding-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Stopped: ${g.note}</div>
+            <div class="thor-meta thor-stop-note" style="margin-top:auto;padding-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Stopped: ${g.note}</div>
           </div>
         `;
         const playB = tgt.body.querySelector("[data-thor-play]");

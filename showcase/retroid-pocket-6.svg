@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 740" fill="none">
+  <defs>
+    <linearGradient id="rp6Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#282B31"/>
+      <stop offset="18%" stop-color="#191B1F"/>
+      <stop offset="82%" stop-color="#121418"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </linearGradient>
+    <linearGradient id="rp6Rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A4F5A" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#22252B" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#050608" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="rp6Shoulder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#363A42"/>
+      <stop offset="100%" stop-color="#1A1C21"/>
+    </linearGradient>
+    <radialGradient id="rp6Stick" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#32363E"/>
+      <stop offset="60%" stop-color="#1A1C21"/>
+      <stop offset="100%" stop-color="#0D0E12"/>
+    </radialGradient>
+    <radialGradient id="rp6Btn" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#343841"/>
+      <stop offset="100%" stop-color="#14161A"/>
+    </radialGradient>
+    <linearGradient id="rp6Glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111317"/>
+      <stop offset="100%" stop-color="#060709"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sculpted L1/L2 & R1/R2 triggers -->
+  <path d="M126 52 C142 22, 232 16, 306 24 L318 58 L112 68 Z" fill="url(#rp6Shoulder)" stroke="#444852" stroke-width="1.5"/>
+  <path d="M1474 52 C1458 22, 1368 16, 1294 24 L1282 58 L1488 68 Z" fill="url(#rp6Shoulder)" stroke="#444852" stroke-width="1.5"/>
+
+  <!-- Ergonomic matte-obsidian Retroid Pocket 6 chassis -->
+  <path d="M250 42 L1350 42 C1468 42, 1554 128, 1558 260 L1558 470 C1554 612, 1468 702, 1344 702 L1238 702 C1196 702, 1172 682, 1138 682 L462 682 C428 682, 404 702, 362 702 L256 702 C132 702, 46 612, 42 470 L42 260 C46 128, 132 42, 250 42 Z" fill="url(#rp6Body)" stroke="url(#rp6Rim)" stroke-width="3"/>
+
+  <!-- Subtle contoured inner grip highlight -->
+  <path d="M256 56 L1344 56 C1454 56, 1538 136, 1542 262 L1542 468 C1538 598, 1456 686, 1340 686 L1242 686 C1202 686, 1178 666, 1140 666 L460 666 C422 666, 398 686, 358 686 L260 686 C144 686, 62 598, 58 468 L58 262 C62 136, 146 56, 256 56 Z" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+
+  <!-- Flush laminated full-front glass panel -->
+  <rect x="304" y="64" width="992" height="592" rx="22" fill="url(#rp6Glass)" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+
+  <!-- Left Deck: Precision Cross D-Pad (top) -->
+  <g transform="translate(174, 232)">
+    <circle cx="0" cy="0" r="68" fill="#101216" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+    <path d="M-21 -56 L21 -56 C24 -56, 26 -54, 26 -51 L26 -26 L51 -26 C54 -26, 56 -24, 56 -21 L56 21 C56 24, 54 26, 51 26 L26 26 L26 51 C26 54, 24 56, 21 56 L-21 56 C-24 56, -26 54, -26 51 L-26 26 L-51 26 C-54 26, -56 24, -56 21 L-56 -21 C-56 -24, -54 -26, -51 -26 L-26 -26 L-26 -51 C-26 -54, -24 -56, -21 -56 Z" fill="#23262D" stroke="#393D47" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="14" fill="#191B20"/>
+    <path d="M0 -42 L-6 -32 L6 -32 Z M0 42 L-6 32 L6 32 Z M-42 0 L-32 -6 L-32 6 Z M42 0 L32 -6 L32 6 Z" fill="rgba(255,255,255,0.16)"/>
+  </g>
+
+  <!-- Left Hall-Effect Stick (lower) -->
+  <g transform="translate(194, 444)">
+    <circle cx="0" cy="0" r="66" fill="#0B0C0F" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="56" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>
+    <circle cx="0" cy="0" r="46" fill="url(#rp6Stick)" stroke="#414652" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="32" fill="#15171B" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+  </g>
+
+  <!-- Left micro buttons (Select / Back) + front speaker slit -->
+  <circle cx="258" cy="128" r="11" fill="#22252C" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+  <circle cx="264" cy="576" r="11" fill="#22252C" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+  <rect x="148" y="566" width="52" height="5" rx="2.5" fill="#0A0B0D"/>
+  <rect x="148" y="578" width="52" height="5" rx="2.5" fill="#0A0B0D"/>
+
+  <!-- Right Deck: Sculpted ABXY Buttons (top) -->
+  <g transform="translate(1426, 232)">
+    <circle cx="0" cy="0" r="76" fill="#101216" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+    <!-- Y (top) -->
+    <circle cx="0" cy="-46" r="24" fill="url(#rp6Btn)" stroke="#444955" stroke-width="1.5"/>
+    <text x="0" y="-40" text-anchor="middle" fill="#9CA1AC" font-family="ui-monospace, Menlo, monospace" font-size="16" font-weight="700">Y</text>
+    <!-- X (left) -->
+    <circle cx="-46" cy="0" r="24" fill="url(#rp6Btn)" stroke="#444955" stroke-width="1.5"/>
+    <text x="-46" y="6" text-anchor="middle" fill="#9CA1AC" font-family="ui-monospace, Menlo, monospace" font-size="16" font-weight="700">X</text>
+    <!-- B (right) -->
+    <circle cx="46" cy="0" r="24" fill="url(#rp6Btn)" stroke="#444955" stroke-width="1.5"/>
+    <text x="46" y="6" text-anchor="middle" fill="#9CA1AC" font-family="ui-monospace, Menlo, monospace" font-size="16" font-weight="700">B</text>
+    <!-- A (bottom) -->
+    <circle cx="0" cy="46" r="24" fill="url(#rp6Btn)" stroke="#444955" stroke-width="1.5"/>
+    <text x="0" y="52" text-anchor="middle" fill="#E6E8ED" font-family="ui-monospace, Menlo, monospace" font-size="16" font-weight="700">A</text>
+  </g>
+
+  <!-- Right Hall-Effect Stick (lower) -->
+  <g transform="translate(1406, 444)">
+    <circle cx="0" cy="0" r="66" fill="#0B0C0F" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="56" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>
+    <circle cx="0" cy="0" r="46" fill="url(#rp6Stick)" stroke="#414652" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="32" fill="#15171B" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+  </g>
+
+  <!-- Right micro buttons (Start / Home) + front speaker slit -->
+  <circle cx="1342" cy="128" r="11" fill="#22252C" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+  <circle cx="1336" cy="576" r="11" fill="#22252C" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+  <rect x="1400" y="566" width="52" height="5" rx="2.5" fill="#0A0B0D"/>
+  <rect x="1400" y="578" width="52" height="5" rx="2.5" fill="#0A0B0D"/>
+
+  <!-- Subtle status micro-LED -->
+  <circle cx="1364" cy="76" r="3" fill="#D63C14" opacity="0.85"/>
+</svg>
