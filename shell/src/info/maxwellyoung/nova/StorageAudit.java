@@ -141,7 +141,7 @@ public final class StorageAudit {
                 ? "Scanned across internal storage and microSD ROM folders. Top bar reflects internal capacity."
                 : "Scanned under /sdcard/ROMs, Roms, Games. Archive large PS2/GC ISOs with tools/nova_tidy.py.",
             false,
-            trim(romTop, 32)
+            romTop
         ));
 
         // 2. Save states & Nova save copies / notes
@@ -180,7 +180,7 @@ public final class StorageAudit {
             saveFiles + (saveFiles == 1 ? " file" : " files"),
             "Protected user progress across emulators and Koma stopping notes. Never auto-deleted.",
             false,
-            trim(saveTop, 8)
+            saveTop
         ));
 
         // 3. Artwork & screenshots
@@ -206,7 +206,7 @@ public final class StorageAudit {
             artFiles + (artFiles == 1 ? " image" : " images"),
             "Box covers and screenshots read by Koma for the shelf and L2 3D flip.",
             false,
-            trim(artTop, 8)
+            artTop
         ));
 
         // 4. Legacy frontend folders (ES-DE non-media, Pegasus, Daijisho, Cocoon, Beacon)
@@ -257,7 +257,7 @@ public final class StorageAudit {
             legTop.isEmpty() ? "Clean" : legTop.size() + (legTop.size() == 1 ? " folder" : " folders"),
             legNote,
             !legTop.isEmpty() && !usesPegasusCatalogue,
-            trim(legTop, 8)
+            legTop
         ));
 
         return new Report(totalBytes, freeBytes, buckets);
@@ -311,10 +311,6 @@ public final class StorageAudit {
                 return Long.compare(b.bytes, a.bytes);
             }
         });
-    }
-
-    private static List<Entry> trim(List<Entry> list, int max) {
-        return list.size() <= max ? list : new ArrayList<>(list.subList(0, max));
     }
 
     public static String formatBytes(long bytes) {

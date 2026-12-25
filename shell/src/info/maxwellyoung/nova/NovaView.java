@@ -2661,8 +2661,8 @@ public final class NovaView extends View {
             float capY = well.bottom + 24f;
             boolean isStateFrame = fIdx < info.frameIsState.size() && info.frameIsState.get(fIdx);
             String capBase = fCount > 1 ? (fIdx + 1) + "/" + fCount + " · " + activeSrc : activeSrc;
-            String cap = isStateFrame ? ((capBase != null ? capBase : "Save state") + " · A Resume") : capBase;
-            metaText(c, cap != null ? cap : "Captured frame", well.left, capY, 15f, isStateFrame ? cOk() : cQuiet(), isStateFrame, mw - (fCount > 1 ? 66 : 16));
+            String cap = capBase != null ? capBase : (isStateFrame ? "Save state" : "Captured frame");
+            metaText(c, cap, well.left, capY, 15f, isStateFrame ? cOk() : cQuiet(), isStateFrame, mw - (fCount > 1 ? 66 : 16));
             if (fCount > 1) {
                 float dx0 = polaroid.right - 8f - (fCount - 1) * 9f - 3f;
                 for (int di = 0; di < fCount; di++) {
@@ -3394,7 +3394,10 @@ public final class NovaView extends View {
         if (onRow && focusGame != null) {
             boolean canPlay = library.anyReady(focusGame, host);
             boolean isFav = library.isFavourite(focusGame, sh);
-            hints(c, "A", canPlay ? "Play" : "Details", "X", "Details", "Y", isFav ? "Unfavourite" : "Favourite",
+            BackInfo bi = flipTarget > 0.5f ? backCache.get(focusGame.noteKey()) : null;
+            int fi = bi != null && !bi.frameIsState.isEmpty() ? Math.max(0, Math.min(backFrameIdx, bi.frameIsState.size() - 1)) : -1;
+            boolean canResumeState = canPlay && fi >= 0 && bi.frameIsState.get(fi);
+            hints(c, "A", canResumeState ? "Resume" : (canPlay ? "Play" : "Details"), "X", "Details", "Y", isFav ? "Unfavourite" : "Favourite",
                 "L2", flipTarget > 0.5f ? "Front" : "Flip", "Select", "Roulette", "R2", "Palette");
         } else {
             hints(c, "A", "Open", "Select", "Roulette", "R2", "Palette");
@@ -6765,10 +6768,11 @@ public final class NovaView extends View {
             })}, 0);
         List<Row> rows = new ArrayList<>();
         Notebook.Note stop = nb.stopping();
+        boolean is24 = host.prefs() != null && host.prefs().clock24h;
         for (final Notebook.Note n : nb.notes) {
             Row r = new Row();
             r.title = n.text.replace('\n', ' ');
-            r.note = (n == stop ? "Stopping note · " : n.cleared ? "Cleared · " : "") + noteFmt.format(new Date(n.at));
+            r.note = (n == stop ? "Stopping note · " : n.cleared ? "Cleared · " : "") + (is24 ? noteFmt : noteFmt12).format(new Date(n.at));
             r.warn = false;
             r.select = () -> keep(() -> nb.toggleCleared(n));
             rows.add(r);
