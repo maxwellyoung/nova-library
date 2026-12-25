@@ -1839,11 +1839,13 @@ public final class NovaView extends View {
             int aura = (bv >>> 24) > 12 ? 0x7A7CC8FF : 0x48FFFFFF;
             Screen curScreen = stack.isEmpty() ? null : stack.get(stack.size() - 1);
             boolean coverScreen = curScreen != null && (curScreen.kind == Kind.HOME || curScreen.kind == Kind.SYSTEM
-                || curScreen.kind == Kind.DETAILS || curScreen.kind == Kind.ROULETTE);
+                || curScreen.kind == Kind.ROULETTE);
             if (coverScreen && (bv >>> 24) <= 12 && ambientKey != null && coverAccent.containsKey(ambientKey)) {
                 aura = (0x78 << 24) | (coverAccent.get(ambientKey) & 0x00FFFFFF);
             }
-            p.setShadowLayer(compact ? 10 : 16, 0, 0, aura);
+            if (!(curScreen != null && curScreen.kind == Kind.DETAILS)) {
+                p.setShadowLayer(compact ? 10 : 16, 0, 0, aura);
+            }
         }
         c.drawRoundRect(ringCur, ringRadius, ringRadius, p);
         p.clearShadowLayer();
@@ -2617,12 +2619,7 @@ public final class NovaView extends View {
         p.setColor(cQuiet());
         float hx = x;
         if (PlatformMarks.draw(c, g.systemId(), hx, y, 22, 16, 0f, p)) hx += 28;
-        metaText(c, library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId(), hx, y + 13, 13.5f, cQuiet(), true, mw - 96);
-        String backBadge = "L2 FRONT";
-        p.setTextSize(theme.monoMeta ? 10.6f : 11.5f);
-        p.setTypeface(theme.monoMeta ? monoBold : bold);
-        float bw = p.measureText(backBadge) + 12;
-        metaText(c, backBadge, rect.right - pad - bw + 6, y + 13, 11.5f, cFaint(), true, bw);
+        metaText(c, library != null ? library.shortName(g.systemId()).toUpperCase(Locale.ROOT) : g.systemId(), hx, y + 14, 16f, cQuiet(), true, mw - (hx - x));
         y += 28;
 
         BackInfo info = backCache.get(g.noteKey());
@@ -2661,11 +2658,11 @@ public final class NovaView extends View {
             c.clipPath(fp);
             c.drawBitmap(activeFrame, null, fr, p);
             c.restore();
-            float capY = well.bottom + 22f;
+            float capY = well.bottom + 24f;
             boolean isStateFrame = fIdx < info.frameIsState.size() && info.frameIsState.get(fIdx);
             String capBase = fCount > 1 ? (fIdx + 1) + "/" + fCount + " · " + activeSrc : activeSrc;
             String cap = isStateFrame ? ((capBase != null ? capBase : "Save state") + " · A Resume") : capBase;
-            metaText(c, cap != null ? cap : "Captured frame", well.left, capY, 11.8f, isStateFrame ? cOk() : cQuiet(), isStateFrame, mw - (fCount > 1 ? 66 : 16));
+            metaText(c, cap != null ? cap : "Captured frame", well.left, capY, 15f, isStateFrame ? cOk() : cQuiet(), isStateFrame, mw - (fCount > 1 ? 66 : 16));
             if (fCount > 1) {
                 float dx0 = polaroid.right - 8f - (fCount - 1) * 9f - 3f;
                 for (int di = 0; di < fCount; di++) {
@@ -2712,12 +2709,12 @@ public final class NovaView extends View {
             String year = (rel != null && rel.length() >= 4) ? rel.substring(0, 4) : rel;
             String mediaKind = Prefs.archivePrefix(g.systemId());
             String archiveHdr = mediaKind + " · " + sysCode + (year != null && !year.isEmpty() ? (" · " + year) : "");
-            metaText(c, archiveHdr, spec.left + 12f, spec.top + 24f, 11.5f, cFaint(), true, spec.width() - 28f);
-            float sy = spec.top + 46f;
-            if (!dev.isEmpty()) sy = para(c, dev, spec.left + 12, sy, 14, cInk(), spec.width() - 24, 2);
+            metaText(c, archiveHdr, spec.left + 12f, spec.top + 24f, 14f, cFaint(), true, spec.width() - 28f);
+            float sy = spec.top + 48f;
+            if (!dev.isEmpty()) sy = para(c, dev, spec.left + 12, sy, 16f, cInk(), spec.width() - 24, 2);
             if (!specLine.isEmpty() && sy < spec.bottom - 8) {
                 p.setTypeface(theme.monoMeta ? mono : sans);
-                drawWrapped(c, specLine, spec.left + 12, sy + 2, theme.monoMeta ? 12f : 13f, cQuiet(), spec.width() - 24, 2);
+                drawWrapped(c, specLine, spec.left + 12, sy + 2, theme.monoMeta ? 14.5f : 15.5f, cQuiet(), spec.width() - 24, 2);
             }
             y = spec.bottom + 14f;
         }
@@ -2725,16 +2722,13 @@ public final class NovaView extends View {
         // Stopping note slip or optional local pamphlet text.
         Notebook.Note stop = host.notebook(g.noteKey()).stopping();
         if (stop != null && y < rect.bottom - 44) {
-            metaText(c, "STOPPING NOTE", x, y + 10, 11.5f, cQuiet(), true, mw);
-            y = para(c, stop.text.replace('\n', ' '), x, y + 28, 15.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 38 - y) / 21)));
+            metaText(c, "STOPPING NOTE", x, y + 12, 14f, cQuiet(), true, mw);
+            y = para(c, stop.text.replace('\n', ' '), x, y + 32, 16.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 40 - y) / 22)));
         } else if (info != null && info.manual != null && y < rect.bottom - 44) {
-            metaText(c, "FIELD MANUAL", x, y + 10, 11.5f, cQuiet(), true, mw);
-            y = para(c, info.manual, x, y + 28, 13.5f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 38 - y) / 18)));
+            metaText(c, "FIELD MANUAL", x, y + 12, 14f, cQuiet(), true, mw);
+            y = para(c, info.manual, x, y + 32, 16f, cInk(), mw, Math.max(1, (int) ((rect.bottom - 40 - y) / 22)));
         } else if (y < rect.bottom - 44) {
-            String empty = (info != null && !info.frames.isEmpty())
-                ? "No stopping note yet. Press Start after play to tuck a memory slip here."
-                : "No captured state frame or stopping note yet. Press Start after play to tuck a memory slip here.";
-            para(c, empty, x, y + 14, 13.5f, cFaint(), mw, 3);
+            para(c, "No note yet. Press Start after play.", x, y + 16, 16f, cFaint(), mw, 2);
         }
 
         // Bottom completion double-bordered archival stamp or real play-time & session footer.
@@ -2745,7 +2739,7 @@ public final class NovaView extends View {
         if (beatenStamp != null) {
             String bLine = "★ BEATEN · " + Beaten.formatDate(beatenStamp.beatenAtMs)
                 + (playMs >= 60_000L ? " · " + History.formatPlayTime(playMs) : "");
-            RectF stamp = new RectF(x, rect.bottom - 36f, x + mw, rect.bottom - 6f);
+            RectF stamp = new RectF(x, rect.bottom - 38f, x + mw, rect.bottom - 6f);
             float sr = Math.min(4f, boxR);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.4f);
@@ -2755,17 +2749,17 @@ public final class NovaView extends View {
             c.drawRoundRect(new RectF(stamp.left + 2.8f, stamp.top + 2.8f, stamp.right - 2.8f, stamp.bottom - 2.8f),
                 Math.max(0f, sr - 1.5f), Math.max(0f, sr - 1.5f), p);
             p.setStyle(Paint.Style.FILL);
-            metaText(c, bLine, stamp.left + 10f, stamp.bottom - 9f, 11.8f, cOk(), true, mw - 20f);
+            metaText(c, bLine, stamp.left + 10f, stamp.bottom - 9f, 14.5f, cOk(), true, mw - 20f);
         } else {
             StringBuilder fb = new StringBuilder();
             if (playMs >= 60_000L) {
                 fb.append(History.formatPlayTime(playMs));
-                if (runs > 0) fb.append(" · ").append(runs).append(runs == 1 ? " run" : " runs");
+                if (runs > 0) fb.append(" · ").append(runs).append(runs == 1 ? " start" : " starts");
             } else {
                 fb.append(library.historyText(g));
             }
             if (!tagShort.isEmpty()) fb.append(" · ").append(tagShort);
-            metaText(c, fb.toString(), x, rect.bottom - 14, 12.5f, cQuiet(), false, mw);
+            metaText(c, fb.toString(), x, rect.bottom - 14, 15.5f, cQuiet(), false, mw);
         }
         c.restore();
     }
@@ -3451,7 +3445,10 @@ public final class NovaView extends View {
         p.setLetterSpacing(theme.monoMeta ? 0.08f : 0.06f);
         metaText(c, "KOMA COMMAND PALETTE", px + 28, py + 44, 17, cQuiet(), true, pw * 0.50f);
         p.setLetterSpacing(0f);
-        String hwStrip = Prefs.formatHwTelemetry(hwHz, hwTempTenths, battery, charging, hwChargeWatts);
+        String hwStrip = Prefs.formatHwTelemetry(hwHz, hwTempTenths, -1, false, 0);
+        if (charging && hwChargeWatts > 0) {
+            hwStrip = hwStrip.isEmpty() ? (hwChargeWatts + "W") : (hwStrip + " · " + hwChargeWatts + "W");
+        }
         if (!hwStrip.isEmpty()) {
             p.setFontFeatureSettings("tnum");
             p.setTextSize(14.5f);
@@ -3512,14 +3509,14 @@ public final class NovaView extends View {
         acts.add(this::openRoulette);
         int deskFace = host.prefs() != null ? host.prefs().effectiveFace(theme.id) : Prefs.FACE_FLAP;
         titles.add("Desk clock");
-        subs.add(Prefs.curtainFaceName(deskFace) + " · live #000 OLED stand mode");
+        subs.add(Prefs.curtainFaceName(deskFace) + " · Pure black OLED stand mode");
         icons.add("@clock");
         acts.add(() -> {
             stack.remove(stack.size() - 1);
             enterDeskClock();
         });
         titles.add("Save shelf poster");
-        subs.add("Export 1280x960 PNG receipt to Pictures/Nova");
+        subs.add("Export 1280x960 shelf poster to Pictures/Nova");
         icons.add("@playlog");
         acts.add(() -> {
             stack.remove(stack.size() - 1);
@@ -3530,7 +3527,7 @@ public final class NovaView extends View {
             titles.add(fetching ? "Stop box art fetch" : "Fetch missing box art");
             subs.add(fetching
                 ? "Libretro download running · press A to cancel"
-                : "Opt-in Libretro CDN pull · zero API key");
+                : "Downloads missing covers from Libretro");
             icons.add("@storage");
             acts.add(() -> {
                 stack.remove(stack.size() - 1);
@@ -5513,14 +5510,16 @@ public final class NovaView extends View {
                 metaText(c, durStr, box.right - 20 - tRes - dw, box.top + 33, 21, on ? cInk() : cQuiet(), true, 160);
                 p.setFontFeatureSettings(null);
 
-                // Subtle proportional time bar along the lower third of the card
+                // Subtle proportional time bar along the lower third of the card (omitted when 0m tracked)
                 float barX = box.left + 20, barW = box.width() - 40 - tRes, barY = box.bottom - 16;
                 float br = Math.min(3f, cardR);
                 p.setColor(cGround());
                 c.drawRoundRect(new RectF(barX, barY, barX + barW, barY + 6), br, br, p);
-                float fill = ms > 0L ? Math.max(0.04f, (float) ms / (float) maxMs) : 0.04f;
-                p.setColor(on ? cFocus() : cQuiet());
-                c.drawRoundRect(new RectF(barX, barY, barX + barW * fill, barY + 6), br, br, p);
+                if (ms > 0L) {
+                    float fill = Math.max(0.012f, (float) ms / (float) maxMs);
+                    p.setColor(on ? cFocus() : cQuiet());
+                    c.drawRoundRect(new RectF(barX, barY, barX + Math.max(6f, barW * fill), barY + 6), br, br, p);
+                }
             }
         }
 
@@ -6953,7 +6952,7 @@ public final class NovaView extends View {
 
         p.setTextSize(theme.monoMeta ? 18.4f : 20f);
         p.setTypeface(theme.monoMeta ? mono : medium);
-        float w = Math.min(W - 420, p.measureText(toast) + 44);
+        float w = Math.min(Math.min(520f, W - 720f), p.measureText(toast) + 44);
         float toastR = theme.ringStyle == Themes.RING_SHARP ? 2f : Math.min(23f, theme.tileRadius * 1.8f);
         RectF b = new RectF((W - w) / 2f, 36f + dy, (W + w) / 2f, 82f + dy);
         p.setColor(cRaised());

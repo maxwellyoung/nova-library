@@ -170,7 +170,7 @@ public final class StorageAudit {
                 saveBytes += acc[0];
                 saveFiles += (int) acc[1];
                 if (acc[0] > 0 || acc[1] > 0) {
-                    saveTop.add(new Entry("Nova " + subName, d.getAbsolutePath(), acc[0], (int) acc[1]));
+                    saveTop.add(new Entry("Koma " + subName, d.getAbsolutePath(), acc[0], (int) acc[1]));
                 }
             }
         }
@@ -178,7 +178,7 @@ public final class StorageAudit {
         buckets.add(new Bucket(
             "saves", "Saves & Notes", saveBytes, saveFiles,
             saveFiles + (saveFiles == 1 ? " file" : " files"),
-            "Protected user progress across emulators and Nova stopping notes. Never auto-deleted.",
+            "Protected user progress across emulators and Koma stopping notes. Never auto-deleted.",
             false,
             trim(saveTop, 8)
         ));
@@ -204,7 +204,7 @@ public final class StorageAudit {
         buckets.add(new Bucket(
             "media", "Artwork & Snaps", artBytes, artFiles,
             artFiles + (artFiles == 1 ? " image" : " images"),
-            "Box covers and screenshots read by Nova for the shelf and L2 3D flip.",
+            "Box covers and screenshots read by Koma for the shelf and L2 3D flip.",
             false,
             trim(artTop, 8)
         ));
@@ -250,7 +250,7 @@ public final class StorageAudit {
         }
         sortDesc(legTop);
         String legNote = usesPegasusCatalogue
-            ? "Nova currently reads metadata.txt from pegasus-frontend. Run tools/nova_tidy.py --archive before removing old frontends."
+            ? "Koma currently reads metadata.txt from pegasus-frontend. Run tools/nova_tidy.py --archive before removing old frontends."
             : "Other frontend folders found on internal storage. Review and archive safely with tools/nova_tidy.py.";
         buckets.add(new Bucket(
             "legacy", "Other Frontends", legBytes, legFiles,
