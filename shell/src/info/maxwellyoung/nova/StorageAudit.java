@@ -72,14 +72,26 @@ public final class StorageAudit {
 
     public static Report scan(long totalBytes, long freeBytes, File extRoot, File novaDir,
                               List<File> stateDirs, List<File> mediaDirs, boolean usesPegasusCatalogue) {
+        return scan(totalBytes, freeBytes, extRoot, null, novaDir, stateDirs, mediaDirs, usesPegasusCatalogue);
+    }
+
+    public static Report scan(long totalBytes, long freeBytes, File extRoot, List<File> extraStorageRoots, File novaDir,
+                              List<File> stateDirs, List<File> mediaDirs, boolean usesPegasusCatalogue) {
         List<Bucket> buckets = new ArrayList<>();
 
-        // 1. ROMs (per-console breakdown; canonicalize roots so case-insensitive FUSE/APFS never double-counts ROMs vs Roms)
+        // 1. ROMs (per-console breakdown across internal + external microSD; canonicalize roots so case-insensitive FUSE/APFS never double-counts)
+        List<File> storageRoots = new ArrayList<>();
+        if (extRoot != null) storageRoots.add(extRoot);
+        if (extraStorageRoots != null) {
+            for (File r : extraStorageRoots) {
+                if (r != null) storageRoots.add(r);
+            }
+        }
         List<File> romRoots = new ArrayList<>();
         Set<String> seenRoots = new HashSet<>();
-        if (extRoot != null) {
+        for (File vol : storageRoots) {
             for (String name : new String[] {"ROMs", "Roms", "Games"}) {
-                File f = new File(extRoot, name);
+                File f = new File(vol, name);
                 if (!f.isDirectory()) continue;
                 String key = canonKey(f);
                 if (seenRoots.add(key)) romRoots.add(f);
@@ -87,7 +99,8 @@ public final class StorageAudit {
         }
         long romBytes = 0;
         int romFiles = 0;
-        List<Entry> romTop = new ArrayList<>();
+        java.util.Map<String, long[]> bySystem = new java.util.LinkedHashMap<>();
+        java.util.Map<String, String> sysPath = new java.util.LinkedHashMap<>();
         Set<String> seenRomDirs = new HashSet<>();
         for (File root : romRoots) {
             File[] kids = root.listFiles();
@@ -102,15 +115,31 @@ public final class StorageAudit {
                 if (acc[0] > 0) {
                     romBytes += acc[0];
                     romFiles += (int) acc[1];
-                    romTop.add(new Entry(sub.getName().toUpperCase(Locale.ROOT), sub.getAbsolutePath(), acc[0], (int) acc[1]));
+                    String label = sub.getName().toUpperCase(Locale.ROOT);
+                    long[] tot = bySystem.get(label);
+                    if (tot == null) {
+                        tot = new long[2];
+                        bySystem.put(label, tot);
+                        sysPath.put(label, sub.getAbsolutePath());
+                    }
+                    tot[0] += acc[0];
+                    tot[1] += acc[1];
                 }
             }
         }
+        List<Entry> romTop = new ArrayList<>(bySystem.size());
+        for (java.util.Map.Entry<String, long[]> me : bySystem.entrySet()) {
+            long[] tot = me.getValue();
+            romTop.add(new Entry(me.getKey(), sysPath.get(me.getKey()), tot[0], (int) tot[1]));
+        }
         sortDesc(romTop);
+        boolean multiVol = seenRoots.size() > 1;
         buckets.add(new Bucket(
             "roms", "Game ROMs", romBytes, romFiles,
             romTop.size() + (romTop.size() == 1 ? " system folder" : " system folders"),
-            "Scanned under /sdcard/ROMs, Roms, Games. Archive large PS2/GC ISOs with tools/nova_tidy.py.",
+            multiVol
+                ? "Scanned across internal storage and microSD ROM folders. Top bar reflects internal capacity."
+                : "Scanned under /sdcard/ROMs, Roms, Games. Archive large PS2/GC ISOs with tools/nova_tidy.py.",
             false,
             trim(romTop, 8)
         ));

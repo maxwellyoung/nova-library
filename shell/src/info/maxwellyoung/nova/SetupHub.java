@@ -82,13 +82,22 @@ public final class SetupHub {
         List<Entry> list = new ArrayList<>();
         // Ecosystem, PC gaming & utilities
         list.add(new Entry(
+            "gamenative", "GameNative", "utkarshdalal", CAT_ECOSYSTEM,
+            "Steam client & PC runner with Frontend Sync to /ROMs/steam",
+            "https://github.com/utkarshdalal/GameNative/releases",
+            "",
+            "",
+            new String[] {"app.gamenative"},
+            new String[] {"windows", "pc", "steam"}
+        ));
+        list.add(new Entry(
             "droiddeck", "DroidDeck", "Droid-Deck", CAT_ECOSYSTEM,
             "Native ARM64 Steam Big Picture, Proton & FEX for Android handhelds",
             "https://github.com/Droid-Deck/DroidDeck/releases",
             "https://github.com/Droid-Deck/DroidDeck",
             "^DroidDeck-[0-9.]+\\.apk$",
             new String[] {"com.droiddeck.launcher", "com.droiddeck.app", "dev.droiddeck.app"},
-            new String[] {"windows", "pc"}
+            new String[] {"windows", "pc", "steam"}
         ));
         list.add(new Entry(
             "obtainium", "Obtainium", "ImranR98", CAT_ECOSYSTEM,
@@ -130,12 +139,12 @@ public final class SetupHub {
         // Retro & Multi-system
         list.add(new Entry(
             "retroarch", "RetroArch (64-bit)", "Libretro", CAT_RETRO,
-            "SNES, NES, GBA, GB/GBC, Mega Drive, N64, Arcade, PICO-8 + save-state snaps",
+            "SNES, NES, GBA, GB/GBC, MD, N64, PS1, Dreamcast, Arcade + save-state snaps",
             "https://buildbot.libretro.com/stable/",
             "",
             "",
             new String[] {"com.retroarch.aarch64", "com.retroarch"},
-            new String[] {"snes", "nes", "gba", "gb", "gbc", "megadrive", "mastersystem", "gamegear", "pce", "arcade", "n64", "pico8"}
+            new String[] {"snes", "nes", "gba", "gb", "gbc", "megadrive", "mastersystem", "gamegear", "pce", "arcade", "n64", "pico8", "psx", "ps1", "dreamcast", "dc"}
         ));
         list.add(new Entry(
             "duckstation", "DuckStation", "stenzek", CAT_RETRO,
@@ -164,6 +173,15 @@ public final class SetupHub {
             "",
             "",
             new String[] {"xyz.aethersx2.android"},
+            new String[] {"ps2"}
+        ));
+        list.add(new Entry(
+            "armsx2", "ARMSX2", "ARMSX2", CAT_MODERN,
+            "Open-source PlayStation 2 emulator for Android (active successor)",
+            "https://github.com/ARMSX2/ARMSX2/releases",
+            "",
+            "",
+            new String[] {"xyz.armsx2.android", "com.armsx2.app"},
             new String[] {"ps2"}
         ));
         list.add(new Entry(
@@ -235,12 +253,30 @@ public final class SetupHub {
     private SetupHub() {}
 
     public static List<StatusItem> evaluate(Predicate<String> pkgCheck, Set<String> presentSystems) {
+        // First pass: systems already handled by an installed emulator do not trigger amber warnings on competing apps.
+        java.util.Set<String> covered = new java.util.HashSet<>();
+        boolean[] installedFlags = new boolean[CATALOG.size()];
+        for (int i = 0; i < CATALOG.size(); i++) {
+            Entry e = CATALOG.get(i);
+            boolean inst = e.isInstalled(pkgCheck);
+            installedFlags[i] = inst;
+            if (inst) {
+                for (String s : e.systems) covered.add(s);
+            }
+        }
+        java.util.Set<String> uncovered = new java.util.HashSet<>();
+        if (presentSystems != null) {
+            for (String s : presentSystems) {
+                if (!covered.contains(s)) uncovered.add(s);
+            }
+        }
         List<StatusItem> neededMissing = new ArrayList<>();
         List<StatusItem> optionalMissing = new ArrayList<>();
         List<StatusItem> installed = new ArrayList<>();
-        for (Entry e : CATALOG) {
-            boolean inst = e.isInstalled(pkgCheck);
-            boolean need = e.isNeededBy(presentSystems);
+        for (int i = 0; i < CATALOG.size(); i++) {
+            Entry e = CATALOG.get(i);
+            boolean inst = installedFlags[i];
+            boolean need = inst ? e.isNeededBy(presentSystems) : e.isNeededBy(uncovered);
             StatusItem item = new StatusItem(e, inst, need);
             if (inst) installed.add(item);
             else if (need) neededMissing.add(item);

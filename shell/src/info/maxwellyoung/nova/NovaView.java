@@ -968,7 +968,7 @@ public final class NovaView extends View {
             }
             return;
         }
-        if ((s.kind != Kind.SYSTEM && s.kind != Kind.ALL && s.kind != Kind.LIST) || nodes.size() <= s.listBase) return;
+        if ((s.kind != Kind.SYSTEM && s.kind != Kind.ALL && s.kind != Kind.LIST && s.kind != Kind.SETUP_HUB) || nodes.size() <= s.listBase) return;
         s.followFocus = true;
         int min = s.listBase, max = nodes.size() - 1;
         int next;

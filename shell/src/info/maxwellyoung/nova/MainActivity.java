@@ -1251,7 +1251,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         } catch (RuntimeException ignored) {
             // Unreadable StatFs falls back to 0/0 rather than inventing bytes.
         }
-        return StorageAudit.scan(total, free, ext, getExternalFilesDir(null),
+        List<File> volumes = AutoScan.discoverStorageRoots(ext, new File("/storage"));
+        return StorageAudit.scan(total, free, ext, volumes, getExternalFilesDir(null),
             stateDirs(), screenshotDirs(), !NOVA_CATALOGUE.isFile() && CATALOGUE.isFile());
     }
 

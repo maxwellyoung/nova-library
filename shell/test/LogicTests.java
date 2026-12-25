@@ -554,6 +554,20 @@ public final class LogicTests {
         check(r.usedBytes == 68L * 1024 * 1024 * 1024, "storage arithmetic exact");
         check(r.buckets.size() == 4, "4 storage buckets");
         check(r.buckets.get(0).bytes == 7168 && r.buckets.get(0).files == 3 && r.buckets.get(0).topItems.get(0).label.equals("PS2"), "ROMs exclude BIOS and PSP/SAVEDATA and sort largest first");
+        // Multi-volume microSD aggregation combines PS2 across internal + external SD without double-counting
+        File sd = Files.createTempDirectory("nova-sd-audit").toFile();
+        File sdPs2 = new File(sd, "ROMs/ps2");
+        sdPs2.mkdirs();
+        Files.write(new File(sdPs2, "mgs2.chd").toPath(), new byte[10240]);
+        StorageAudit.Report rMulti = StorageAudit.scan(
+            128L * 1024 * 1024 * 1024, 60L * 1024 * 1024 * 1024,
+            root, Arrays.asList(root, sd), null, Arrays.asList(states), Arrays.asList(new File(root, "ES-DE/downloaded_media")), true
+        );
+        check(rMulti.buckets.get(0).bytes == 17408 && rMulti.buckets.get(0).files == 4
+            && rMulti.buckets.get(0).topItems.get(0).label.equals("PS2")
+            && rMulti.buckets.get(0).topItems.get(0).files == 2
+            && rMulti.buckets.get(0).topItems.get(0).bytes == 14336,
+            "StorageAudit aggregates internal + microSD ROMs per system without double-counting");
         check(r.buckets.get(1).bytes == 512, "saves measured");
         check(r.buckets.get(2).bytes == 256, "ES-DE downloaded_media counted as Artwork");
         check(r.buckets.get(3).bytes == 2176 && !r.buckets.get(3).safeToArchive, "legacy bucket excludes downloaded_media and guards active Pegasus catalogue");
@@ -894,6 +908,17 @@ public final class LogicTests {
         check(droidInstalled && syncInstalled && duckPlay && hasEden,
             "SetupHub detects DroidDeck + Syncthing-Fork ID and points DuckStation to Google Play");
         check(hub.get(0).needed && !hub.get(0).installed, "SetupHub prioritizes missing emulators needed by present ROMs first");
+        // Coverage suppression: installed RetroArch + GameNative + NetherSX2 suppress competing Needed warnings
+        java.util.Set<String> coveredSys = new java.util.HashSet<>(Arrays.asList("psx", "dreamcast", "ps2", "windows", "steam"));
+        List<SetupHub.StatusItem> hubCovered = SetupHub.evaluate(
+            pkg -> pkg.equals("com.retroarch.aarch64")
+                || pkg.equals("app.gamenative")
+                || pkg.equals("xyz.aethersx2.android"), coveredSys);
+        boolean anyFalseNeeded = false;
+        for (SetupHub.StatusItem it : hubCovered) {
+            if (!it.installed && it.needed) anyFalseNeeded = true;
+        }
+        check(!anyFalseNeeded, "SetupHub suppresses competing Needed warnings once an installed app covers each system");
         String packJson = SetupHub.buildObtainiumPackJson();
         Map<String, Object> parsedPack = Json.obj(Json.parse(packJson));
         List<Object> packApps = Json.arr(parsedPack.get("apps"));
