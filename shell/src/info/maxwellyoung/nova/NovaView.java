@@ -3933,8 +3933,13 @@ public final class NovaView extends View {
                 p.setTextSize(theme.monoMeta ? 17.5f : 19f);
                 p.setTypeface(theme.monoMeta ? monoBold : bold);
                 float sw = p.measureText(sz);
-                text(c, e.label, detail.left + 26, iy, 20, cInk(), false, detail.width() - sw - 180);
-                metaText(c, fc, detail.right - 26 - sw - 110, iy, 16.5f, cFaint(), false, 100);
+                float sizeColW = 112f;
+                p.setTextSize(theme.monoMeta ? 16.5f * 0.92f : 16.5f);
+                p.setTypeface(theme.monoMeta ? mono : sans);
+                float fcW = Math.min(100f, p.measureText(fc));
+                float fcRight = detail.right - 26 - sizeColW - 16;
+                text(c, e.label, detail.left + 26, iy, 20, cInk(), false, Math.max(80f, fcRight - 110f - (detail.left + 26)));
+                metaText(c, fc, fcRight - fcW, iy, 16.5f, cFaint(), false, 100);
                 metaText(c, sz, detail.right - 26 - sw, iy, 19, cInk(), true, sw + 4);
                 iy += 50;
             }
@@ -5701,9 +5706,15 @@ public final class NovaView extends View {
     }
 
     private Catalogue.Game drawRows(Canvas c, Screen s, List<Row> rows, float top, int visible, int base) {
+        return drawRows(c, s, rows, top, visible, base, false);
+    }
+
+    private Catalogue.Game drawRows(Canvas c, Screen s, List<Row> rows, float top, int visible, int base, boolean fullWidth) {
         s.listBase = base;
         float pw = listPreviewWidth(), px = listPreviewX();
-        float rowH = 58, listW = px - 48f - 64f, clipBottom = top + visible * rowH;
+        float rowH = 58, listW = fullWidth ? (W - 128f) : (px - 48f - 64f), clipBottom = top + visible * rowH;
+        float fullTitleColW = Math.round(listW * 0.44f);
+        float maxNoteW = fullWidth ? Math.max(240f, listW - fullTitleColW - 44f) : 220f;
         int f = s.focus - base;
         int first = (int) s.scroll;
         if (f >= 0 && f < first) first = f;
@@ -5732,13 +5743,13 @@ public final class NovaView extends View {
             if (y < top - rowH || y > clipBottom) continue;
             boolean on = s.focus == base + i;
             boolean ready = row.game != null && library.anyReady(row.game, host);
-            boolean dim = row.game != null ? !ready : row.warn;
+            boolean dim = row.game != null && !ready;
             boolean fav = row.game != null && library.isFavourite(row.game, sh);
             float nw = 0;
             if (row.note != null) {
                 p.setTextSize(theme.monoMeta ? 17.5f * 0.92f : 17.5f);
                 p.setTypeface(theme.monoMeta ? mono : sans);
-                nw = Math.min(220, p.measureText(row.note));
+                nw = Math.min(maxNoteW, p.measureText(row.note));
             }
             float tRes = tallyReserve(on);
             float editReserve = (on && s.editing ? 76 : 0) + tRes;
@@ -5748,10 +5759,15 @@ public final class NovaView extends View {
                 text(c, "★", tx, hitBox.top + 35, 20, cStar(), true, 30);
                 tx += 26;
             }
-            text(c, row.title, tx, hitBox.top + 35, 23, on ? cInk() : dim ? cFaint() : cQuiet(), on, Math.max(80, listW - (tx - hitBox.left) - noteReserve));
+            float titleMaxW = fullWidth
+                ? Math.max(80, fullTitleColW - (tx - hitBox.left) - 18)
+                : Math.max(80, listW - (tx - hitBox.left) - noteReserve);
+            text(c, row.title, tx, hitBox.top + 35, 23, on ? cInk() : dim ? cFaint() : cQuiet(), on, titleMaxW);
             if (row.note != null) {
                 int nc = row.warn ? cWarn() : (dim && !on ? cFaint() : cQuiet());
-                metaText(c, row.note, hitBox.right - 18 - editReserve - nw, hitBox.top + 34, 17.5f, nc, false, 220);
+                float noteX = fullWidth ? (hitBox.left + fullTitleColW) : (hitBox.right - 18 - editReserve - nw);
+                float noteW = fullWidth ? Math.max(120, hitBox.right - 20 - editReserve - noteX) : maxNoteW;
+                metaText(c, row.note, noteX, hitBox.top + 34, 17.5f, nc, false, noteW);
             }
             if (on && s.editing) text(c, "◀ ▶", hitBox.right - 70 - tRes, hitBox.top + 35, 21, cInk(), true, 0);
         }
@@ -5789,7 +5805,7 @@ public final class NovaView extends View {
         int fi = Math.max(0, Math.min(f, rows.size() - 1));
         Catalogue.Game focused = (!rows.isEmpty() && f >= 0) ? rows.get(fi).game : null;
         Catalogue.Game preview = focused != null ? focused : (!rows.isEmpty() ? rows.get(0).game : null);
-        if (preview != null) {
+        if (!fullWidth && preview != null) {
             RectF box = new RectF(px, top, px + pw, top + 420);
             RectF drawn = drawCover(c, preview, box, false);
             float py = drawn.bottom + 28;
@@ -6652,7 +6668,7 @@ public final class NovaView extends View {
             };
             rows.add(r);
         }
-        drawRows(c, s, rows, 196, 10, 0);
+        drawRows(c, s, rows, 196, 10, 0, true);
         hints(c, "A", "Check copy", "B", "Back");
     }
 
@@ -6664,8 +6680,8 @@ public final class NovaView extends View {
         List<SetupHub.StatusItem> items = SetupHub.evaluate(pkg -> host.isAppInstalled(pkg), present);
         List<Row> rows = new ArrayList<>();
         Row packRow = new Row();
-        packRow.title = "Export Obtainium Pack (koma-obtainium-pack.json)";
-        packRow.note = "Writes GitHub-release Obtainium pack to /sdcard/Download";
+        packRow.title = "Export Obtainium Pack";
+        packRow.note = "Writes koma-obtainium-pack.json to /sdcard/Download";
         packRow.select = () -> host.exportObtainiumPack();
         rows.add(packRow);
 
@@ -6678,13 +6694,14 @@ public final class NovaView extends View {
         for (final SetupHub.StatusItem item : items) {
             Row r = new Row();
             r.title = (item.installed ? "✓ " : (item.needed ? "● " : "○ ")) + item.entry.name + "  [" + item.badge() + "]";
-            r.note = item.entry.category + " · " + item.entry.role;
+            r.note = item.entry.role;
             r.warn = item.needed && !item.installed;
             r.select = () -> host.openExternalUrl(item.entry.url);
             rows.add(r);
         }
-        drawRows(c, s, rows, 196, 10, 0);
-        hints(c, "A", "Open project release", "B", "Back");
+        drawRows(c, s, rows, 196, 10, 0, true);
+        String aHint = s.focus == 0 ? "Export pack" : (s.focus == 1 ? "Check update" : "Open project release");
+        hints(c, "A", aHint, "B", "Back");
     }
 
     private void drawSafeMode(Canvas c, final Screen s) {
@@ -6720,7 +6737,7 @@ public final class NovaView extends View {
         r4.select = () -> host.openHomeSettings();
         rows.add(r4);
 
-        drawRows(c, s, rows, 224, 6, 0);
+        drawRows(c, s, rows, 224, 6, 0, true);
         hints(c, "A", "Run recovery action");
     }
 

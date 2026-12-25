@@ -96,7 +96,7 @@ public final class StorageAudit {
                 if (!sub.isDirectory()) continue;
                 if (!seenRomDirs.add(canonKey(sub))) continue;
                 String lower = sub.getName().toLowerCase(Locale.ROOT);
-                if (lower.equals("media") || lower.equals("covers") || lower.equals("screenshots")) continue;
+                if (lower.equals("media") || lower.equals("covers") || lower.equals("screenshots") || lower.equals("bios")) continue;
                 long[] acc = new long[2]; // [bytes, files]
                 walk(sub, 0, acc, true);
                 if (acc[0] > 0) {
@@ -251,6 +251,11 @@ public final class StorageAudit {
             return;
         }
         if (!f.isDirectory()) return;
+        // Skip PPSSPP's embedded save/data folder (ROMs/psp/PSP/{SAVEDATA,PPSSPP_STATE,SYSTEM}) when counting ROMs.
+        if (skipEmptyRomMarkers && depth == 1 && "PSP".equals(f.getName())
+                && f.getParentFile() != null && "psp".equalsIgnoreCase(f.getParentFile().getName())) {
+            return;
+        }
         File[] kids = f.listFiles();
         if (kids == null) return;
         for (File k : kids) walk(k, depth + 1, acc, skipEmptyRomMarkers);
