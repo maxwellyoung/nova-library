@@ -166,7 +166,7 @@ public final class Prefs {
             case FACE_BRAUN: return "Field 01 Dial";
             case FACE_PVM: return "PVM Timecode";
             case FACE_DMG: return "DMG Matrix";
-            case FACE_SERIF: return "Archival Serif";
+            case FACE_SERIF: return "Minimal Sans";
             case FACE_MONOLITH: return "Midnight Monolith";
             default: return "Auto (skin)";
         }
@@ -177,7 +177,7 @@ public final class Prefs {
             case FACE_BRAUN: return "Precision 60-tick dial with International Orange baton";
             case FACE_PVM: return "Studio broadcast clock, safe-area frame, crimson STBY tally";
             case FACE_DMG: return "Phosphor 5x7 dot-matrix digits and battery LED on #000";
-            case FACE_SERIF: return "Quiet Kyoto museum serif numerals and colophon";
+            case FACE_SERIF: return "Quiet geometric sans numerals and hairline rule on #000";
             case FACE_MONOLITH: return "Ice-cyan hairline clock over breathing cobalt monoliths";
             default: return "Mechanical hinged split-flap cards on pure #000 OLED";
         }
@@ -235,9 +235,9 @@ public final class Prefs {
         }
         if (batteryPct >= 0) {
             if (sb.length() > 0) sb.append(" · ");
-            if (charging) sb.append("⚡ ");
             sb.append(batteryPct).append('%');
             if (charging && watts > 0) sb.append(" · ").append(watts).append('W');
+            else if (charging) sb.append(" · Chg");
         }
         return sb.toString();
     }

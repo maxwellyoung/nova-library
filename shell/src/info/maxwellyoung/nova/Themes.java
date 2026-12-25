@@ -76,13 +76,13 @@ public final class Themes {
     );
 
     public static final Palette RAMS = new Palette(
-        "rams", "Field 01", "Field 01", "Alabaster, orange brackets, mono",
-        "Crisp industrial corners · Viewfinder brackets · Monospace", true,
+        "rams", "Field 01", "Field 01", "Alabaster, orange brackets, clean sans",
+        "Crisp industrial corners · Viewfinder brackets · Geometric sans", true,
         0xFFECE8E0, 0xFF171715, 0xFF474641, 0xFF53524C,
         0xFFE1DCD2, 0xFFD5CFC3, 0x26171715, 0x4D171715,
         0xFFD63C14, 0xFF176638, 0xFF833F03, 0xFF7B4D05, 0xFFB82E0A,
         0x00000000, 0x00000000,
-        4f, 5f, RING_BRACKETS, SURF_PAPER, true, false
+        4f, 5f, RING_BRACKETS, SURF_PAPER, false, false
     );
 
     public static final Palette MIDNIGHT = new Palette(
@@ -96,13 +96,13 @@ public final class Themes {
     );
 
     public static final Palette PAPER = new Palette(
-        "paper", "Archival Paper", "Archival", "Cotton rag, double print mat, serif",
-        "Editorial corners · Double graphite mat · Serif display", true,
+        "paper", "Archival Paper", "Archival", "Cotton rag, double print mat",
+        "Editorial corners · Double graphite mat · Clean sans", true,
         0xFFF4F0E8, 0xFF181715, 0xFF4B4944, 0xFF57544E,
         0xFFE9E4D9, 0xFFDDD7C9, 0x24181715, 0x48181715,
         0xFF181715, 0xFF186A3B, 0xFF8E4A08, 0xFF7A4D05, 0xFF181715,
         0x52181715, 0x00000000,
-        4f, 6f, RING_MAT, SURF_PAPER, false, true
+        4f, 6f, RING_MAT, SURF_PAPER, false, false
     );
 
     public static final Palette PVM = new Palette(

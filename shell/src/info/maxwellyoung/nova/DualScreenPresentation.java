@@ -130,8 +130,8 @@ public final class DualScreenPresentation extends Presentation {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Typeface sans = Typeface.create("sans-serif", Typeface.NORMAL);
         private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
-        private final Typeface mono = Typeface.create("monospace", Typeface.NORMAL);
-        private final Typeface monoBold = Typeface.create("monospace", Typeface.BOLD);
+        private final Typeface mono = sans;
+        private final Typeface monoBold = bold;
         private final Handler ui = new Handler(Looper.getMainLooper());
         private final ExecutorService loader = Executors.newSingleThreadExecutor();
         private final SimpleDateFormat fmt12 = new SimpleDateFormat("h:mm a", Locale.getDefault());

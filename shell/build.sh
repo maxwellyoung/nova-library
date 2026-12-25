@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$ROOT/build"; OUT_APK="$ROOT/outputs/koma.apk"; COMPAT_APK="$ROOT/outputs/nova.apk"
 PACKAGE=info.maxwellyoung.nova; MIN_SDK=30; TARGET_SDK=33
-VERSION_CODE="${NOVA_VERSION_CODE:-8}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.6}"
+VERSION_CODE="${NOVA_VERSION_CODE:-9}"; VERSION_NAME="${NOVA_VERSION_NAME:-0.2.7}"
 if [[ -z "${KOMA_KEYSTORE:-}" && -f "$HOME/.config/koma/release.env" ]]; then
   # shellcheck disable=SC1091
   source "$HOME/.config/koma/release.env"

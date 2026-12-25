@@ -337,8 +337,8 @@ public final class LogicTests {
         check(Themes.nightOverrideUntil(cal.getTimeInMillis()) == 0L, "daytime pick sets no night override");
         check(Themes.byId("obsidian") == Themes.NOIR && Themes.byId("stealth") == Themes.NOIR, "legacy theme IDs map cleanly");
         check(Themes.next(Themes.FAMICOM) == Themes.NOIR, "theme cycle wraps");
-        check(Themes.RAMS.ringStyle == Themes.RING_BRACKETS && Themes.RAMS.monoMeta, "Field 01 brackets and monospace");
-        check(Themes.PAPER.ringStyle == Themes.RING_MAT && Themes.PAPER.serifTitles, "Archival Paper mat and serif titles");
+        check(Themes.RAMS.ringStyle == Themes.RING_BRACKETS && !Themes.RAMS.monoMeta, "Field 01 brackets and clean sans");
+        check(Themes.PAPER.ringStyle == Themes.RING_MAT && !Themes.PAPER.serifTitles, "Archival Paper mat and clean sans titles");
         check(Themes.PVM.surfaceStyle == Themes.SURF_SCANLINE && Themes.PVM.ringStyle == Themes.RING_TALLY && Themes.PVM.monoMeta, "PVM aperture grille, tally lamp, and monospace");
         check(Themes.MIDNIGHT.cardRadius == 6f && Themes.MIDNIGHT.surfaceStyle == Themes.SURF_GLASS && Themes.MIDNIGHT.bevelColor != 0, "PS2 Midnight bevel geometry and glass sheen");
         check(Themes.FAMICOM.surfaceStyle == Themes.SURF_NONE && Themes.FAMICOM.ringStyle == Themes.RING_MAT && Themes.FAMICOM.matInner != 0, "Famicom satin lacquer and brass mat");
@@ -760,7 +760,7 @@ public final class LogicTests {
         check(Prefs.computeChargeWatts(3_000_000, 4200) == 13, "computes charge watts from uA and mV");
         check(Prefs.computeChargeWatts(0, 4200) == 0, "zero current returns 0W");
         String tel = Prefs.formatHwTelemetry(120, 314, 84, true, 13);
-        check(tel.equals("120Hz · 31°C · ⚡ 84% · 13W"), "formats live hardware telemetry: " + tel);
+        check(tel.equals("120Hz · 31°C · 84% · 13W"), "formats live hardware telemetry: " + tel);
         check("CART".equals(Prefs.mediaPrefix("switch")) && "CART".equals(Prefs.mediaPrefix("pico8")), "Switch and PICO-8 use CART media prefix");
 
         // Multi-handheld aspect ratio, A/B swap, Wii U / Winlator routes, zero-key ArtFetcher, and AYN Thor DualScreenMath

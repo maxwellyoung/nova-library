@@ -141,7 +141,7 @@ public final class StorageAudit {
                 ? "Scanned across internal storage and microSD ROM folders. Top bar reflects internal capacity."
                 : "Scanned under /sdcard/ROMs, Roms, Games. Archive large PS2/GC ISOs with tools/nova_tidy.py.",
             false,
-            trim(romTop, 8)
+            trim(romTop, 32)
         ));
 
         // 2. Save states & Nova save copies / notes
