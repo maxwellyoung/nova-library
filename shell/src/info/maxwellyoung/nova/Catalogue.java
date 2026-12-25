@@ -151,6 +151,57 @@ public final class Catalogue {
         return new Catalogue(games, warnings);
     }
 
+    /**
+     * Merges newly auto-scanned ROMs into a curated Pegasus/Nova catalogue without duplicating
+     * existing entries or disturbing the curated Home shelf order.
+     */
+    public static Catalogue merge(Catalogue curated, Catalogue scanned) {
+        if (curated == null) return scanned == null ? new Catalogue(Collections.emptyList(), Collections.emptyList()) : scanned;
+        if (scanned == null || scanned.games.isEmpty()) return curated;
+        java.util.Set<String> seenPath = new java.util.HashSet<>();
+        java.util.Set<String> seenSysFile = new java.util.HashSet<>();
+        for (Game g : curated.games) {
+            String p = normalizeFileKey(g.file());
+            if (!p.isEmpty()) {
+                seenPath.add(p);
+                int slash = p.lastIndexOf('/');
+                String base = slash >= 0 ? p.substring(slash + 1) : p;
+                seenSysFile.add(g.systemId().toLowerCase(Locale.ROOT) + "|" + base);
+            }
+        }
+        List<Game> merged = new ArrayList<>(curated.games);
+        for (Game g : scanned.games) {
+            String p = normalizeFileKey(g.file());
+            int slash = p.lastIndexOf('/');
+            String base = slash >= 0 ? p.substring(slash + 1) : p;
+            String sysFile = g.systemId().toLowerCase(Locale.ROOT) + "|" + base;
+            if (!p.isEmpty() && (seenPath.contains(p) || seenSysFile.contains(sysFile))) continue;
+            Game copy = new Game();
+            copy.title = g.title;
+            copy.fields.putAll(g.fields);
+            copy.fields.remove("x-home");
+            copy.fields.remove("x-home-order");
+            merged.add(copy);
+            if (!p.isEmpty()) {
+                seenPath.add(p);
+                seenSysFile.add(sysFile);
+            }
+        }
+        if (merged.size() == curated.games.size()) return curated;
+        return new Catalogue(merged, curated.warnings);
+    }
+
+    private static String normalizeFileKey(String path) {
+        if (path == null) return "";
+        String p = path.trim();
+        int nl = p.indexOf('\n');
+        if (nl >= 0) p = p.substring(0, nl).trim();
+        if (p.startsWith("/sdcard/")) p = "/storage/emulated/0/" + p.substring("/sdcard/".length());
+        else if (p.startsWith("/storage/self/primary/")) p = "/storage/emulated/0/" + p.substring("/storage/self/primary/".length());
+        else if (p.startsWith("/mnt/sdcard/")) p = "/storage/emulated/0/" + p.substring("/mnt/sdcard/".length());
+        return p.toLowerCase(Locale.ROOT);
+    }
+
     private static final java.util.regex.Pattern TRAILING_ROM_EXT = java.util.regex.Pattern.compile("(?i)\\.(nkit|iso|ciso|rvz|chd|pbp|sfc|smc|z64|v64|n64|nds|gba|gbc|gb|nes)$");
     private static final java.util.regex.Pattern NOISE_PAREN = java.util.regex.Pattern.compile(
         "(?i)\\s*\\((usa|eu|europe|japan|jp|world|canada|usa,\\s*canada|en|fr|de|es|it|rev\\s*[0-9a-z]+|v[0-9.]+|19[89]\\d|20[0-2]\\d|racing|adventure|action|rpg|puzzle|sports|gamecube|ps2|ps1|psx|snes|n64|nds|gba|gbc|dreamcast)\\)$");

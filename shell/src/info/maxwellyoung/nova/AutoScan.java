@@ -326,7 +326,8 @@ public final class AutoScan {
                         String ext = extOf(f.getName());
                         if (!exts.contains(ext)) continue;
                         String abs = f.getAbsolutePath();
-                        if (!seenPaths.add(abs)) continue;
+                        String dedupeKey = canonicalKey(f);
+                        if (!seenPaths.add(dedupeKey)) continue;
 
                         String base = LastFrame.basename(abs);
                         GamelistMeta gm = gamelist.get(f.getName().toLowerCase(Locale.ROOT));
@@ -402,7 +403,7 @@ public final class AutoScan {
         switch (pkg) {
             case "xyz.aethersx2.android":
                 return new RouteOption("NetherSX2 (Standalone)",
-                    "am start -n xyz.aethersx2.android/.EmulationActivity -e bootPath \"{file.uri}\" --grant-read-uri-permission");
+                    "am start -n xyz.aethersx2.android/.EmulationActivity -a android.intent.action.MAIN -d \"{file.uri}\" --grant-read-uri-permission -e bootPath \"{file.uri}\"");
             case "org.dolphinemu.dolphinemu":
                 return new RouteOption("Dolphin (Standalone)",
                     "am start -n org.dolphinemu.dolphinemu/.ui.main.MainActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission --ez AutoStart true");
@@ -417,7 +418,7 @@ public final class AutoScan {
                     "am start -n org.ppsspp.ppssppgold/org.ppsspp.ppsspp.PpssppActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
             case "com.github.stenzek.duckstation":
                 return new RouteOption("DuckStation (Standalone)",
-                    "am start -n com.github.stenzek.duckstation/.EmulationActivity -e bootPath \"{file.uri}\" --grant-read-uri-permission");
+                    "am start -n com.github.stenzek.duckstation/.EmulationActivity -a android.intent.action.MAIN -d \"{file.uri}\" --grant-read-uri-permission -e bootPath \"{file.uri}\"");
             case "me.magnum.melonds":
                 return new RouteOption("melonDS (Standalone)",
                     "am start -n me.magnum.melonds/.ui.emulator.EmulatorActivity -a android.intent.action.VIEW -d \"{file.uri}\" --grant-read-uri-permission");
@@ -627,6 +628,14 @@ public final class AutoScan {
         if (base == null) return "";
         String cleaned = base.replaceAll("(\\s*(\\[[^\\]]*\\]|\\([^)]*\\)))+$", "").trim();
         return Catalogue.pretty(cleaned.isEmpty() ? base : cleaned);
+    }
+
+    private static String canonicalKey(File f) {
+        try {
+            return f.getCanonicalPath().toLowerCase(Locale.ROOT);
+        } catch (IOException e) {
+            return f.getAbsolutePath().toLowerCase(Locale.ROOT);
+        }
     }
 
     private static String extOf(String name) {

@@ -515,14 +515,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             loadAutoOrShowcase();
             return;
         }
-        long stamp = catFile.lastModified() ^ (catFile.length() << 20);
+        long stamp = catFile.lastModified() ^ (catFile.length() << 20) ^ romFoldersStamp();
         if (library != null && stamp == catalogueStamp) {
             if (view.isNotice()) view.home();
             refreshReadiness(library.catalogue());
             return;
         }
         try {
-            Catalogue cat = Catalogue.read(catFile);
+            Catalogue cat = Catalogue.merge(Catalogue.read(catFile), scanDeviceRoms());
             File own = getExternalFilesDir(null);
             History newHistory = new History(new File(own, "history.tsv"));
             Shelves newShelves = new Shelves(new File(own, "shelves.tsv"));
@@ -555,36 +555,79 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
 
     private boolean libraryShown;
 
+    private List<File> discoverRomRoots() {
+        File ext = Environment.getExternalStorageDirectory();
+        List<File> volumes = AutoScan.discoverStorageRoots(ext, new File("/storage"));
+        List<File> romRoots = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (File vol : volumes) {
+            for (String name : new String[] {"ROMs", "Roms", "Games"}) {
+                File dir = new File(vol, name);
+                if (!dir.isDirectory()) continue;
+                String key;
+                try { key = dir.getCanonicalPath().toLowerCase(java.util.Locale.ROOT); }
+                catch (IOException e) { key = dir.getAbsolutePath().toLowerCase(java.util.Locale.ROOT); }
+                if (seen.add(key)) romRoots.add(dir);
+            }
+        }
+        return romRoots;
+    }
+
+    private long romFoldersStamp() {
+        long h = 0x517cc1b727220a95L;
+        for (File root : discoverRomRoots()) {
+            h = h * 31L + root.lastModified();
+            File[] kids = root.listFiles();
+            if (kids == null) continue;
+            for (File sub : kids) {
+                if (sub.isDirectory()) h = h * 31L + sub.getName().hashCode() + sub.lastModified();
+            }
+        }
+        return h;
+    }
+
+    private Catalogue scanDeviceRoms() {
+        File ext = Environment.getExternalStorageDirectory();
+        List<File> volumes = AutoScan.discoverStorageRoots(ext, new File("/storage"));
+        List<File> romRoots = discoverRomRoots();
+        List<File> mediaRoots = new ArrayList<>();
+        java.util.Set<String> seenMedia = new java.util.HashSet<>();
+        for (File candidate : new File[] {new File(ext, "Nova/boxart")}) {
+            if (candidate.isDirectory()) {
+                String k = candidate.getAbsolutePath().toLowerCase(java.util.Locale.ROOT);
+                if (seenMedia.add(k)) mediaRoots.add(candidate);
+            }
+        }
+        for (File vol : volumes) {
+            for (String rel : new String[] {"Nova/boxart", "ES-DE/downloaded_media", "RetroArch/thumbnails", "ROMs", "Roms"}) {
+                File dir = new File(vol, rel);
+                if (!dir.isDirectory()) continue;
+                String key;
+                try { key = dir.getCanonicalPath().toLowerCase(java.util.Locale.ROOT); }
+                catch (IOException e) { key = dir.getAbsolutePath().toLowerCase(java.util.Locale.ROOT); }
+                if (seenMedia.add(key)) mediaRoots.add(dir);
+            }
+        }
+        return AutoScan.scan(romRoots, mediaRoots, pkg -> launcher.installed(pkg));
+    }
+
     /** Zero-config fallback when no Pegasus metadata.txt exists: auto-scans /sdcard/ROMs or opens Showcase Mode. */
     private void loadAutoOrShowcase() {
-        if (library != null && catalogueStamp == -1L) {
+        long stamp = romFoldersStamp() | 1L;
+        if (library != null && catalogueStamp == -stamp) {
             if (view.isNotice()) view.home();
             refreshReadiness(library.catalogue());
             return;
         }
         File ext = Environment.getExternalStorageDirectory();
-        List<File> volumes = AutoScan.discoverStorageRoots(ext, new File("/storage"));
-        List<File> romRoots = new ArrayList<>();
-        List<File> mediaRoots = new ArrayList<>();
-        mediaRoots.add(new File(ext, "Nova/boxart"));
-        for (File vol : volumes) {
-            romRoots.add(new File(vol, "ROMs"));
-            romRoots.add(new File(vol, "Roms"));
-            romRoots.add(new File(vol, "Games"));
-            mediaRoots.add(new File(vol, "Nova/boxart"));
-            mediaRoots.add(new File(vol, "ES-DE/downloaded_media"));
-            mediaRoots.add(new File(vol, "RetroArch/thumbnails"));
-            mediaRoots.add(new File(vol, "ROMs"));
-            mediaRoots.add(new File(vol, "Roms"));
-        }
-        Catalogue cat = AutoScan.scan(romRoots, mediaRoots, pkg -> launcher.installed(pkg));
+        Catalogue cat = scanDeviceRoms();
         boolean isShowcase = cat.games.isEmpty();
         if (isShowcase) cat = AutoScan.showcase();
         File own = getExternalFilesDir(null);
         history = new History(new File(own, "history.tsv"));
         shelves = new Shelves(new File(own, "shelves.tsv"));
         library = new Library(cat, history, shelves, ext, launcher.installed("com.droiddeck.launcher"));
-        catalogueStamp = -1L;
+        catalogueStamp = -stamp;
         readiness = new HashMap<>();
         readinessKnown = false;
         view.setLibrary(library);

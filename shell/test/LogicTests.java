@@ -919,6 +919,51 @@ public final class LogicTests {
             if (!it.installed && it.needed) anyFalseNeeded = true;
         }
         check(!anyFalseNeeded, "SetupHub suppresses competing Needed warnings once an installed app covers each system");
+
+        // Catalogue.merge appends new AutoScan ROMs without duplicating existing curated entries or disturbing Home
+        Catalogue curated = Catalogue.parse(
+            "game: Metal Gear Solid 2\n"
+            + "file: /storage/399A-C000/ROMs/ps2/Metal Gear Solid 2 - Sons of Liberty (USA).chd\n"
+            + "x-edition-id: nova:ps2:mgs2\n"
+            + "x-system-id: ps2\n"
+            + "x-home: true\n"
+            + "x-home-order: 1\n\n"
+            + "game: Chrono Trigger\n"
+            + "file: /storage/emulated/0/ROMs/snesna/Chrono Trigger (U) [!].zip\n"
+            + "x-edition-id: nova:snes:ct\n"
+            + "x-system-id: snes\n\n"
+        );
+        Catalogue scanned = Catalogue.parse(
+            "game: Chrono Trigger\n"
+            + "file: /sdcard/ROMs/snesna/Chrono Trigger (U) [!].zip\n"
+            + "x-edition-id: auto:snes:ct\n"
+            + "x-system-id: snes\n"
+            + "x-home: true\n\n"
+            + "game: Policenauts\n"
+            + "file: /storage/emulated/0/ROMs/psx/Policenauts (T).chd\n"
+            + "x-edition-id: auto:psx:poli\n"
+            + "x-system-id: psx\n"
+            + "x-home: true\n"
+            + "x-home-order: 1\n\n"
+        );
+        Catalogue mergedCat = Catalogue.merge(curated, scanned);
+        check(mergedCat.games.size() == 3, "Catalogue.merge deduplicates /sdcard vs /storage/emulated/0 and appends new ROMs");
+        check("auto:psx:poli".equals(mergedCat.games.get(2).editionId()) && !mergedCat.games.get(2).home(),
+            "Catalogue.merge appends new ROM without hijacking curated Home shelf");
+
+        // AutoScan deduplicates case-equivalent ROM roots (ROMs vs Roms on case-insensitive Android FUSE/exFAT)
+        File dupRoot = Files.createTempDirectory("nova-autoscan-dedupe").toFile();
+        File dupPsx = new File(dupRoot, "ROMs/psx");
+        dupPsx.mkdirs();
+        Files.write(new File(dupPsx, "Snatcher (USA).chd").toPath(), new byte[128]);
+        Catalogue dedupedScan = AutoScan.scan(
+            Arrays.asList(new File(dupRoot, "ROMs"), new File(dupRoot, "Roms")),
+            java.util.Collections.emptyList(),
+            pkg -> pkg.equals("com.github.stenzek.duckstation")
+        );
+        check(dedupedScan.games.size() == 1, "AutoScan deduplicates case-equivalent ROMs/Roms roots cleanly");
+        check(dedupedScan.games.get(0).launch().contains("-d \"{file.uri}\""),
+            "AutoScan DuckStation route passes -d {file.uri} alongside bootPath for URI read grant");
         String packJson = SetupHub.buildObtainiumPackJson();
         Map<String, Object> parsedPack = Json.obj(Json.parse(packJson));
         List<Object> packApps = Json.arr(parsedPack.get("apps"));

@@ -6119,7 +6119,8 @@ public final class NovaView extends View {
         List<Catalogue.Game> out = new ArrayList<>();
         if (library == null) return out;
         for (Catalogue.Game g : library.apps()) {
-            if (host.isAppInstalled(g.appPackage())) out.add(g);
+            String pkg = g.appPackage();
+            if (!pkg.isEmpty() ? host.isAppInstalled(pkg) : !g.launch().isEmpty()) out.add(g);
         }
         return out;
     }
@@ -6127,14 +6128,22 @@ public final class NovaView extends View {
     private void drawApps(Canvas c, Screen s) {
         header(c, "Apps");
         List<Catalogue.Game> apps = installedApps();
+        if (apps.isEmpty()) {
+            text(c, "No installed Android apps in this catalogue.", 64, 176, 24, cQuiet(), false, W - 128);
+            hints(c, "B", "Back");
+            return;
+        }
         float gap = 21, th = 118, top = 114;
         int cols = Math.max(3, Math.min(6, (int) ((W - 128f + gap) / (272f + gap))));
         float tw = (W - 128f - (cols - 1) * gap) / cols;
-        int rowsVisible = 6;
-        int focusRow = s.focus / cols;
-        int first = (int) s.scroll;
+        int rowsVisible = Math.max(3, (int) (((H - 110f) - top + gap) / (th + gap)));
+        int totalRows = (apps.size() + cols - 1) / cols;
+        int maxFirst = Math.max(0, totalRows - rowsVisible);
+        int focusRow = Math.max(0, Math.min(apps.size() - 1, s.focus)) / cols;
+        int first = Math.max(0, Math.min(maxFirst, (int) s.scroll));
         if (focusRow < first) first = focusRow;
         if (focusRow > first + rowsVisible - 1) first = focusRow - rowsVisible + 1;
+        first = Math.max(0, Math.min(maxFirst, first));
         s.scroll = first;
         for (int i = 0; i < apps.size(); i++) {
             final Catalogue.Game g = apps.get(i);
@@ -6156,18 +6165,27 @@ public final class NovaView extends View {
             p.setStyle(Paint.Style.FILL);
             Launcher.Readiness rd = host.readiness(g);
             boolean pinnedHome = host.shelves() != null && host.shelves().isPinned(g.editionId());
-            text(c, g.displayTitle(), box.left + 20, box.top + 52, 24, rd.ready ? cInk() : cFaint(), true, tw - (pinnedHome ? 104 : 40));
+            text(c, g.displayTitle(), box.left + 20, box.top + 52, 24, rd.ready ? cInk() : cFaint(), true, tw - 40);
             if (pinnedHome) {
                 String tag = "★ HOME";
-                p.setTypeface(monoBold);
-                p.setTextSize(12f);
-                float pw = p.measureText(tag) + 12f;
-                metaText(c, tag, box.right - 14f - pw + 6f, box.top + 28f, 12f, cOk(), true, pw);
+                p.setTypeface(theme.monoMeta ? monoBold : bold);
+                p.setTextSize(theme.monoMeta ? 12f * 0.92f : 12f);
+                float pw = p.measureText(tag);
+                metaText(c, tag, box.right - 16f - pw, box.top + 24f, 12f, cOk(), true, pw + 4f);
             }
             metaText(c, rd.ready ? g.routeLabel() : rd.reason, box.left + 20, box.top + 86, 17.5f, rd.ready ? cQuiet() : cWarn(), false, tw - 40);
             focusRing(c, box, tr, focused);
         }
-        hints(c, "A", "Open", "Y", "Pin to Home", "X", "Details", "B", "Back");
+        if (apps.size() > cols * rowsVisible) {
+            int firstIdx = first * cols + 1;
+            int lastIdx = Math.min(apps.size(), (first + rowsVisible) * cols);
+            p.setFontFeatureSettings("tnum");
+            metaText(c, firstIdx + "–" + lastIdx + " of " + apps.size(), 64, top + rowsVisible * (th + gap) + 12, 18, cFaint(), false, 300);
+            p.setFontFeatureSettings(null);
+        }
+        boolean focusPinned = s.focus >= 0 && s.focus < apps.size() && host.shelves() != null
+            && host.shelves().isPinned(apps.get(s.focus).editionId());
+        hints(c, "A", "Open", "Y", focusPinned ? "Unpin from Home" : "Pin to Home", "X", "Details", "B", "Back");
     }
 
     // ------------------------------------------------------------------ Search, Collections, Keyboard
