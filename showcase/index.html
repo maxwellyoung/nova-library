@@ -1788,7 +1788,7 @@
 
     .stage-wrap.clock-open :is(.mobile-meta-bar, .mobile-pad, .mobile-dual-bar:not([hidden])) { display: none; }
     .stage-wrap.clock-open .mobile-clock { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; text-align: center; }
-    .stage-wrap[data-hw-mode="single"]:not(.clock-open) #phoneBack:not([hidden]) {
+    .stage-wrap:not([data-hw-mode="dual"], .clock-open) #phoneBack:not([hidden]) {
       display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; margin-top: 12px;
     }
     #phoneFrame { display: block; width: 100%; max-height: 160px; object-fit: contain; border-radius: 6px; }
@@ -1902,6 +1902,49 @@
     .s-overlay .btn-primary, .launch-body summary { min-height: 44px; }
   }
 
+  /* The same live canvas can fill the panel without the hardware surround. */
+  .stage-wrap[data-hw-mode="screen"] .nova-device-stage {
+    aspect-ratio: 4 / 3;
+    filter: none;
+    transform: none;
+  }
+  .stage-wrap[data-hw-mode="screen"] :is(.nova-photo, .hw-layer) { display: none; }
+  .stage-wrap[data-hw-mode="screen"] .nova-screen-slot {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 12px;
+    outline: 1px solid var(--p-border-strong);
+  }
+  .stage-wrap[data-hw-mode="screen"] .nova-amoled { border-radius: 0; }
+  .step-game { width: 44px; padding: 0; font-size: 20px; }
+  .mode-pill { padding-inline: 12px; }
+  @media (max-width: 1100px) {
+    .stage-mode-bar { flex-direction: column; gap: 8px; }
+  }
+  @media (max-width: 760px) {
+    .step-game { display: none; }
+    .mode-pills { max-width: 100%; }
+    .stage-wrap[data-hw-mode="screen"] .nova-device-stage { will-change: auto; }
+  }
+  .cover-slot .back-note { display: none; }
+  .cover-slot .back-thumb { flex: 1; }
+  .cover-slot .back-snap-img { object-fit: contain; }
+  @media (min-width: 980px) {
+    .hero { align-items: start; }
+    .hero-intro { padding-top: clamp(60px, 6vw, 84px); }
+  }
+  @media (min-width: 761px) and (max-width: 1120px) {
+    .action-strip .kcap { display: none; }
+    .action-strip .act-btn { padding-inline: 10px; }
+    #heroFlipBtn { min-width: 104px; }
+  }
+  @media (max-width: 760px) {
+    .mobile-pad, .mobile-clock, .mobile-dual-bar { order: -1; }
+    .mode-pills { margin-top: 10px; }
+    .mode-pill { white-space: nowrap; font-size: clamp(12px, 3.5vw, 13px); padding-inline: clamp(5px, 5vw - 10px, 14px); }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     html { scroll-behavior: auto; }
@@ -1954,7 +1997,8 @@
       <div class="stage-wrap" id="hardwareStage" data-hw-mode="single">
         <div class="stage-mode-bar">
           <div class="mode-pills" role="group" aria-label="Hardware view">
-            <button class="mode-pill active" data-hw-mode="single" type="button" aria-pressed="true">Single screen</button>
+            <button class="mode-pill active" data-hw-mode="single" type="button" aria-pressed="true">Handheld</button>
+            <button class="mode-pill" data-hw-mode="screen" type="button" aria-pressed="false">Screen only</button>
             <button class="mode-pill" data-hw-mode="dual" type="button" aria-pressed="false">Dual screen</button>
           </div>
           <div class="preview-caption">Interactive demo &middot; sample games</div>
@@ -2229,6 +2273,8 @@
 
         <div class="hero-controls">
           <div class="action-strip">
+            <button type="button" class="act-btn step-game" data-act="prev" aria-label="Previous game">←</button>
+            <button type="button" class="act-btn step-game" data-act="next" aria-label="Next game">→</button>
             <button class="act-btn featured" id="heroFlipBtn" type="button" aria-pressed="false">Flip case <kbd class="kcap">L</kbd></button>
             <button class="act-btn" id="heroClockBtn" type="button" aria-pressed="false">Desk Clock <kbd class="kcap">C</kbd></button>
             <button class="act-btn" id="audioToggleBtn" type="button" aria-pressed="false">
@@ -3785,13 +3831,13 @@
     }
 
     if (sysOpen) {
-      if (act === "up") {
+      if (act === "up" || act === "prev") {
         sysCursor = (sysCursor - 1 + sysGames.length) % sysGames.length;
         renderSystemView();
         Synth.tick(sysGames[sysCursor].sys);
         return;
       }
-      if (act === "down") {
+      if (act === "down" || act === "next") {
         sysCursor = (sysCursor + 1) % sysGames.length;
         renderSystemView();
         Synth.tick(sysGames[sysCursor].sys);
@@ -3912,7 +3958,7 @@
   }
 
   shelfStage.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.target.closest(".back-chip")) return;
+    if (!e.isPrimary || e.button !== 0 || e.target.closest(".back-chip")) return;
     dragActive = true;
     dragMoved = false;
     dragPointerId = e.pointerId;
@@ -3956,7 +4002,10 @@
     const first = dragSamples[0];
     const last = dragSamples[dragSamples.length - 1];
     const dt = Math.max(16, last.t - first.t);
-    const velPxSec = ((last.x - first.x) / scale) / (dt / 1000);
+    // A held drag is a deliberate placement. Discard velocity from before the pause.
+    if (e.type === "pointercancel") { centerShelf(); return; }
+    const velPxSec = performance.now() - last.t > 80
+      ? 0 : ((last.x - first.x) / scale) / (dt / 1000);
     const projectedX = shelfX + projectMomentum(velPxSec, 0.992);
 
     // Snap to cover whose centered target is nearest the projected momentum landing
@@ -3969,6 +4018,8 @@
       const d = Math.abs(targetX - projectedX);
       if (d < bestDist) { bestDist = d; bestIdx = i; }
     });
+    // Several covers share the same clamped scroll position at either end.
+    if (projectedX < -maxScroll && e.clientX < dragStartX) bestIdx = slots.length - 1;
     shelfVel = velPxSec * 0.45;
     selectGame(bestIdx, true);
   }
@@ -4140,6 +4191,10 @@
 
   function updateClockButtonLabel() {
     document.getElementById("hardwareStage").classList.toggle("clock-open", deskClockOpen);
+    document.querySelectorAll(".step-game").forEach(button => {
+      const direction = button.dataset.act === "prev" ? "Previous" : "Next";
+      button.setAttribute("aria-label", direction + (deskClockOpen ? " clock face" : " game"));
+    });
     const btn = document.getElementById("heroClockBtn");
     if (!btn) return;
     btn.innerHTML = deskClockOpen
@@ -4810,15 +4865,19 @@
     fitDualScreens();
   }
 
+  const demoLabel = liveDemo.getAttribute("aria-label");
   function setHwMode(mode, playSound) {
     if (activeModalEl() || launchTimer) closeModals(false, false);
-    hwMode = mode === "dual" ? "dual" : "single";
-    focusZone = "shelf";
+    if (sysOpen) closeSystemView(false);
+    hwMode = mode;
+    setFocusZone("shelf", false);
+    const zoomed = mode === "screen";
+    liveDemo.setAttribute("aria-label", zoomed ? "Koma screen. Use arrow keys to browse, L to flip a case." : demoLabel);
     const stageShell = document.getElementById("hardwareStage");
     const singleWrap = document.getElementById("singleHardwareWrap");
     const dualWrap = document.getElementById("dualHardwareWrap");
     if (stageShell) stageShell.dataset.hwMode = hwMode;
-    if (singleWrap) singleWrap.hidden = hwMode !== "single";
+    if (singleWrap) singleWrap.hidden = hwMode === "dual";
     if (dualWrap) dualWrap.hidden = hwMode !== "dual";
     document.querySelectorAll("button[data-hw-mode]").forEach((btn) => {
       const on = btn.dataset.hwMode === hwMode;
@@ -4826,11 +4885,9 @@
       btn.setAttribute("aria-pressed", String(on));
     });
     if (playSound) Synth.tick();
+    fitScreenScale();
     syncMobileDualBar();
-    requestAnimationFrame(() => {
-      fitScreenScale();
-      renderDualClamshell();
-    });
+    requestAnimationFrame(renderDualClamshell);
   }
 
   document.querySelectorAll("button[data-hw-mode]").forEach((btn) => {
