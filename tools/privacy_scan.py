@@ -69,7 +69,7 @@ SHOWCASE_IMAGES = {
     'showcase/media/taxi-snap.webp': '8be3f8ff4ae6c4634a27f6df3133566aa81d02bd7cade28fd024304e42e9deca',
     'showcase/media/tetris-box.webp': 'e90cd387493439d4fb58ccd9f14d86efab87125a71586d9492961083d8b6a001',
     'showcase/media/tetris-snap.webp': '2eab6a978153784efae4719c15bd8dc39164b5da661406f3c10bef45421a1dc3',
-    'showcase/og-koma.png': '59c6795aaa0c0f3d14b8db3f36fe615ccb4c46034b940d59ce115311e4ccfd63',
+    'showcase/og-koma.png': '3a16f55b8e5dca585e632eec908c73796cd644c3acb97c220fff207464aab864',
 }
 
 

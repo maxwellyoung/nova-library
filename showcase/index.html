@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Koma - Fast, Tactile Android Handheld Launcher</title>
-<meta name="description" content="Flip any game case to see your last saved frame and stopping note, then launch right back in. A 244.5 KiB plain-Java Android 11+ handheld launcher with seven skins, OLED desk clocks, and an experimental dual-screen companion.">
+<title>Koma · Android handheld launcher by Maxwell Young</title>
+<link rel="preload" href="media-data.js" as="script">
+<meta name="author" content="Maxwell Young">
+<link rel="canonical" href="https://koma-launcher.vercel.app/">
+<meta name="description" content="An open-source Android launcher for your handheld. Browse by cover, flip a case to read your last note and open your emulator. Try Koma in the browser.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://nova-shell-lac.vercel.app/">
-<meta property="og:title" content="Koma - Your Handheld, Like a Console Again">
-<meta property="og:description" content="Flip any game case to see your last saved frame and stopping note. 244.5 KiB plain-Java Android 11+ handheld launcher with seven skins and OLED desk clocks.">
-<meta property="og:image" content="https://nova-shell-lac.vercel.app/og-koma.png">
+<meta property="og:url" content="https://koma-launcher.vercel.app/">
+<meta property="og:title" content="Koma · A home screen for your handheld">
+<meta property="og:description" content="Flip a case to see where you stopped. An open-source Android launcher by Maxwell Young.">
+<meta property="og:image" content="https://koma-launcher.vercel.app/og-koma.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Koma by Maxwell Young running a sample library on a transparent handheld">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Koma - Your Handheld, Like a Console Again">
-<meta name="twitter:description" content="Flip any game case to see your last saved frame and stopping note. 244.5 KiB Android 11+ handheld launcher.">
-<meta name="twitter:image" content="https://nova-shell-lac.vercel.app/og-koma.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000000'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23FFFFFF'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23FFFFFF' opacity='0.45'/%3E%3C/svg%3E">
 <style>
 
@@ -110,7 +111,7 @@
   .nav-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; color: var(--p-muted); transition: color 140ms ease; }
   .nav-link:hover { color: var(--p-ink); }
 
-  /* Single Centered Hero Axis */
+  /* Intro and interactive hardware */
   .hero { padding: 10px 0 38px; }
   .hero-intro { max-width: 780px; margin: 0 auto 16px; text-align: center; }
   h1 {
@@ -301,7 +302,7 @@
   .act-btn[aria-pressed="true"] .sound-dot { background: var(--p-ok); }
 
   .skin-picker-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px; }
-  .skin-bar { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: center; }
+  .skin-bar { min-height: 44px; display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: center; }
   .skin-swatch-btn { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 140ms var(--ease-spring); }
   .skin-swatch-btn:hover { transform: scale(1.1); }
   .skin-swatch-btn:active { transform: scale(0.94); }
@@ -324,17 +325,6 @@
 
   .stack-line { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--p-border); font-size: 13.5px; line-height: 1.65; color: var(--p-muted); }
   .stack-line strong { color: var(--p-ink); }
-
-  .scale-bars { display: flex; flex-direction: column; gap: 20px; margin-bottom: 30px; }
-  .scale-row { display: flex; flex-direction: column; gap: 6px; }
-  .scale-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14.5px; }
-  .scale-name { font-weight: 500; color: var(--p-ink); }
-  .scale-row.is-koma .scale-name { font-weight: 700; }
-  .scale-mb { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--p-ink); font-weight: 600; }
-  .scale-track { width: 100%; height: 10px; background: var(--p-surface); border-radius: 3px; overflow: hidden; }
-  .scale-fill { height: 100%; background: var(--p-border-strong); border-radius: 3px; }
-  .scale-hairline { height: 100%; min-width: 2px; background: var(--p-accent); border-radius: 1px; }
-  .scale-note { font-size: 13px; color: var(--p-muted); }
 
   .hw-note-block { padding-top: 24px; border-top: 1px solid var(--p-border); max-width: 720px; font-size: 14px; line-height: 1.62; color: var(--p-muted); }
   .hw-note-block strong { color: var(--p-ink); font-weight: 600; }
@@ -928,7 +918,7 @@
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
-    transition: transform 420ms var(--ease-out);
+    transition: transform 420ms cubic-bezier(.34, .04, .22, 1);
     will-change: transform;
   }
   /* Extruded physical cartridge spine depth during 3D flip */
@@ -1002,14 +992,21 @@
   }
 
   /* 3D Box Back: Living Memory Card (Real In-Game Snapshot + Honest Sample Label) */
+  /* Keep the back visible through the return turn, then remove its hit targets. */
+  .cover-slot:not(.flipped) .box-back {
+    visibility: hidden;
+    transition: visibility 0s linear 420ms;
+  }
+  .cover-slot[data-narrow="true"] .back-thumb-label,
+  .cover-slot[data-narrow="true"] .back-hdr span:last-child { display: none; }
   .box-back {
     transform: rotateY(180deg);
     background: var(--slab);
     border: 2px solid var(--focus);
-    padding: 10px 10px 9px;
+    padding: 6px 7px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     color: var(--ink);
     box-shadow: 0 20px 44px rgba(0, 0, 0, 0.62);
   }
@@ -1026,7 +1023,7 @@
   }
   .back-thumb {
     flex: 1.15;
-    min-height: 58px;
+    min-height: 0;
     border-radius: 5px;
     position: relative;
     overflow: hidden;
@@ -1041,6 +1038,7 @@
     image-rendering: pixelated;
   }
   .back-thumb-label {
+    white-space: nowrap;
     position: absolute;
     right: 5px;
     bottom: 5px;
@@ -1211,7 +1209,7 @@
   }
   .s-lib-tile {
     flex-shrink: 0;
-    width: 96px;
+    width: calc((100% - 40px) / 6);
     height: 57px;
     padding: 7px 9px;
     border-radius: 7px;
@@ -1226,6 +1224,7 @@
     position: relative;
     transition: transform 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease;
   }
+  .s-lib-tile[aria-hidden="true"] { visibility: hidden; transition: visibility 0s linear 200ms; }
   .s-lib-tile:hover {
     background: var(--raised);
     border-color: var(--border-strong);
@@ -1766,7 +1765,7 @@
   .stage-wrap { max-width: 750px; margin: 0 auto; }
   .nova-device-stage { filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.45)); }
   html[data-page-light="1"] .nova-device-stage { filter: drop-shadow(0 22px 38px rgba(24, 23, 21, 0.22)); }
-  .mobile-meta-bar { display: none; }
+  .mobile-meta-bar, .mobile-clock { display: none; }
   .mobile-pad { display: none; }
   .mobile-dual-bar { display: none; }
 
@@ -1786,6 +1785,8 @@
     .hw-layer { display: none; }
     .s-hints { display: none; }
 
+    .stage-wrap.clock-open :is(.mobile-meta-bar, .mobile-pad, .mobile-dual-bar:not([hidden])) { display: none; }
+    .stage-wrap.clock-open .mobile-clock { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; text-align: center; }
     .mobile-meta-bar { display: block; margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--p-border); background: var(--p-surface); }
     .mm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .mm-title { font-size: 16px; font-weight: 600; color: var(--p-ink); }
@@ -1829,9 +1830,68 @@
     .s-overlay .cmd-row { min-height: 44px; padding: 8px 12px; font-size: 14px; }
   }
 
+  .wrap { max-width: 1240px; padding-inline: clamp(20px, 5vw, 64px); }
+  nav { min-height: 80px; }
+  .brand { font-size: 22px; }
+  .brand-mark { width: 26px; height: 26px; }
+  .hero { padding: 56px 0 82px; }
+  html[data-page-skin="noir"] .btn-primary { background: #ffda58; color: #171509; }
+  html[data-page-skin="noir"] .brand-mark { color: #ffda58; }
+  .launch-body details { margin: 12px 0; font-size: 13px; color: var(--quiet); }
+  .launch-body summary { cursor: pointer; padding-block: 10px; }
+  .launch-body p { font-size: 14px; line-height: 1.45; }
+  .edition { font: 12px/1.5 var(--font-mono); color: var(--p-muted); margin-bottom: 22px; }
+  h1 { font-size: clamp(42px, 4.5vw, 58px); letter-spacing: -.043em; line-height: 1; text-wrap: pretty; }
+  .hero-lead { margin-block: 22px 28px; text-wrap: pretty; }
+  .hero-actions { display: flex; gap: 8px 22px; }
+  .guide, .hero-subnote a { color: var(--p-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--p-border-strong); }
+  .guide { font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
+  .hero-subnote { margin-top: 7px; font-size: 14px; }
+  .stage-mode-bar { flex-direction: row; justify-content: space-between; margin-bottom: 22px; }
+  .preview-caption { font: 12px/1.4 var(--font-mono); }
+  .hero-controls { margin-top: 22px; }
+  .stage-wrap { width: 100%; min-width: 0; }
+  #heroFlipBtn { min-width: 144px; }
+  .hero-subnote a { display: inline-block; padding: 11px 0; }
+  .hero-intro a:hover { text-decoration-color: currentColor; }
+  @media (min-width: 980px) { .hero-intro h1 { font-size: min(4.05vw, 51px); } }
+  @media (max-width: 380px) {
+    .hero-intro h1 { font-size: 10.5vw; }
+    .hero-actions .btn-primary .mono-sub { display: none; }
+    .skin-bar { max-width: 100%; }
+  }
+  @media (min-width: 980px) {
+    .hero { display: grid; grid-template-columns: 36fr 58fr; gap: 6%; align-items: center; min-height: min(78vh, 810px); }
+    .hero-intro { text-align: left; margin: 0; }
+    .hero-actions { justify-content: flex-start; }
+    .hero-lead { font-size: 18px; }
+  }
+  @media (max-width: 979px) {
+    .hero { padding: 26px 0 50px; }
+    .hero-intro { margin-bottom: 36px; }
+    .stage-mode-bar { justify-content: center; }
+    .preview-caption { display: none; }
+    .stage-mode-bar::before { content: "Interactive demo"; color: var(--p-muted); font: 12px var(--font-mono); }
+    .stage-mode-bar { flex-direction: column; gap: 8px; }
+  }
+  @media (max-width: 760px) {
+    nav { min-height: 64px; gap: 4px; }
+    .nav-link { padding: 0 7px; }
+    .hero-actions { justify-content: flex-start; gap: 6px 14px; }
+    .hero-actions .btn-primary { width: auto; padding: 0 14px; }
+    .hero-lead { margin-block: 14px 18px; }
+    .edition, .hero-subnote { margin-block: 0 12px; }
+    .hero-subnote { margin-top: 2px; margin-bottom: 0; }
+    .hero-intro { margin-bottom: 12px; }
+    .stage-mode-bar { margin-bottom: 14px; }
+    .skin-bar { gap: 0; }
+    .s-overlay .btn-primary, .launch-body summary { min-height: 44px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     html { scroll-behavior: auto; }
+    .cover-slot .box-back, .s-lib-tile { transition-delay: 0s !important; }
   }
 
   @media (prefers-contrast: more) {
@@ -1858,40 +1918,32 @@
     </a>
     <div class="nav-links">
       <a class="nav-link hide-mob" href="#ecosystem">Features</a>
-      <a class="nav-link hide-mob" href="#size">Size</a>
+      <a class="nav-link hide-mob" href="#size">Build</a>
       <a class="nav-link" href="#install">Install</a>
-      <a class="nav-link" href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">GitHub</a>
     </div>
   </nav>
 
   <main>
     <header class="hero">
       <div class="hero-intro">
-        <h1>Your handheld, like a console again.</h1>
-        <p class="hero-lead">
-          Flip any game case to see your last saved frame and stopping note, then launch right back in. Built in plain Java for Android 11+ handhelds.
-        </p>
+        <div class="edition">Android 11+ &nbsp; / &nbsp; Public beta 0.2.7</div>
+        <h1>A home screen<br>for your handheld.</h1>
+        <p class="hero-lead">Browse your games by cover. Flip a case to see the last screenshot and the note you left yourself.</p>
         <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
-            Download Koma <span class="mono-sub">244.5 KiB</span>
-          </a>
-          <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
-            Add in Obtainium
-          </a>
-          <a class="btn-ghost" href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">
-            Source
-          </a>
+          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">Download APK <span class="mono-sub">244.5 KiB</span></a>
+          <a class="guide" href="#install">Install guide &darr;</a>
         </div>
-        <div class="hero-subnote">Android 11+ &middot; Bring your own games and emulators.</div>
+        <div class="hero-subnote">Designed and built by <a href="https://dev.maxwellyoung.info/">Maxwell Young</a></div>
       </div>
 
       <div class="stage-wrap" id="hardwareStage" data-hw-mode="single">
         <div class="stage-mode-bar">
           <div class="mode-pills" role="group" aria-label="Hardware view">
-            <button class="mode-pill active" data-hw-mode="single" type="button" aria-pressed="true">Single Screen</button>
-            <button class="mode-pill" data-hw-mode="dual" type="button" aria-pressed="false">Dual Screen Clamshell</button>
+            <button class="mode-pill active" data-hw-mode="single" type="button" aria-pressed="true">Single screen</button>
+            <button class="mode-pill" data-hw-mode="dual" type="button" aria-pressed="false">Dual screen</button>
           </div>
-          <div class="preview-caption">Interactive preview &middot; sample library and telemetry</div>
+          <div class="preview-caption">Interactive demo &middot; sample games</div>
         </div>
 
         <div id="singleHardwareWrap">
@@ -2043,15 +2095,18 @@
               <div class="s-overlay" id="launchModal" role="dialog" aria-modal="true" aria-label="Launch Intent Preview" aria-hidden="true" inert>
                 <div class="modal-card">
                   <div class="modal-head">
-                    Android Launch Intent
+                    Launch preview
                     <div class="modal-head-right">
-                      <span id="launchEmu">RetroArch</span>
+
                       <button class="modal-close-mobile" data-act="closeModals" type="button">Close</button>
                     </div>
                   </div>
                   <div class="launch-body">
-                    <div style="font-size:12px;color:var(--quiet);line-height:1.45;">Illustrative <code style="color:var(--ink);">AutoScan.java</code> command shape (on physical Nova, PS2 SSX 3 was verified via NetherSX2 <code style="color:var(--ink);">{file.uri}</code>; SNES via RetroArch Snes9x):</div>
-                    <div class="intent-box" id="launchIntent"></div>
+                    <p>On Android, Koma would open <strong id="launchGame"></strong> in <strong id="launchEmu"></strong>. This browser demo stops here.</p>
+                    <details>
+                      <summary>Example Android command</summary>
+                      <div class="intent-box" id="launchIntent"></div>
+                    </details>
                     <div style="display:flex;justify-content:flex-end;">
                       <button class="btn-primary" data-act="closeModals" type="button">Return to shelf</button>
                     </div>
@@ -2109,6 +2164,11 @@
           </div>
         </div>
 
+        <div class="mobile-clock" role="group" aria-label="Desk clock faces">
+          <button class="mpad-btn" id="clockPrev" type="button" aria-label="Previous clock face">←</button>
+          <span id="clockFace" aria-live="polite"></span>
+          <button class="mpad-btn" id="clockNext" type="button" aria-label="Next clock face">→</button>
+        </div>
         <div class="mobile-meta-bar" id="mobileMetaBar" aria-live="polite">
           <div class="mm-top">
             <span class="mm-title" id="mmTitle">Chrono Trigger</span>
@@ -2151,7 +2211,7 @@
 
         <div class="hero-controls">
           <div class="action-strip">
-            <button class="act-btn featured" id="heroFlipBtn" type="button" aria-pressed="false">Flip Chrono Trigger <kbd class="kcap">L</kbd></button>
+            <button class="act-btn featured" id="heroFlipBtn" type="button" aria-pressed="false">Flip case <kbd class="kcap">L</kbd></button>
             <button class="act-btn" id="heroClockBtn" type="button" aria-pressed="false">Desk Clock <kbd class="kcap">C</kbd></button>
             <button class="act-btn" id="audioToggleBtn" type="button" aria-pressed="false">
               <span class="sound-dot" aria-hidden="true"></span>
@@ -2173,55 +2233,37 @@
     </header>
 
     <section id="ecosystem">
-      <h2>Built to stay out of the way.</h2>
-      <p class="sec-intro">
-        Try <strong>Dual Screen Clamshell</strong> above to preview the experimental bottom screen: browse your covers by touch, jot quick field notes, send a walkthrough to the lower display, or tune launcher brightness and skins from the Dock.
-      </p>
-
+      <h2>Where was I?</h2>
+      <p class="sec-intro">A week away from a game is long enough to forget which door you were trying to open. Leave a note on the back of the case. Press L2 to read it next time.</p>
       <div class="story-grid">
         <div class="story-col">
-          <h3>Case backs, skins, and desk clocks</h3>
-          <p>
-            Pull L2 on any cover to see the last screenshot or save frame alongside a note on where you stopped, then launch straight back in. Seven skins morph live, and USB-C docking drops into six pure-black desk clocks.
-          </p>
+          <h3>Find your games</h3>
+          <p>Koma scans common ROM folders on internal storage and microSD, then matches games to installed emulators. Open Setup with R2 to see what’s missing.</p>
         </div>
         <div class="story-col">
-          <h3>Emulator and DroidDeck setup</h3>
-          <p>
-            Open <code>R2 &rarr; Emulator &amp; DroidDeck Setup</code> to spot any missing emulators for your ROM folders, jump straight to upstream releases, or export a stable Obtainium pack with exact APK filters.
-          </p>
+          <h3>Check the last frame</h3>
+          <p>When a matching screenshot or save preview is available, Koma shows it beside your note. You still load the save in your emulator.</p>
         </div>
         <div class="story-col">
-          <h3>Safe updates and crash recovery</h3>
-          <p>
-            In-app updates verify the asset checksum, package ID, and signing lineage before Android installs. If anything ever crash-loops, Koma boots into Safe Mode so you can clear private cache or switch launchers without touching your ROMs or art.
-          </p>
+          <h3>Try a second screen</h3>
+          <p>Switch the demo to Dual screen to explore the touch shelf, saves, guides and dock. The Android companion is experimental and has only been tested with a simulated second display.</p>
         </div>
       </div>
     </section>
 
     <section id="size">
-      <h2>Quietly tiny, drawn to scale.</h2>
-      <p class="sec-intro">
-        Other great Android handheld frontends carry full cross-platform engines and rich themes. Koma stays minimal: plain Java compiled directly to one Android Canvas with <code>javac</code>, <code>d8</code>, and <code>aapt2</code>, and tiny procedural audio synthesized at boot.
-      </p>
-
-      <div class="scale-bars" id="scaleBars"></div>
-
+      <h2>One Android Canvas. 244.5 KiB.</h2>
+      <p class="sec-intro">Koma draws the shelf, controls and case flips in plain Java. It makes its own button sounds at startup. The signed APK is 250,412 bytes, with no bundled games, ads or analytics.</p>
       <div class="hw-note-block">
-        <strong>Hardware notes:</strong> Tested daily on a Retroid Pocket Nova (Android 13, 4:3, 120 Hz) as active Android Default Home. On an earlier 169 KiB build on that device, it cold-started in <strong>122 ms</strong>, returned warm in <strong>24 ms</strong>, held <strong>93.1 MiB PSS</strong> on a 74-game shelf, and drew <strong>0 / 462</strong> janky frames at 60 Hz. Dual-screen companion support is experimental and simulator-tested until physical AYN Thor and Retroid Pocket 6 units are in hand.
-        <div>
-          <a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">
-            Build notes and measurements in shell/README.md &rarr;
-          </a>
-        </div>
+        An earlier 169 KiB build on a Retroid Pocket Nova took 122 ms to start cold and 24 ms to return warm. This beta hasn’t been timed on hardware.
+        <div><a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/main/shell/DESIGN.md">How the case flip works &rarr;</a></div>
       </div>
     </section>
 
     <section id="install">
       <h2>Install Koma</h2>
       <p class="sec-intro">
-        Works on Android 11 and newer. Installs safely alongside any launcher you already use without modifying your ROMs or emulator settings.
+        Bring your own games and emulators. Try Koma as an app first. To make it your home screen or switch back, open Settings &rarr; Apps &rarr; Default apps &rarr; Home app.
       </p>
 
       <ol class="install-steps">
@@ -2238,7 +2280,7 @@
         <li class="install-step">
           <div class="step-num">03</div>
           <strong>Stay up to date</strong>
-          <p>Run <code>Check for updates</code> inside Koma anytime, or import <a href="https://raw.githubusercontent.com/maxwellyoung/nova-library/native-shell/obtainium.json" target="_blank" rel="noopener">obtainium.json</a> in Obtainium.</p>
+          <p>Run <code>Check for updates</code> inside Koma anytime, or import <a href="https://raw.githubusercontent.com/maxwellyoung/nova-library/main/obtainium.json" target="_blank" rel="noopener">obtainium.json</a> in Obtainium.</p>
         </li>
       </ol>
 
@@ -2288,11 +2330,11 @@
   </main>
 
   <footer>
-    <span>Koma &middot; Open-source Android handheld launcher</span>
+    <span>Koma &middot; <a href="https://dev.maxwellyoung.info/">Maxwell Young</a></span>
     <div class="footer-links">
-      <a href="https://github.com/maxwellyoung/nova-library/tree/native-shell" target="_blank" rel="noopener">Repository</a>
+      <a href="https://github.com/maxwellyoung/nova-library" target="_blank" rel="noopener">Repository</a>
       <a href="https://github.com/maxwellyoung/nova-library/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/maxwellyoung/nova-library/blob/native-shell/shell/README.md" target="_blank" rel="noopener">Build notes</a>
+      <a href="https://github.com/maxwellyoung/nova-library/blob/main/shell/README.md" target="_blank" rel="noopener">Build notes</a>
     </div>
   </footer>
 </div>
@@ -2708,7 +2750,7 @@
 
   // Hardware Physical Animation Helpers
   function spawnHwRipple(btnEl) {
-    if (!btnEl || REDUCED_MOTION() || window.innerWidth <= 760) return;
+    if (!btnEl || btnEl.classList.contains("hw-shoulder") || REDUCED_MOTION() || window.innerWidth <= 760) return;
     const ripple = document.createElement("span");
     ripple.className = "hw-ripple";
     ripple.style.left = getComputedStyle(btnEl).left;
@@ -2929,14 +2971,17 @@
       libraryTrack.appendChild(tile);
       libTiles.push(tile);
     });
+    syncLibraryFocus();
   }
 
   function syncLibraryFocus() {
-    libTiles.forEach((t, i) => t.classList.toggle("focused", focusZone === "library" && i === libIdx));
     if (!libraryTrack || !libTiles[libIdx]) return;
-    const tile = libTiles[libIdx];
-    const maxScroll = Math.max(0, libraryTrack.scrollWidth - 576);
-    const desired = Math.max(0, Math.min(maxScroll, tile.offsetLeft - 96));
+    const first = Math.max(0, Math.min(libIdx - 1, libTiles.length - 6));
+    libTiles.forEach((tile, i) => {
+      tile.classList.toggle("focused", focusZone === "library" && i === libIdx);
+      tile.setAttribute("aria-hidden", String(i < first || i >= first + 6));
+    });
+    const desired = libTiles[first].offsetLeft;
     libraryTrack.style.transform = `translate3d(${-desired}px, 0, 0)`;
   }
 
@@ -3185,6 +3230,8 @@
     const f = CLOCK_FACES[deskClockIdx];
     deskClockStage.innerHTML = deskClockMarkup(f.id, false);
     dcFaceLabel.textContent = f.name;
+    const label = document.getElementById("clockFace");
+    if (label.textContent !== f.name) label.textContent = f.name;
     updateDualClockInPlace();
     if (clocksShowcaseEl) {
       clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
@@ -3232,7 +3279,8 @@
     Synth.tick();
   }
 
-  function buildClockGallery() {}
+  document.getElementById("clockPrev").addEventListener("click", () => stepDeskClock(-1));
+  document.getElementById("clockNext").addEventListener("click", () => stepDeskClock(1));
   document.getElementById("dcPrevBtn").addEventListener("click", () => stepDeskClock(-1));
   document.getElementById("dcNextBtn").addEventListener("click", () => stepDeskClock(1));
   document.getElementById("dcExitBtn").addEventListener("click", () => closeDeskClock(true));
@@ -3627,6 +3675,8 @@
     launchTimer = setTimeout(() => {
       launchTimer = null;
       slot.classList.remove("blooming");
+      document.getElementById("launchGame").textContent = g.title;
+      launchIntent.closest("details").open = false;
       launchEmu.textContent = g.emu;
       launchIntent.textContent = g.intent;
       launchOpen = true;
@@ -3916,7 +3966,7 @@
     if (openDialog) {
       if (e.key === "Tab") {
         if (rouletteOpen && rouletteSpinning) rouletteUserMovedFocus = true;
-        const focusables = [...openDialog.querySelectorAll("button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])")]
+        const focusables = [...openDialog.querySelectorAll("button:not([disabled]), summary, [href], [tabindex]:not([tabindex='-1'])")]
           .filter(el => el.offsetParent !== null);
         if (focusables.length) {
           const idx = focusables.indexOf(active);
@@ -4033,12 +4083,11 @@
 
 
   function updateFlipButtonLabel() {
-    const g = GAMES[index] || GAMES[0];
     const btn = document.getElementById("heroFlipBtn");
     if (btn) {
       btn.innerHTML = flipped
-        ? 'Close case back <kbd class="kcap">L</kbd>'
-        : `Flip ${g.title} <kbd class="kcap">L</kbd>`;
+        ? 'Show cover <kbd class="kcap">L</kbd>'
+        : `Flip case <kbd class="kcap">L</kbd>`;
       btn.setAttribute("aria-pressed", String(flipped));
     }
     const mobFlip = document.getElementById("mobFlipBtn");
@@ -4054,6 +4103,7 @@
   }
 
   function updateClockButtonLabel() {
+    document.getElementById("hardwareStage").classList.toggle("clock-open", deskClockOpen);
     const btn = document.getElementById("heroClockBtn");
     if (!btn) return;
     btn.innerHTML = deskClockOpen
@@ -4066,44 +4116,6 @@
     const on = Synth.isEnabled();
     audioToggleLabel.textContent = on ? "Sound: On" : "Sound: Off";
     audioToggleBtn.setAttribute("aria-pressed", String(on));
-  }
-
-  // Exact single-source byte records (zero exaggerated widths; caption carries true-to-scale percentage)
-  const SIZE_RECORDS = [
-    { name: "Cocoon", bytes: 218509596, source: "beta-3.12 release APK" },
-    { name: "ES-DE (Android)", bytes: 84304106, source: "installed APK binary on Android" },
-    { name: "Pegasus", bytes: 18165810, source: "installed APK binary on Android" },
-    { name: "Koma", bytes: 254508, source: "v0.2.6 release-signed APK (plain Java on one Android Canvas)", highlight: true }
-  ];
-
-  function fmtBinaryBytes(b) {
-    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " KiB";
-    return (b / (1024 * 1024)).toFixed(2) + " MiB";
-  }
-
-  function renderScaleProof() {
-    const host = document.getElementById("scaleBars");
-    if (!host) return;
-    const maxBytes = Math.max(...SIZE_RECORDS.map((r) => r.bytes));
-    host.innerHTML = SIZE_RECORDS.map((r) => {
-      const pct = (r.bytes / maxBytes) * 100;
-      const fillHtml = r.highlight
-        ? `<div class="scale-hairline" style="width:${pct.toFixed(4)}%"></div>`
-        : `<div class="scale-fill" style="width:${pct.toFixed(2)}%"></div>`;
-      const extraNote = r.highlight ? ` &middot; ${pct.toFixed(2)}% of full bar (true to scale)` : "";
-      return `
-        <div class="scale-row${r.highlight ? " is-koma" : ""}">
-          <div class="scale-head">
-            <span class="scale-name">${r.name}</span>
-            <span class="scale-mb">${fmtBinaryBytes(r.bytes)}</span>
-          </div>
-          <div class="scale-track" aria-hidden="true">
-            ${fillHtml}
-          </div>
-          <div class="scale-note">${r.bytes.toLocaleString("en-US")} B &middot; ${r.source}${extraNote}</div>
-        </div>
-      `;
-    }).join("");
   }
 
   // Unified Hardware Mode Switcher: Single Screen <-> 4-Workspace Dual Screen Clamshell
@@ -4763,6 +4775,7 @@
   }
 
   function setHwMode(mode, playSound) {
+    if (activeModalEl() || launchTimer) closeModals(false, false);
     hwMode = mode === "dual" ? "dual" : "single";
     focusZone = "shelf";
     const stageShell = document.getElementById("hardwareStage");
@@ -4828,7 +4841,7 @@
   buildShelf();
   buildLibrary();
   buildSkinControls();
-  renderScaleProof();
+
   syncAudioButtonInitial();
   applyTheme(0, false);
   selectGame(0, false);

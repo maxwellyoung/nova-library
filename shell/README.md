@@ -4,12 +4,12 @@
 
 Written in plain Java directly on one Android `Canvas` (`javac` + `d8` + `aapt2` + `apksigner`, no Gradle, no Kotlin runtime, no third-party libraries, no ads, and no telemetry).
 
-- **Live interactive preview (single-screen and dual-screen clamshell):** [nova-shell-lac.vercel.app](https://nova-shell-lac.vercel.app)
-- **Latest signed APK (`248.5 KiB` / `254,508 B`, `v0.2.6`):** [koma.apk on GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk)
+- **Live interactive preview (single-screen and dual-screen clamshell):** [koma-launcher.vercel.app](https://koma-launcher.vercel.app)
+- **Latest signed APK (`244.5 KiB` / `250,412 B`, `v0.2.7`):** [koma.apk on GitHub Releases](https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk)
 - **Release signing certificate SHA-256 (`CN=Koma Release, O=Maxwell Young, C=NZ`):** `10:CB:D2:69:F4:5C:B0:91:75:51:1F:C3:DB:40:5D:A4:17:FB:E8:E8:4A:85:FF:1C:5E:E4:51:C8:11:90:76:48`
 - **Automatic updates:** Built-in in-app updater (fail-closed SHA-256 + archive package/lineage certificate verification) or Obtainium ([`obtainium.json`](../obtainium.json))
 
-*(The Android package ID stays `info.maxwellyoung.nova`. Releases from `v0.2.3` use APK Signature Scheme v3 key rotation from the early debug key to `CN=Koma Release`, so installs from `v0.1.0`, `v0.2.0`, `v0.2.1`, and `v0.2.2` all update cleanly in place on Android 11+ without uninstalling or losing notes, shelves, or history.)*
+*(The Android package ID stays `info.maxwellyoung.nova`. Releases from `v0.2.3` use APK Signature Scheme v3 key rotation from the early debug key to `CN=Koma Release`, so installs from `v0.1.0`, `v0.2.0`, `v0.2.1`, and `v0.2.2` are intended to update in place. A physical upgrade to v0.2.7 has not been verified.)*
 
 ---
 
@@ -17,7 +17,7 @@ Written in plain Java directly on one Android `Canvas` (`javac` + `d8` + `aapt2`
 
 | Handheld / Class | Panel & Logical Canvas | Support Status |
 | --- | --- | --- |
-| **Retroid Pocket Nova / Mini** | `1280x960` 4:3 120Hz AMOLED (`W = 1280`) | Primary test hardware (tested daily on device as active Android Default Home) |
+| **Retroid Pocket Nova / Mini** | `1280x960` 4:3 120Hz AMOLED (`W = 1280`) | Primary test hardware (previous builds tested as Android Default Home) |
 | **AYN Thor / Dual-Screen Clamshells** | `1920x1080` top + `1240x1080` (8:7) touch bottom | **Experimental (simulator-tested; pending physical AYN Thor hardware):** 4-workspace `Presentation` companion (`SHELF` touch cartridge cover grid + filters + filtered A-Z rail, `SAVES` captured save/screenshot frames + Field Notes quick-tags, `GUIDE` live route/play-log metadata + bottom-display guide/RetroAchievements launchers via `setLaunchDisplayId`, `DOCK` launcher brightness/volume sliders + telemetry + 7 skins + utilities) |
 | **Retroid Pocket 6, RP5, Flip 2, AYN Odin 2** | `1920x1080` 16:9 120Hz AMOLED (`W = 1707`) | Edge-to-edge widescreen cover shelf, Nintendo/Xbox A-B button swap; host-tested |
 | **Anbernic RG Cube / Pocket DMG / Pocket Micro** | `1:1` (`W = 960`) and `3:2` (`W = 1440`) | Responsive canvas layout; host-tested |
@@ -54,7 +54,7 @@ adb shell cmd package set-home-activity info.maxwellyoung.nova/.MainActivity
 Requires JDK 11+ and Android SDK (`build-tools` + `android-33` or newer):
 ```sh
 cd shell && bash build.sh
-# Runs 396 pure-Java host checks, compiles with -Xlint:all -Werror, outputs shell/outputs/koma.apk
+# Runs 402 pure-Java host checks, compiles with -Xlint:all -Werror, outputs shell/outputs/koma.apk
 # For signed release builds with v3 key-rotation lineage:
 #   KOMA_RELEASE=1 bash build.sh  (reads KOMA_KEYSTORE / KOMA_LINEAGE from env or ~/.config/koma/release.env)
 ```
@@ -63,7 +63,7 @@ cd shell && bash build.sh
 
 ## Build Notes & Measurements
 
-- **Host test suite:** `396/396` pure-Java checks pass under `-Xlint:all -Werror` covering WCAG AA contrast, responsive multi-aspect math, `AutoScan`, `ArtFetcher`, `DualScreenMath`, `SelfUpdate`, `CrashGuard`, `SetupHub`, `Overrides`, `LastFrame`, `Prefs`, `History`, `Shelves`, `Notebook`, and `StorageAudit`.
-- **On-device testing (Retroid Pocket Nova, Android 13, QCS8550, `1280x960` 120Hz):** Tested daily as active Android Default Home (`type=home`, clean logcat), simulated `1240x1080` `DualScreenPresentation` crash-free.
+- **Host test suite:** `402/402` pure-Java checks pass covering WCAG AA contrast, responsive multi-aspect math, `AutoScan`, `ArtFetcher`, `DualScreenMath`, `SelfUpdate`, `CrashGuard`, `SetupHub`, `Overrides`, `LastFrame`, `Prefs`, `History`, `Shelves`, `Notebook`, and `StorageAudit`.
+- **On-device testing (Retroid Pocket Nova, Android 13, QCS8550, `1280x960` 120Hz):** Earlier builds tested as Android Default Home (`type=home`, clean logcat), simulated `1240x1080` `DualScreenPresentation` crash-free.
 - **Benchmark run (Retroid Pocket Nova, measured on the earlier `169 KiB` build):** `122 ms` median cold start, `24 ms` warm return, `93.1 MiB` PSS RAM on a 74-game shelf, `0 / 462` janky frames at `60 Hz` (`p99 9 ms`).
 - **Open hardware work:** Physical verification on AYN Thor dual AMOLED and Retroid Pocket 6 once hardware is in hand.
