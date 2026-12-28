@@ -78,6 +78,18 @@ class DemoTests(unittest.TestCase):
 
 
 class PrivacyTests(unittest.TestCase):
+    def test_demo_image_review_is_bound_to_path_and_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            image = Path(tmp) / 'showcase/og-koma.png'
+            image.parent.mkdir()
+            image.write_bytes((ROOT / 'showcase/og-koma.png').read_bytes())
+            self.assertEqual(privacy.scan(tmp), [])
+            image.with_name('copy.png').write_bytes(image.read_bytes())
+            image.write_bytes(image.read_bytes() + b'changed')
+            self.assertEqual({p for p, _ in privacy.scan(tmp)},
+                             {'showcase/og-koma.png', 'showcase/copy.png'})
+
+
     def test_rejects_private_network_and_machine_path_without_echoing_value(self):
         failures = privacy.findings('README.md', 'http://' + '192.168.' + '1.44 /' + 'Users/demo/secret')
         self.assertEqual(failures, ['machine path', 'private network address'])

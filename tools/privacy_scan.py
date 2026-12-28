@@ -5,6 +5,7 @@ This scanner covers source files, not ignored local output or Git history.
 It prints rule names and paths only, never matched private content.
 """
 import argparse
+import hashlib
 import ipaddress
 import re
 from pathlib import Path
@@ -47,6 +48,31 @@ def findings(path, text):
     return sorted(set(result))
 
 
+# Only the reviewed public demo images may bypass text scanning. A replacement,
+# a copy at another path or a new binary still requires explicit review.
+SHOWCASE_IMAGES = {
+    'showcase/handheld-clamshell.webp': 'aa784753bedf560251469e4a5d7330256e0081653cd33dfddf830fb956c6704d',
+    'showcase/handheld-crystal.webp': 'ff9adfb58a2e8fdb9e107485c8c7d759aabd06245c9c9d75d098a1a5c68ff56e',
+    'showcase/media/chrono-box.webp': '793bdc5ab200b2eb7625fdc18041b063c0dcff945bddc4aff64678b4e4efb1a3',
+    'showcase/media/chrono-snap.webp': '70e2b819814c42dd681bb44a8a7dc230ad9afa25e9b90c954411b244ce4a2b23',
+    'showcase/media/fzero-box.webp': '82797fdbbde8c57fe4571f3023ba1cb7f655b3ce3a9ba833344ed9eef8a257e1',
+    'showcase/media/fzero-snap.webp': '84d5d678afdb64c9630ae4cae3d85acfaed91a17f639f6d114bf07dc4eb20245',
+    'showcase/media/metroid-box.webp': 'b2fbf4f70468428d85683574f17d0bb5e033ff4c04461355664258220526ac58',
+    'showcase/media/metroid-snap.webp': 'bd667e4d21148ecaef0665e3fec1ba247db3ff86743e57a82b6ef8dc2085d038',
+    'showcase/media/mgs-box.webp': 'e24c356aba57698aeab905a3c8a411c41a95086bfeb238fbc715e51e3f38db19',
+    'showcase/media/mgs-snap.webp': 'a34a65ae729a8327d99385d2f61a22b0a0b61a7f9dea436699bacf3505fb5ff1',
+    'showcase/media/oot-box.webp': '4e437e91d9d74df5df2fbefd5ca58625354c60681e14318b1e416404b9a958c0',
+    'showcase/media/oot-snap.webp': '4b690abf1a42dfdc72109ed17516ad89e53abe75ce0920ff17a1252247322cdc',
+    'showcase/media/ssx3-box.webp': '82c9113cfc0e1cadefa572ad259c4ae76334d2e9e41f6be82f2b3c064ddf2a7e',
+    'showcase/media/ssx3-snap.webp': '45b7c9671e8d99967264043110f61702cdae912d0199301c252850169b3c0d0b',
+    'showcase/media/taxi-box.webp': 'bb1fba0ece64a3fa5bdc56c68905c946ec507c5a311239eda3e63863c415883f',
+    'showcase/media/taxi-snap.webp': '8be3f8ff4ae6c4634a27f6df3133566aa81d02bd7cade28fd024304e42e9deca',
+    'showcase/media/tetris-box.webp': 'e90cd387493439d4fb58ccd9f14d86efab87125a71586d9492961083d8b6a001',
+    'showcase/media/tetris-snap.webp': '2eab6a978153784efae4719c15bd8dc39164b5da661406f3c10bef45421a1dc3',
+    'showcase/og-koma.png': '59c6795aaa0c0f3d14b8db3f36fe615ccb4c46034b940d59ce115311e4ccfd63',
+}
+
+
 def scan(root):
     root = Path(root)
     failures = []
@@ -60,6 +86,9 @@ def scan(root):
             failures.append((str(relative), 'symlink outside curated source boundary'))
             continue
         if not path.is_file():
+            continue
+        digest = SHOWCASE_IMAGES.get(relative.as_posix())
+        if digest and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
             continue
         if path.suffix.lower() in FORBIDDEN_SUFFIXES or path.name.startswith('.env') or path.name == 'enrollment.json':
             failures.append((str(relative), 'private/generated artifact'))
