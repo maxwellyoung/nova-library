@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Koma · Android handheld launcher by Maxwell Young</title>
+<link rel="preload" href="handheld-crystal.webp" as="image" fetchpriority="high">
 <link rel="preload" href="media-data.js" as="script">
 <meta name="author" content="Maxwell Young">
 <link rel="canonical" href="https://koma-launcher.vercel.app/">
@@ -1765,7 +1766,7 @@
   .stage-wrap { max-width: 750px; margin: 0 auto; }
   .nova-device-stage { filter: drop-shadow(0 28px 54px rgba(0, 0, 0, 0.45)); }
   html[data-page-light="1"] .nova-device-stage { filter: drop-shadow(0 22px 38px rgba(24, 23, 21, 0.22)); }
-  .mobile-meta-bar, .mobile-clock { display: none; }
+  .mobile-meta-bar, .mobile-clock, #phoneBack { display: none; }
   .mobile-pad { display: none; }
   .mobile-dual-bar { display: none; }
 
@@ -1787,6 +1788,11 @@
 
     .stage-wrap.clock-open :is(.mobile-meta-bar, .mobile-pad, .mobile-dual-bar:not([hidden])) { display: none; }
     .stage-wrap.clock-open .mobile-clock { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; text-align: center; }
+    .stage-wrap[data-hw-mode="single"]:not(.clock-open) #phoneBack:not([hidden]) {
+      display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; margin-top: 12px;
+    }
+    #phoneFrame { display: block; width: 100%; max-height: 160px; object-fit: contain; border-radius: 6px; }
+    #phoneBookmarks { display: grid; gap: 6px; }
     .mobile-meta-bar { display: block; margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--p-border); background: var(--p-surface); }
     .mm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .mm-title { font-size: 16px; font-weight: 600; color: var(--p-ink); }
@@ -1870,8 +1876,7 @@
     .hero { padding: 26px 0 50px; }
     .hero-intro { margin-bottom: 36px; }
     .stage-mode-bar { justify-content: center; }
-    .preview-caption { display: none; }
-    .stage-mode-bar::before { content: "Interactive demo"; color: var(--p-muted); font: 12px var(--font-mono); }
+
     .stage-mode-bar { flex-direction: column; gap: 8px; }
   }
   @media (max-width: 760px) {
@@ -1879,11 +1884,20 @@
     .nav-link { padding: 0 7px; }
     .hero-actions { justify-content: flex-start; gap: 6px 14px; }
     .hero-actions .btn-primary { width: auto; padding: 0 14px; }
-    .hero-lead { margin-block: 14px 18px; }
+    .hero-lead { margin-block: 10px 14px; }
     .edition, .hero-subnote { margin-block: 0 12px; }
     .hero-subnote { margin-top: 2px; margin-bottom: 0; }
-    .hero-intro { margin-bottom: 12px; }
-    .stage-mode-bar { margin-bottom: 14px; }
+    .hero-intro { margin-bottom: 6px; }
+    .hero { padding-top: 10px; }
+    .stage-wrap { display: flex; flex-direction: column; }
+    .stage-mode-bar { display: contents; }
+    .preview-caption { order: -2; margin-bottom: 8px; }
+    #singleHardwareWrap, #dualHardwareWrap { order: -1; }
+    .mode-pills { align-self: center; margin-top: 12px; }
+    .mode-pill { font-size: 13px; min-height: 44px; padding: 0 14px; }
+    .mode-pill.active { background: var(--p-raised); color: var(--p-ink); box-shadow: inset 0 0 0 1px var(--p-border-strong); }
+    .mobile-meta-bar { margin-top: 10px; }
+    .hero-controls { margin-top: 12px; }
     .skin-bar { gap: 0; }
     .s-overlay .btn-primary, .launch-body summary { min-height: 44px; }
   }
@@ -1929,7 +1943,7 @@
       <div class="hero-intro">
         <div class="edition">Android 11+ &nbsp; / &nbsp; Public beta 0.2.7</div>
         <h1>A home screen<br>for your handheld.</h1>
-        <p class="hero-lead">Browse your games by cover. Flip a case to see the last screenshot and the note you left yourself.</p>
+        <p class="hero-lead">Browse by cover. Flip a case to see your last screenshot and the note you left yourself.</p>
         <div class="hero-actions">
           <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">Download APK <span class="mono-sub">244.5 KiB</span></a>
           <a class="guide" href="#install">Install guide &darr;</a>
@@ -1955,7 +1969,7 @@
                 alt="Translucent crystal handheld running Koma"
                 width="1400"
                 height="693"
-                decoding="async"
+                fetchpriority="high" decoding="sync"
               >
 <!-- Exact 4:3 Laminated AMOLED Screen Inset -->
           <div class="nova-screen-slot">
@@ -2189,6 +2203,10 @@
           <button class="mpad-btn" data-act="play" type="button">Play</button>
         </div>
 
+        <div id="phoneBack" hidden>
+          <img id="phoneFrame" alt="">
+          <div id="phoneBookmarks" role="group" aria-label="Change stopping note"></div>
+        </div>
         <div class="mobile-dual-bar" id="mobileDualBar" hidden>
           <div class="mob-dual-nav" role="group" aria-label="Dual screen shelf controls">
             <button class="mpad-btn" data-act="prev" type="button" aria-label="Previous game">
@@ -2270,7 +2288,7 @@
         <li class="install-step">
           <div class="step-num">01</div>
           <strong>Download and open koma.apk</strong>
-          <p>Tap Download below on your handheld and accept Android's install prompt. (The internal package ID stays <code>info.maxwellyoung.nova</code> so existing installs update in place.)</p>
+          <p>Download the APK on your handheld and accept Android’s install prompt. If you already use Koma, keep your existing installation and choose Update.</p>
         </li>
         <li class="install-step">
           <div class="step-num">02</div>
@@ -3360,6 +3378,24 @@
   }
 
   function syncBackChipTabIndex() {
+    // Mirror the tiny on-screen bookmarks under the phone controls.
+    const phoneBack = document.getElementById("phoneBack");
+    phoneBack.hidden = !flipped;
+    if (flipped) {
+      const game = GAMES[index];
+      const frame = document.getElementById("phoneFrame");
+      frame.src = MEDIA[game.id].snap;
+      frame.alt = game.title + " sample screenshot";
+      const chips = slots[index].querySelectorAll(".back-chip");
+      document.getElementById("phoneBookmarks").replaceChildren(...Array.from(chips, chip => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mpad-btn";
+        button.textContent = chip.textContent;
+        button.addEventListener("click", () => chip.click());
+        return button;
+      }));
+    }
     slots.forEach((slot, idx) => {
       const showBack = idx === index && flipped;
       const front = slot.querySelector(".box-front");
