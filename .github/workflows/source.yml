@@ -36,3 +36,19 @@ jobs:
           git -C "$RUNNER_TEMP/pegasus-upstream" submodule update --init --recursive
           python3 tools/prepare_native.py prepare "$RUNNER_TEMP/pegasus-upstream" --output "$RUNNER_TEMP/nova-paired" --rom-cloud --stopping-notes --controller-check --pc-runtime --save-copies --failure-reports --checked-memory
           python3 tools/prepare_native.py verify "$RUNNER_TEMP/nova-paired"
+
+  shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Logic tests and unsigned APK
+        run: KOMA_UNSIGNED=1 bash shell/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: koma-unsigned
+          path: |
+            shell/outputs/koma-unsigned.apk
+            shell/outputs/clocksheet.jar
+          if-no-files-found: error
+          retention-days: 14
