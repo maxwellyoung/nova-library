@@ -198,9 +198,8 @@
   .dt-title-row strong { font-size: 22px; font-weight: 650; color: var(--ink); }
   .dt-sys { font-family: var(--font-mono); font-size: 13px; color: var(--quiet); }
   .dt-note { font-size: 13.5px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dual-top-clock { width: 100%; height: 100%; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 20px 14px; }
-  .dual-clock-face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
-  .dual-clock-ctrl { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; color: #B4BAC4; }
+  .dual-top-clock { position: relative; width: 100%; height: 100%; background: #000; }
+  .dual-top-clock .dc-controls { font-size: 12px; }
 
   .db-hinge-rule { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); opacity: 0.72; }
   .db-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 12.5px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
@@ -320,7 +319,7 @@
   .sec-intro { font-size: 15.5px; line-height: 1.6; color: var(--p-muted); max-width: 680px; margin-bottom: 30px; }
   code { font-family: var(--font-mono); font-size: 0.9em; color: var(--p-ink); }
 
-  .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .story-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
   .story-col h3 { font-family: var(--font-display); font-size: 16.5px; font-weight: 650; color: var(--p-ink); margin-bottom: 8px; letter-spacing: -0.015em; }
   .story-col p { font-size: 14.5px; line-height: 1.62; color: var(--p-muted); }
 
@@ -1665,21 +1664,16 @@
     flex-shrink: 0;
   }
 
-  /* Live Pure-#000 OLED Desk Clock Overlay inside the Retroid Pocket Nova 4:3 Screen */
+  /* Sleep clock, over the handheld's 4:3 screen */
   .desk-clock-view {
     position: absolute;
     inset: 0;
     z-index: 10;
     background: #000000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transition: opacity 180ms var(--ease-out), visibility 0s linear 180ms;
-    font-variant-numeric: tabular-nums;
   }
   .desk-clock-view.open {
     opacity: 1;
@@ -1687,80 +1681,35 @@
     pointer-events: auto;
     transition: opacity 180ms var(--ease-out), visibility 0s linear 0s;
   }
-  .dc-stage {
-    flex: 1;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 20px 26px 8px;
-    position: relative;
-  }
+  .dc-face { display: block; width: 100%; height: 100%; }
   .dc-controls {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 14px 12px;
-    font-family: var(--font-mono);
-    font-size: 9px;
-    color: #B4BAC4;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #B5BAC4;
+    transition: opacity 400ms ease;
   }
+  .dc-controls > div { display: flex; align-items: center; gap: 6px; }
+  .dc-controls span { padding-left: 4px; }
+  .dc-quiet .dc-controls:not(:hover, :focus-within) { opacity: 0; }
   .dc-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    min-width: 30px;
+    height: 30px;
+    padding: 0 9px;
+    background: #17181B;
+    border: 1px solid #34373E;
+    border-radius: 6px;
     color: #E8ECF2;
-    border-radius: 4px;
-    padding: 2px 7px;
-    font-size: 9px;
+    font: inherit;
     cursor: pointer;
-    font-family: var(--font-mono);
   }
-  .dc-btn:hover { background: rgba(255, 255, 255, 0.16); }
-  .dc-flap-row { display: flex; align-items: center; gap: 6px; }
-  .dc-flap-card.is-blank { opacity: 0.42; }
-  .dc-flap-card {
-    width: 74px; height: 108px; border-radius: 7px;
-    background: linear-gradient(180deg, #17191E 0 49%, #000 49% 51%, #101216 51% 100%);
-    border: 1px solid #343842; color: #F2F3F5;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 56px; font-weight: 800; line-height: 1;
-  }
-  .dc-flap-colon { color: #DFE3EA; font-size: 42px; font-weight: 800; padding: 0 6px; }
-  .dc-braun-ring {
-    width: 158px; height: 158px; border-radius: 50%;
-    border: 1.5px dashed rgba(230, 226, 218, 0.45);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    position: relative;
-  }
-  .dc-braun-baton {
-    position: absolute; top: -2px; left: 50%; width: 3px; height: 13px;
-    background: #E8471E; border-radius: 2px; transform-origin: 50% 81px;
-  }
-  .dc-pvm-frame {
-    width: 84%; height: 76%; border: 1.5px solid rgba(232, 155, 45, 0.6); border-radius: 2px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: 10px 14px; font-family: var(--font-mono);
-  }
-  .dc-pvm-top { width: 100%; display: flex; justify-content: space-between; font-size: 9px; color: #F3B24D; }
-  .dc-pvm-stby { color: #FF6B5E; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
-  .dc-pvm-stby::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #FF6B5E; }
-  .dc-pvm-time {
-    font-size: 38px; font-weight: 800; color: #F3B24D; letter-spacing: 0.04em; position: relative;
-    background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, 0.72) 2px 3.3px);
-    -webkit-background-clip: padding-box;
-  }
-  .dc-dmg-frame {
-    width: 84%; height: 76%; border: 1.5px solid rgba(125, 147, 82, 0.65);
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: 10px 14px; font-family: var(--font-mono); color: #AEC57A;
-  }
-  .dc-mono-towers { display: flex; align-items: flex-end; gap: 7px; height: 68px; margin-top: 12px; }
-  .dc-mono-col {
-    width: 12px; border-radius: 2px 2px 0 0;
-    background: linear-gradient(180deg, rgba(124, 200, 255, 0.78) 0%, rgba(58, 130, 216, 0.38) 38%, rgba(26, 66, 138, 0.14) 100%);
-    border-top: 1.5px solid #7CC8FF;
-  }
+  .dc-btn:hover { background: #24262B; }
+  .dc-btn[aria-pressed="true"] { background: #2A140D; border-color: #6B2412; color: #E08A6E; }
 
   /* ── Stage Shadows & Mobile Rules (LAST so they override internal defaults cleanly) ── */
   .stage-wrap { max-width: 750px; margin: 0 auto; }
@@ -1787,7 +1736,8 @@
     .s-hints { display: none; }
 
     .stage-wrap.clock-open :is(.mobile-meta-bar, .mobile-pad, .mobile-dual-bar:not([hidden])) { display: none; }
-    .stage-wrap.clock-open .mobile-clock { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; text-align: center; }
+    .dc-controls { display: none; }
+    .stage-wrap.clock-open .mobile-clock { display: grid; grid-template-columns: 48px 1fr 48px auto; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; text-align: center; }
     .stage-wrap:not([data-hw-mode="dual"], .clock-open) #phoneBack:not([hidden]) {
       display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; margin-top: 12px;
     }
@@ -1804,6 +1754,7 @@
     .stage-wrap[data-hw-mode="dual"] .mobile-pad { display: none; }
     .mpad-btn { min-height: 44px; min-width: 44px; border-radius: 9px; border: 1px solid var(--p-border-strong); background: var(--p-surface); color: var(--p-ink); font-size: 13.5px; font-weight: 550; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
     .mpad-btn[aria-pressed="true"] { background: var(--p-accent); color: var(--p-on-accent); border-color: var(--p-accent); }
+    .mclock-night { padding: 0 14px; }
     .mpad-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 
     /* Unscaled 44px Dual Companion Controls on Phones */
@@ -1984,11 +1935,11 @@
   <main>
     <header class="hero">
       <div class="hero-intro">
-        <div class="edition">Android 11+ &nbsp; / &nbsp; Public beta 0.2.7</div>
+        <div class="edition">Android 11+ &nbsp; / &nbsp; Public beta 0.2.8</div>
         <h1>A home screen<br>for your handheld.</h1>
         <p class="hero-lead">Browse by cover. Flip a case to see your last screenshot and the note you left yourself.</p>
         <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">Download APK <span class="mono-sub">244.5 KiB</span></a>
+          <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">Download APK <span class="mono-sub">256.5 KiB</span></a>
           <a class="guide" href="#install">Install guide &darr;</a>
         </div>
         <div class="hero-subnote">Designed and built by <a href="https://dev.maxwellyoung.info/">Maxwell Young</a></div>
@@ -2005,7 +1956,7 @@
         </div>
 
         <div id="singleHardwareWrap">
-          <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive translucent crystal handheld running Koma. Use Left and Right arrows to browse, L to flip case, C for Desk Clock, T for Skin.">
+          <div class="stage-viewport" id="liveDemo" tabindex="0" role="region" aria-label="Interactive translucent crystal handheld running Koma. Use Left and Right arrows to browse, L to flip case, C for the sleep clock, T for Skin.">
             <div class="nova-device-stage" id="deviceStage" data-device="nova">
               <img
                 class="nova-photo"
@@ -2101,14 +2052,19 @@
                   </div>
                 </div>
 
-                <!-- Live Pure-#000 OLED Desk Clock Overlay (6 collectible hardware faces) -->
+                <!-- Sleep clock -->
                 <div class="desk-clock-view" id="deskClockView" aria-hidden="true">
-                  <div class="dc-stage" id="deskClockStage"></div>
+                  <canvas class="dc-face" id="deskClockFace" role="img"></canvas>
                   <div class="dc-controls">
-                    <button class="dc-btn" id="dcPrevBtn" type="button" aria-label="Previous Desk Clock face">&#9664;</button>
-                    <span id="dcFaceLabel">Split-Flap</span>
-                    <button class="dc-btn" id="dcNextBtn" type="button" aria-label="Next Desk Clock face">&#9654;</button>
-                    <button class="dc-btn" id="dcExitBtn" type="button">B Exit</button>
+                    <div>
+                      <button class="dc-btn" id="dcPrevBtn" type="button" aria-label="Previous clock face">&#9664;</button>
+                      <button class="dc-btn" id="dcNextBtn" type="button" aria-label="Next clock face">&#9654;</button>
+                      <span id="dcFaceLabel">Last Frame</span>
+                    </div>
+                    <div>
+                      <button class="dc-btn" id="dcNightBtn" type="button" aria-pressed="false">After 22:00</button>
+                      <button class="dc-btn" id="dcExitBtn" type="button">Exit</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2222,10 +2178,11 @@
           </div>
         </div>
 
-        <div class="mobile-clock" role="group" aria-label="Desk clock faces">
+        <div class="mobile-clock" role="group" aria-label="Clock faces">
           <button class="mpad-btn" id="clockPrev" type="button" aria-label="Previous clock face">←</button>
           <span id="clockFace" aria-live="polite"></span>
           <button class="mpad-btn" id="clockNext" type="button" aria-label="Next clock face">→</button>
+          <button class="mpad-btn mclock-night" id="clockNight" type="button" aria-pressed="false">After 22:00</button>
         </div>
         <div class="mobile-meta-bar" id="mobileMetaBar" aria-live="polite">
           <div class="mm-top">
@@ -2276,7 +2233,7 @@
             <button type="button" class="act-btn step-game" data-act="prev" aria-label="Previous game">←</button>
             <button type="button" class="act-btn step-game" data-act="next" aria-label="Next game">→</button>
             <button class="act-btn featured" id="heroFlipBtn" type="button" aria-pressed="false">Flip case <kbd class="kcap">L</kbd></button>
-            <button class="act-btn" id="heroClockBtn" type="button" aria-pressed="false">Desk Clock <kbd class="kcap">C</kbd></button>
+            <button class="act-btn" id="heroClockBtn" type="button" aria-pressed="false">Sleep clock <kbd class="kcap">C</kbd></button>
             <button class="act-btn" id="audioToggleBtn" type="button" aria-pressed="false">
               <span class="sound-dot" aria-hidden="true"></span>
               <span id="audioToggleLabel">Sound: Off</span>
@@ -2302,11 +2259,15 @@
       <div class="story-grid">
         <div class="story-col">
           <h3>Find your games</h3>
-          <p>Koma scans common ROM folders on internal storage and microSD, then matches games to installed emulators. Open Setup with R2 to see what’s missing.</p>
+          <p>Koma scans common ROM folders on internal storage and microSD, then matches games to installed emulators. PC games from DroidDeck get their own shelf. Open Setup with R2 to see what’s missing.</p>
         </div>
         <div class="story-col">
           <h3>Check the last frame</h3>
           <p>When a matching screenshot or save preview is available, Koma shows it beside your note. You still load the save in your emulator.</p>
+        </div>
+        <div class="story-col">
+          <h3>Leave it on the stand</h3>
+          <p>Plugged in and idle, Koma tells the time through the last game you played. After 22:00 it dims to ember. Press C in the demo, or switch to Split-Flap with the arrows.</p>
         </div>
         <div class="story-col">
           <h3>Try a second screen</h3>
@@ -2316,8 +2277,8 @@
     </section>
 
     <section id="size">
-      <h2>One Android Canvas. 244.5 KiB.</h2>
-      <p class="sec-intro">Koma draws the shelf, controls and case flips in plain Java. It makes its own button sounds at startup. The signed APK is 250,412 bytes, with no bundled games, ads or analytics.</p>
+      <h2>One Android Canvas. 256.5 KiB.</h2>
+      <p class="sec-intro">Koma draws the shelf, controls and case flips in plain Java. It makes its own button sounds at startup. The signed APK is 262,700 bytes, with no bundled games, ads or analytics.</p>
       <div class="hw-note-block">
         An earlier 169 KiB build on a Retroid Pocket Nova took 122 ms to start cold and 24 ms to return warm. This beta hasn’t been timed on hardware.
         <div><a class="quiet-link" href="https://github.com/maxwellyoung/nova-library/blob/main/shell/DESIGN.md">How the case flip works &rarr;</a></div>
@@ -2350,7 +2311,7 @@
 
       <div class="install-cta-row">
         <a class="btn-primary" href="https://github.com/maxwellyoung/nova-library/releases/latest/download/koma.apk">
-          Download Koma <span class="mono-sub">244.5 KiB</span>
+          Download Koma <span class="mono-sub">256.5 KiB</span>
         </a>
         <a class="btn-ghost" href="obtainium://add/https://github.com/maxwellyoung/nova-library">
           Add in Obtainium
@@ -2404,6 +2365,7 @@
 </div>
 
 <script src="media-data.js"></script>
+<script src="desk-clock.js"></script>
 <script>
 (() => {
   const MEDIA = window.NOVA_MEDIA || {};
@@ -2463,12 +2425,8 @@
   ];
 
   const CLOCK_FACES = [
-    { id: "flap", name: "Split-Flap", tagline: "Mechanical hinged split-flap cards on #000" },
-    { id: "braun", name: "Field 01 Dial", tagline: "60-tick dial with International Orange baton" },
-    { id: "pvm", name: "PVM Timecode", tagline: "Broadcast clock, CRT scanlines, crimson STBY" },
-    { id: "dmg", name: "DMG Matrix", tagline: "5x7 dot-matrix digits & red BATT LED" },
-    { id: "serif", name: "Archival Serif", tagline: "Quiet museum serif numerals and colophon" },
-    { id: "monolith", name: "Midnight Monolith", tagline: "Ice-cyan clock over cobalt monoliths" }
+    { id: "frame", name: "Last Frame" },
+    { id: "flap", name: "Split-Flap" }
   ];
 
   // Crisp 24x24 geometric console marks (PS2 upgraded for full legibility at 14px)
@@ -3144,202 +3102,140 @@
     });
   }
 
-  // Interactive Pure-#000 OLED Desk Clock Overlay + 6-Card Gallery
+  // Sleep clock: two faces, drawn by desk-clock.js
   const deskClockView = document.getElementById("deskClockView");
-  const deskClockStage = document.getElementById("deskClockStage");
-  const dcFaceLabel = document.getElementById("dcFaceLabel");
-  const clocksShowcaseEl = null;
+  const deskClockFace = document.getElementById("deskClockFace");
   let deskClockOpen = false;
   let deskClockIdx = 0;
   let deskClockTimer = null;
+  let deskClockRaf = 0;
+  let clockShown = null;   // the minute on the face
+  let clockWas = null;     // the minute it is turning from
+  let clockTurnAt = 0;
+  let clockNightOn = false;
+  let clockNight = 0;
+  let clockNightFrom = 0;
+  let clockNightAt = -Infinity;
+  let clockScene = null;
+  let clockQuietTimer = null;
+  const NIGHT_FADE_MS = 1600;
 
-  function deskClockMarkup(faceId, mini) {
-    const d = new Date();
-    const h24 = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
-    const hDisp = clock24h ? h24 : (h24 % 12 || 12);
-    const hh = clock24h ? String(hDisp).padStart(2, "0") : String(hDisp);
-    const hhCell = clock24h ? String(hDisp).padStart(2, "0") : String(hDisp).padStart(2, " ");
-    const mm = String(m).padStart(2, "0");
-    const ss = String(s).padStart(2, "0");
-    const ampm = clock24h ? "" : (h24 < 12 ? "AM" : "PM");
-    const dayStr = d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
-    const g = GAMES[index] || GAMES[0];
-    const gameTxt = `${g.title} · ${g.sysShort}`.toUpperCase();
-    if (faceId === "braun") {
-      const deg = (s * 6).toFixed(1);
-      if (mini) {
-        return `<div style="width:66px;height:66px;border-radius:50%;border:1px dashed rgba(230,226,218,0.45);display:flex;align-items:center;justify-content:center;position:relative;">
-          <span style="position:absolute;top:-1px;left:50%;width:2px;height:8px;background:#E8471E;transform-origin:50% 34px;transform:translateX(-50%) rotate(${deg}deg);"></span>
-          <span style="font-family:var(--font-mono);font-size:15px;font-weight:700;color:#F0ECE4;">${hh}:${mm}</span>
-        </div>`;
-      }
-      return `<div class="dc-braun-ring">
-        <span class="dc-braun-baton" style="transform:translateX(-50%) rotate(${deg}deg);"></span>
-        <div style="font-family:var(--font-mono);font-size:38px;font-weight:800;color:#F0ECE4;line-height:1;">${hh}:${mm}</div>
-        <div style="font-family:var(--font-mono);font-size:9px;color:#B8B3A8;margin-top:6px;">${dayStr}${ampm ? " · " + ampm : ""}</div>
-      </div>
-      <div style="margin-top:18px;padding:4px 10px;border:1px solid #E8471E;font-family:var(--font-mono);font-size:9px;color:#E6E2DA;letter-spacing:0.04em;">LAST · ${gameTxt}</div>`;
-    }
-    if (faceId === "pvm") {
-      if (mini) {
-        return `<div style="width:88%;height:78%;border:1px solid rgba(232,155,45,0.58);padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);">
-          <div style="display:flex;justify-content:space-between;font-size:6.5px;color:#F3B24D;"><span>PVM-20M4U</span><span style="color:#FF6B5E;">● STBY</span></div>
-          <div style="text-align:center;font-size:15px;font-weight:800;color:#F3B24D;">${String(hDisp).padStart(2, "0")}:${mm}:${ss}</div>
-          <div style="text-align:center;font-size:6.5px;color:#D49334;">NTSC 4:3 · ${clock24h ? "24H" : ampm}</div>
-        </div>`;
-      }
-      return `<div class="dc-pvm-frame">
-        <div class="dc-pvm-top"><span>PVM-20M4U · ${dayStr}</span><span class="dc-pvm-stby">STBY</span></div>
-        <div style="text-align:center;">
-          <div class="dc-pvm-time">${String(hDisp).padStart(2, "0")}:${mm}:${ss}</div>
-          <div style="font-size:10px;color:#D49334;margin-top:4px;">NTSC 4:3 · ${clock24h ? "24H" : ampm}</div>
-        </div>
-        <div style="width:100%;font-size:9px;color:#EEEBE2;">LAST · ${gameTxt}</div>
-      </div>`;
-    }
-    if (faceId === "dmg") {
-      if (mini) {
-        return `<div style="width:88%;height:78%;border:1px solid rgba(125,147,82,0.6);padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);color:#AEC57A;">
-          <div style="font-size:6.5px;display:flex;align-items:center;gap:3px;"><span style="width:4px;height:4px;border-radius:50%;background:#E04434;"></span>BATT</div>
-          <div style="text-align:center;font-size:17px;font-weight:800;letter-spacing:0.12em;">${hh}:${mm}</div>
-          <div style="text-align:center;font-size:6.5px;">${dayStr}</div>
-        </div>`;
-      }
-      return `<div class="dc-dmg-frame">
-        <div style="width:100%;font-size:9px;display:flex;align-items:center;gap:5px;"><span style="width:6px;height:6px;border-radius:50%;background:#E04434;"></span>BATT</div>
-        <div style="text-align:center;">
-          <div style="font-size:44px;font-weight:800;letter-spacing:0.10em;color:#AEC57A;text-shadow:0 0 1px rgba(174,197,122,0.4);">${hh}:${mm}</div>
-          <div style="font-size:10px;margin-top:4px;">${ampm ? ampm + " · " : ""}${dayStr}</div>
-        </div>
-        <div style="font-size:9px;color:#B5CC82;">CART: ${gameTxt}</div>
-      </div>`;
-    }
-    if (faceId === "serif") {
-      if (mini) {
-        return `<div style="text-align:center;">
-          <div style="font-family:Georgia,serif;font-size:24px;font-weight:700;color:#F4F0E8;line-height:1;">${hh}:${mm}<span style="font-size:9px;color:#C2BDB2;margin-left:3px;">${ampm}</span></div>
-          <div style="width:52px;height:1px;background:rgba(156,151,141,0.55);margin:6px auto 4px;"></div>
-          <div style="font-size:6.5px;letter-spacing:0.12em;color:#D0CBC0;">${dayStr}</div>
-        </div>`;
-      }
-      return `<div style="text-align:center;">
-        <div style="font-family:Georgia,serif;font-size:62px;font-weight:700;color:#F4F0E8;line-height:1;">${hh}:${mm}<span style="font-size:16px;color:#C2BDB2;margin-left:8px;">${ampm}</span></div>
-        <div style="width:180px;height:1px;background:rgba(156,151,141,0.55);margin:14px auto 12px;"></div>
-        <div style="font-size:9.5px;letter-spacing:0.14em;color:#D0CBC0;">${dayStr}</div>
-        <div style="font-family:Georgia,serif;font-size:12px;color:#E8E4DC;margin-top:12px;">${g.title} · ${g.sysShort}</div>
-      </div>`;
-    }
-    if (faceId === "monolith") {
-      const bars = [34, 54, 76, 48, 92, 64, 84, 46, 32];
-      if (mini) {
-        return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-          <div style="font-size:18px;font-weight:800;color:#EAF4FF;line-height:1;">${hh}:${mm}</div>
-          <div style="display:flex;align-items:flex-end;gap:3px;height:24px;">
-            ${bars.map(h => `<span style="width:5px;height:${Math.round(h * 0.24)}px;background:linear-gradient(180deg,rgba(124,200,255,0.8),rgba(26,66,138,0.18));border-top:1px solid #7CC8FF;"></span>`).join("")}
-          </div>
-        </div>`;
-      }
-      return `<div style="display:flex;flex-direction:column;align-items:center;">
-        <div style="font-size:52px;font-weight:800;color:#EAF4FF;line-height:1;">${hh}:${mm}</div>
-        <div style="font-size:10px;color:#8FD0FF;margin-top:6px;">${ampm ? ampm + " · " : ""}${dayStr}</div>
-        <div class="dc-mono-towers">${bars.map(h => `<span class="dc-mono-col" style="height:${Math.round(h * 0.72)}px;"></span>`).join("")}</div>
-        <div style="font-size:10px;color:#DCEBFF;margin-top:12px;">${g.title} · ${g.sysShort}</div>
-      </div>`;
-    }
-    // Default: Split-Flap
-    const cArr = (hhCell + mm).split("");
-    if (mini) {
-      return `<div style="display:flex;align-items:center;gap:2.5px;">
-        ${cArr.slice(0, 2).map(ch => `<span style="width:16px;height:24px;border-radius:3px;background:linear-gradient(180deg,#17191E 0 49%,#000 49% 51%,#101216 51%);border:1px solid #343842;color:#F2F3F5;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${ch === " " ? "" : ch}</span>`).join("")}
-        <span style="color:#DFE3EA;font-weight:800;font-size:11px;">:</span>
-        ${cArr.slice(2, 4).map(ch => `<span style="width:16px;height:24px;border-radius:3px;background:linear-gradient(180deg,#17191E 0 49%,#000 49% 51%,#101216 51%);border:1px solid #343842;color:#F2F3F5;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${ch}</span>`).join("")}
-      </div>`;
-    }
-    return `<div class="dc-flap-row">
-      <div class="dc-flap-card">${cArr[0] === " " ? "" : cArr[0]}</div>
-      <div class="dc-flap-card">${cArr[1]}</div>
-      <div class="dc-flap-colon">:</div>
-      <div class="dc-flap-card">${cArr[2]}</div>
-      <div class="dc-flap-card">${cArr[3]}</div>
-    </div>
-    <div style="font-family:var(--font-mono);font-size:9.5px;color:#B5BAC4;margin-top:14px;">${ampm ? ampm + " · " : ""}${dayStr}</div>
-    <div style="margin-top:12px;padding:5px 12px;border-radius:5px;background:#121418;border:1px solid #3A3F4A;font-family:var(--font-mono);font-size:9px;color:#EBECEF;">GATE · ${gameTxt}</div>`;
+  function clockMinute(d) { return { h: d.getHours(), m: d.getMinutes() }; }
+
+  /** The canvas to draw on: the handheld's screen, or the clamshell's top one. */
+  function clockCanvas() {
+    const canvas = hwMode === "dual" ? document.querySelector("#dualTopCanvas .dc-face") : deskClockFace;
+    if (!canvas) return null;
+    const w = canvas.clientWidth * 2, h = canvas.clientHeight * 2;
+    if (!w || !h) return null;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    return canvas;
   }
 
-  function updateDualClockInPlace() {
-    if (hwMode !== "dual" || !deskClockOpen) return;
-    const topCanvas = document.getElementById("dualTopCanvas");
-    const botCanvas = document.getElementById("dualBotCanvas");
-    const faceHost = topCanvas ? topCanvas.querySelector(".dual-clock-face") : null;
-    const faceName = topCanvas ? topCanvas.querySelector("[data-dual-clk-name]") : null;
-    const standbyTime = botCanvas ? botCanvas.querySelector(".db-standby-time") : null;
-    const f = CLOCK_FACES[deskClockIdx] || CLOCK_FACES[0];
-    if (faceHost) {
-      faceHost.innerHTML = deskClockMarkup(f.id, false);
-      if (faceName) faceName.textContent = f.name;
-      if (standbyTime) {
-        const now = new Date();
-        const mins = String(now.getMinutes()).padStart(2, "0");
-        standbyTime.textContent = clock24h
-          ? `${String(now.getHours()).padStart(2, "0")}:${mins}`
-          : `${now.getHours() % 12 || 12}:${mins} ${now.getHours() >= 12 ? "PM" : "AM"}`;
-      }
-    } else {
-      renderDualClamshell();
+  function drawDeskClock() {
+    deskClockRaf = 0;
+    if (!deskClockOpen) return;
+    const canvas = clockCanvas(), t = performance.now(), f = CLOCK_FACES[deskClockIdx];
+    const still = REDUCED_MOTION();
+    const fade = still ? 1 : Math.min(1, (t - clockNightAt) / NIGHT_FADE_MS), to = clockNightOn ? 1 : 0;
+    clockNight = clockNightFrom + (to - clockNightFrom) * fade;
+    if (clockWas && (still || t - clockTurnAt >= KomaClock.CHANGE)) clockWas = null;
+    if (canvas) {
+      KomaClock.paint(canvas, { face: f.id, h: clockShown.h, m: clockShown.m, is24: clock24h, was: clockWas, since: t - clockTurnAt, night: clockNight, scene: clockScene });
     }
+    if (clockWas || fade < 1) deskClockRaf = requestAnimationFrame(drawDeskClock);
   }
 
   function renderDeskClock() {
-    if (!deskClockStage || !dcFaceLabel) return;
-    const f = CLOCK_FACES[deskClockIdx];
-    deskClockStage.innerHTML = deskClockMarkup(f.id, false);
-    dcFaceLabel.textContent = f.name;
-    const label = document.getElementById("clockFace");
-    if (label.textContent !== f.name) label.textContent = f.name;
-    updateDualClockInPlace();
-    if (clocksShowcaseEl) {
-      clocksShowcaseEl.querySelectorAll(".clock-card").forEach((c, i) => {
-        c.classList.toggle("active", deskClockOpen && i === deskClockIdx);
-        c.setAttribute("aria-pressed", String(deskClockOpen && i === deskClockIdx));
-      });
-    }
+    if (!deskClockOpen) return;
+    const now = clockMinute(new Date()), f = CLOCK_FACES[deskClockIdx];
+    if (now.h !== clockShown.h || now.m !== clockShown.m) { clockWas = clockShown; clockShown = now; clockTurnAt = performance.now(); }
+    document.querySelectorAll(".dc-face").forEach(c => c.setAttribute("aria-label", `${f.name} clock, ${dualClockString()}`));
+    renderClockNames();
+    const standby = document.querySelector("#dualBotCanvas .db-standby-time"), time = dualClockString();
+    if (standby && standby.textContent !== time) standby.textContent = time;
+    if (!deskClockRaf) deskClockRaf = requestAnimationFrame(drawDeskClock);
   }
 
-  function openDeskClock(faceIdx) {
-    if (typeof faceIdx === "number") deskClockIdx = (faceIdx + CLOCK_FACES.length) % CLOCK_FACES.length;
+  /** Show the minute that just ended, then turn to this one, so nobody has to wait a minute to see it move. */
+  function windBackClock() {
+    const now = new Date();
+    clockShown = clockMinute(new Date(now - 60000));
+    clockWas = null;
+    clearTimeout(windBackClock.timer);
+    clearInterval(deskClockTimer);
+    windBackClock.timer = setTimeout(() => {
+      renderDeskClock();
+      deskClockTimer = setInterval(renderDeskClock, 1000);
+    }, REDUCED_MOTION() ? 0 : 900);
+    if (!deskClockRaf) deskClockRaf = requestAnimationFrame(drawDeskClock);
+  }
+
+  function setClockNight(on) {
+    clockNightFrom = clockNight;
+    clockNightOn = on;
+    clockNightAt = performance.now();
+    document.querySelectorAll("#dcNightBtn, #clockNight, [data-dual-clk-night]").forEach(b => b.setAttribute("aria-pressed", String(on)));
+    renderDeskClock();
+    Synth.tick();
+  }
+
+  /** The controls step back once the pointer rests, as the small print does on the handheld. */
+  function wakeClockControls() {
+    const shell = document.getElementById("hardwareStage");
+    shell.classList.remove("dc-quiet");
+    clearTimeout(clockQuietTimer);
+    if (deskClockOpen) clockQuietTimer = setTimeout(() => shell.classList.add("dc-quiet"), 4000);
+  }
+  ["pointermove", "pointerdown", "keydown"].forEach(type =>
+    document.getElementById("hardwareStage").addEventListener(type, wakeClockControls, { passive: true }));
+
+  function openDeskClock() {
     closeModals(false, false);
     if (sysOpen) closeSystemView(false);
     deskClockOpen = true;
+    clockNight = clockNightFrom = clockNightOn ? 1 : 0;
+    clockNightAt = -Infinity;
+    clockScene = null;
+    const game = GAMES[index].id;
+    KomaClock.scene(`media/${game}-scene.webp`).then(scene => {
+      if (!deskClockOpen || GAMES[index].id !== game) return;
+      clockScene = scene;
+      if (!deskClockRaf) deskClockRaf = requestAnimationFrame(drawDeskClock);
+    });
     deskClockView.classList.add("open");
     updateClockButtonLabel();
     renderDualClamshell();
     deskClockView.setAttribute("aria-hidden", "false");
-    renderDeskClock();
-    if (deskClockTimer) clearInterval(deskClockTimer);
-    deskClockTimer = setInterval(renderDeskClock, 1000);
+    windBackClock();
+    renderClockNames();
+    wakeClockControls();
     Synth.confirm();
+  }
+
+  function renderClockNames() {
+    const name = CLOCK_FACES[deskClockIdx].name;
+    document.querySelectorAll("#dcFaceLabel, #clockFace, [data-dual-clk-name]").forEach(el => { if (el.textContent !== name) el.textContent = name; });
   }
 
   function closeDeskClock(playSound = true) {
     if (!deskClockOpen) return;
     deskClockOpen = false;
+    clearTimeout(windBackClock.timer);
+    clearInterval(deskClockTimer);
+    wakeClockControls();
     deskClockView.classList.remove("open");
     updateClockButtonLabel();
     renderDualClamshell();
     deskClockView.setAttribute("aria-hidden", "true");
-    if (deskClockTimer) { clearInterval(deskClockTimer); deskClockTimer = null; }
-    if (clocksShowcaseEl) {
-      if (clocksShowcaseEl) clocksShowcaseEl.querySelectorAll(".clock-card").forEach(c => {
-        c.classList.remove("active");
-        c.setAttribute("aria-pressed", "false");
-      });
-    }
     if (playSound) Synth.tick();
   }
 
   function stepDeskClock(dir) {
     deskClockIdx = (deskClockIdx + dir + CLOCK_FACES.length) % CLOCK_FACES.length;
-    renderDeskClock();
+    renderClockNames();
+    windBackClock();
+    wakeClockControls();
     Synth.tick();
   }
 
@@ -3347,6 +3243,8 @@
   document.getElementById("clockNext").addEventListener("click", () => stepDeskClock(1));
   document.getElementById("dcPrevBtn").addEventListener("click", () => stepDeskClock(-1));
   document.getElementById("dcNextBtn").addEventListener("click", () => stepDeskClock(1));
+  document.getElementById("clockNight").addEventListener("click", () => setClockNight(!clockNightOn));
+  document.getElementById("dcNightBtn").addEventListener("click", () => setClockNight(!clockNightOn));
   document.getElementById("dcExitBtn").addEventListener("click", () => closeDeskClock(true));
 
   function inkOnHex(hex) {
@@ -3642,7 +3540,7 @@
     const soundLabel = Synth.isEnabled() ? "Sound: On → Off" : "Sound: Off → On";
     const rows = [
       { label: `Skin → ${nextTheme.name}`, hint: "T", fn: () => { applyTheme(skinIdx + 1, true); closeModals(false); } },
-      { label: "OLED Desk Clock (6 faces)", hint: "C", fn: () => { openDeskClock(); } },
+      { label: "Sleep clock", hint: "C", fn: () => { openDeskClock(); } },
       { label: `Clock format: ${clock24h ? "24-hour" : "12-hour"}`, hint: clock24h ? "Switch to 12h" : "Switch to 24h", fn: () => { clock24h = !clock24h; updateClock(); Synth.confirm(); openPalette(true); } },
       { label: `Ambient cover glow: ${glowLabel()}`, hint: "Vivid / Subtle / Off", fn: () => { glowLevel = (glowLevel + 1) % 3; updateWash(); Synth.confirm(); openPalette(true); } },
       { label: flipped ? "Flip box back to cover" : "Flip focused box in 3D", hint: "L2", fn: () => { closeModals(false); toggleFlip(); } },
@@ -4198,8 +4096,8 @@
     const btn = document.getElementById("heroClockBtn");
     if (!btn) return;
     btn.innerHTML = deskClockOpen
-      ? 'Close Desk Clock <kbd class="kcap">C</kbd>'
-      : 'Desk Clock <kbd class="kcap">C</kbd>';
+      ? 'Close clock <kbd class="kcap">C</kbd>'
+      : 'Sleep clock <kbd class="kcap">C</kbd>';
     btn.setAttribute("aria-pressed", String(deskClockOpen));
   }
 
@@ -4481,17 +4379,24 @@
       const f = CLOCK_FACES[deskClockIdx] || CLOCK_FACES[0];
       topCanvas.innerHTML = `
         <div class="dual-top-clock">
-          <div class="dual-clock-face">${deskClockMarkup(f.id, false)}</div>
-          <div class="dual-clock-ctrl">
-            <button type="button" class="dc-btn" data-dual-clk-prev aria-label="Previous clock face">◀</button>
-            <span data-dual-clk-name>${f.name}</span>
-            <button type="button" class="dc-btn" data-dual-clk-next aria-label="Next clock face">▶</button>
-            <button type="button" class="dc-btn" data-dual-clk-exit>Exit</button>
+          <canvas class="dc-face" role="img"></canvas>
+          <div class="dc-controls">
+            <div>
+              <button type="button" class="dc-btn" data-dual-clk-prev aria-label="Previous clock face">◀</button>
+              <button type="button" class="dc-btn" data-dual-clk-next aria-label="Next clock face">▶</button>
+              <span data-dual-clk-name>${f.name}</span>
+            </div>
+            <div>
+              <button type="button" class="dc-btn" data-dual-clk-night aria-pressed="${clockNightOn}">After 22:00</button>
+              <button type="button" class="dc-btn" data-dual-clk-exit>Exit</button>
+            </div>
           </div>
         </div>
       `;
       topCanvas.querySelector("[data-dual-clk-prev]").addEventListener("click", () => stepDeskClock(-1));
       topCanvas.querySelector("[data-dual-clk-next]").addEventListener("click", () => stepDeskClock(1));
+      topCanvas.querySelector("[data-dual-clk-night]").addEventListener("click", () => setClockNight(!clockNightOn));
+      if (!deskClockRaf) deskClockRaf = requestAnimationFrame(drawDeskClock);
       topCanvas.querySelector("[data-dual-clk-exit]").addEventListener("click", () => closeDeskClock(true));
     } else {
       const total = GAMES.length;
@@ -4685,7 +4590,7 @@
         </div>
         <div class="db-util-grid">
           <button type="button" class="db-util-btn" data-db-clock>
-            <strong>OLED Desk Clock</strong><span>Pure #000 stand mode</span>
+            <strong>Sleep clock</strong><span>Your last game, as the time</span>
           </button>
           <button type="button" class="db-util-btn" data-db-swap>
             <strong>Confirm Buttons</strong><span>${dualSwapAB ? "Nintendo (B/A)" : "Xbox (A/B)"}</span>
