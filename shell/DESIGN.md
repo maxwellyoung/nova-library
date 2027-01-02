@@ -1,7 +1,7 @@
 # The back of the case
 
-**How Koma fits an Android handheld launcher into 244.5 KiB**
-[Maxwell Young](https://dev.maxwellyoung.info/) · [Try the browser demo](https://koma-launcher.vercel.app/) · [Download v0.2.7](https://github.com/maxwellyoung/nova-library/releases/tag/v0.2.7)
+**How Koma fits an Android handheld launcher into 256.5 KiB**
+[Maxwell Young](https://dev.maxwellyoung.info/) · [Try the browser demo](https://koma-launcher.vercel.app/) · [Download v0.2.8](https://github.com/maxwellyoung/nova-library/releases/tag/v0.2.8)
 
 A save file can put you back in the right room. It can’t tell you why you went there.
 
@@ -21,16 +21,22 @@ Drawing directly gives the launcher control over those details. It also means ta
 
 This boundary also makes the lookup testable. The matching code runs on an ordinary JVM, so [the test suite](test/LogicTests.java) can exercise filenames and directories without booting Android.
 
+## Telling the time through a game
+
+Left alone on a charger, Koma becomes a clock. [DeskClock.java](src/info/maxwellyoung/nova/DeskClock.java) uses the numerals as a window onto the last game you played. When the minute turns, the figures roll and the picture behind them stays still.
+
+Game frames are often dark, and a dark picture makes an unreadable clock. Koma trims the black bars, finds the busiest part of the frame, then lifts the shadows until every part of a numeral stands clear of black. Old consoles drew few pixels, so those scale by whole numbers and stay square. Box art is a last resort: cut into digits it turns to scraps of lettering, so only its colours are used.
+
 ## Where the bytes go
 
 The [build script](build.sh) compiles Java with javac, converts it to DEX with D8, packages resources with AAPT2, then aligns and signs the APK. No bundled box art or sound library ships in the app. [Synth.java](src/info/maxwellyoung/nova/Synth.java) generates short 24 kHz PCM buffers for button sounds.
 
-| Signed v0.2.7 APK | Bytes |
+| Signed v0.2.8 APK | Bytes |
 | --- | ---: |
-| Compressed classes.dex | 232,892 |
-| Android manifest, resources and icon entries | 3,160 |
-| Signature entries, signing block, alignment and ZIP overhead | 14,360 |
-| **Download** | **250,412** |
+| Compressed classes.dex | 248,068 |
+| Android manifest, resources and icon entries | 3,158 |
+| Signature entries, signing block, alignment and ZIP overhead | 11,474 |
+| **Download** | **262,700** |
 
 To check the breakdown, run `unzip -lv koma.apk` and `wc -c < koma.apk` on the release. The last row before the total is the file size minus the code and resource entries. A different SDK or signing configuration can change it.
 

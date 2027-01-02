@@ -91,10 +91,10 @@ public final class SetupHub {
             new String[] {"windows", "pc", "steam"}
         ));
         list.add(new Entry(
-            "droiddeck", "DroidDeck", "Droid-Deck", CAT_ECOSYSTEM,
+            "droiddeck", "DroidDeck", "droiddeck", CAT_ECOSYSTEM,
             "Native ARM64 Steam Big Picture, Proton & FEX for Android handhelds",
-            "https://github.com/Droid-Deck/DroidDeck/releases",
-            "https://github.com/Droid-Deck/DroidDeck",
+            "https://droid-deck.dev/download/",
+            "https://gitlab.com/droiddeck/DroidDeck",
             "^DroidDeck-[0-9.]+\\.apk$",
             new String[] {"com.droiddeck.launcher", "com.droiddeck.app", "dev.droiddeck.app"},
             new String[] {"windows", "pc", "steam"}

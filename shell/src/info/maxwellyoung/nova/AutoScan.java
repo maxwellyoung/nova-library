@@ -366,6 +366,7 @@ public final class AutoScan {
                 }
             }
         }
+        md.append(DroidDeck.entries(romRoots, isInstalled, vol -> new File("/storage/" + vol).isDirectory()));
         return Catalogue.parse(md.toString());
     }
 

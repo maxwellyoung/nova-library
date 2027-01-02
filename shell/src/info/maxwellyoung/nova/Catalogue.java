@@ -170,7 +170,24 @@ public final class Catalogue {
             }
         }
         List<Game> merged = new ArrayList<>(curated.games);
+        Map<String, Integer> byEdition = new java.util.HashMap<>();
+        for (int i = 0; i < merged.size(); i++) byEdition.put(merged.get(i).editionId(), i);
+        boolean overlaid = false;
         for (Game g : scanned.games) {
+            Integer at = DroidDeck.isRoute(g) ? byEdition.get(g.editionId()) : null;
+            if (at != null) {
+                // The same Steam game: keep the curated title, art and notes; take how and whether it starts from DroidDeck.
+                Game own = merged.get(at);
+                if (own.declaredLaunchable()) continue;
+                Game both = new Game();
+                both.title = own.title;
+                both.fields.putAll(own.fields);
+                for (String k : new String[] {"file", "launch", "x-launchable", "x-route-label", "x-droiddeck", "x-storage", "x-unavailable"})
+                    if (!g.get(k).isEmpty()) both.fields.put(k, g.get(k));
+                merged.set(at, both);
+                overlaid = true;
+                continue;
+            }
             String p = normalizeFileKey(g.file());
             int slash = p.lastIndexOf('/');
             String base = slash >= 0 ? p.substring(slash + 1) : p;
@@ -187,7 +204,7 @@ public final class Catalogue {
                 seenSysFile.add(sysFile);
             }
         }
-        if (merged.size() == curated.games.size()) return curated;
+        if (!overlaid && merged.size() == curated.games.size()) return curated;
         return new Catalogue(merged, curated.warnings);
     }
 
