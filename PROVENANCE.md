@@ -4,7 +4,9 @@
 
 Maxwell Young designed and built the standalone Android launcher in `shell/`. The APK contains no games, emulator binaries, BIOS files or showcase imagery. The original Nova theme and patches are documented below.
 
-The separate browser simulation in `showcase/` uses product photography, game covers and screen images for demonstration. These third-party assets and marks belong to their respective owners and are excluded from the source licence. The repository does not establish redistribution rights for those images. The preview is illustrative and does not run games.
+The separate browser simulation in `showcase/` uses product photography, game covers and screen images for demonstration. These third-party assets and marks belong to their respective owners and are excluded from the source licence. The repository does not establish redistribution rights for those images. The preview is illustrative and does not run games. The gameplay scenes behind its clock (`showcase/media/*-scene.webp`) come from `thumbnails.libretro.com`.
+
+The digits in `showcase/desk-clock.js` are outlines from Roboto, copyright The Roboto Project Authors, under the SIL Open Font License 1.1. The Android app draws with the font already on the device.
 
 ## Nova
 
