@@ -53,9 +53,10 @@ public final class Library {
             list.sort((a, b) -> a.displayTitle().compareToIgnoreCase(b.displayTitle()));
         apps.sort((a, b) -> a.displayTitle().compareToIgnoreCase(b.displayTitle()));
         systems.addAll(bySystem.keySet());
-        // Consoles with the most games first; Steam editions (no local routes) last.
+        // Consoles with the most games first. PC leads when DroidDeck can start it, and trails when nothing can.
+        final int pcSide = droidDeckInstalled ? -1 : 1;
         systems.sort((a, b) -> {
-            if (a.equals("pc") != b.equals("pc")) return a.equals("pc") ? 1 : -1;
+            if (a.equals("pc") != b.equals("pc")) return a.equals("pc") ? pcSide : -pcSide;
             return Integer.compare(bySystem.get(b).size(), bySystem.get(a).size());
         });
     }
@@ -86,6 +87,14 @@ public final class Library {
     public Catalogue catalogue() { return catalogue; }
     public File artDir() { return artDir; }
     public boolean droidDeckInstalled() { return droidDeck; }
+
+    /** Every game DroidDeck has installed, most recently played first, then by name. */
+    public List<Catalogue.Game> droidDeckGames() {
+        List<Catalogue.Game> out = new ArrayList<>();
+        for (Catalogue.Game g : games("pc")) if (DroidDeck.isRoute(g)) out.add(g);
+        out.sort((a, b) -> Long.compare(lastStarted(b.editionId()), lastStarted(a.editionId())));
+        return out;
+    }
     public List<String> systems() { return systems; }
     public List<Catalogue.Game> games(String system) { return bySystem.getOrDefault(system, Collections.emptyList()); }
     public List<Catalogue.Game> apps() { return apps; }

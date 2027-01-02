@@ -71,6 +71,9 @@ public final class Launcher {
         String launchCmd = (override != null && !override.launch.isEmpty()) ? override.launch : g.launch();
         String routeLbl = (override != null && !override.label.isEmpty()) ? override.label : g.routeLabel();
         boolean declared = (override != null && !override.launch.isEmpty()) || g.declaredLaunchable();
+        if (launchCmd.isEmpty() && DroidDeck.steamId(g.editionId()) > 0)
+            return new Readiness(false, installed(DroidDeck.PKG) ? "Not installed in DroidDeck" : "Needs DroidDeck", null);
+        if (!declared && !g.get("x-unavailable").isEmpty()) return new Readiness(false, g.get("x-unavailable"), null);
         if (!declared || launchCmd.isEmpty())
             return new Readiness(false, launchCmd.isEmpty() ? "No local launch route in the catalogue" : "The catalogue has not validated this route", null);
         final File file = g.file().isEmpty() ? null : new File(g.file());

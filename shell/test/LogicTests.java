@@ -3,6 +3,7 @@ import info.maxwellyoung.nova.AutoScan;
 import info.maxwellyoung.nova.Beaten;
 import info.maxwellyoung.nova.Catalogue;
 import info.maxwellyoung.nova.CrashGuard;
+import info.maxwellyoung.nova.DroidDeck;
 import info.maxwellyoung.nova.DualScreenMath;
 import info.maxwellyoung.nova.SelfUpdate;
 import info.maxwellyoung.nova.SetupHub;
@@ -589,18 +590,49 @@ public final class LogicTests {
         check(Prefs.cycleCurtainSec(45, 1) == 120, "curtain 45 -> 120");
         check(Prefs.cycleCurtainSec(120, 1) == 0, "curtain 120 -> off");
         check(Prefs.cycleCurtainSec(0, -1) == 120, "curtain reverse");
-        check(Prefs.clampCurtainFace(-1) == Prefs.FACE_AUTO && Prefs.clampCurtainFace(99) == Prefs.FACE_AUTO, "curtainFace clamps");
-        check(Prefs.cycleCurtainFace(Prefs.FACE_MONOLITH, 1) == Prefs.FACE_AUTO, "curtainFace wraps");
-        check(Prefs.stepConcreteFace(Prefs.FACE_MONOLITH, 1) == Prefs.FACE_FLAP
-            && Prefs.stepConcreteFace(Prefs.FACE_FLAP, -1) == Prefs.FACE_MONOLITH, "concrete clock face steps");
-        Prefs fp = new Prefs();
-        check(fp.effectiveFace("rams") == Prefs.FACE_BRAUN && fp.effectiveFace("pvm") == Prefs.FACE_PVM
-            && fp.effectiveFace("dmg") == Prefs.FACE_DMG && fp.effectiveFace("paper") == Prefs.FACE_SERIF
-            && fp.effectiveFace("midnight") == Prefs.FACE_MONOLITH && fp.effectiveFace("noir") == Prefs.FACE_FLAP,
-            "auto clock face follows active skin");
-        fp.curtainFace = Prefs.FACE_PVM;
-        check(fp.effectiveFace("dmg") == Prefs.FACE_PVM && Prefs.curtainFaceTagline(Prefs.FACE_PVM).length() > 10,
-            "explicit clock face overrides skin auto");
+        check(Prefs.clampCurtainFace(Prefs.FACE_FLAP) == Prefs.FACE_FLAP, "a saved Split-Flap choice survives");
+        for (int old : new int[] {-1, 0, 2, 3, 4, 5, 6, 7, 99})
+            check(Prefs.clampCurtainFace(old) == Prefs.FACE_FRAME, "saved clock face " + old + " becomes Last Frame");
+        check(Prefs.cycleCurtainFace(Prefs.FACE_FRAME) == Prefs.FACE_FLAP
+            && Prefs.cycleCurtainFace(Prefs.FACE_FLAP) == Prefs.FACE_FRAME, "clock faces swap");
+        check(new Prefs().curtainFace == Prefs.FACE_FRAME, "Last Frame is the default clock");
+        check(Prefs.clockNight(12 * 60) == 0f && Prefs.clockNight(21 * 60 + 30) == 0f, "clock is in day dress until 21:30");
+        check(Math.abs(Prefs.clockNight(21 * 60 + 45) - 0.5f) < 0.001f
+            && Math.abs(Prefs.clockNight(7 * 60 + 15) - 0.5f) < 0.001f, "clock fades at dusk and dawn");
+        check(Prefs.clockNight(22 * 60) == 1f && Prefs.clockNight(0) == 1f && Prefs.clockNight(6 * 60 + 59) == 1f
+            && Prefs.clockNight(7 * 60 + 30) == 0f, "clock is in night dress 22:00 to 07:00");
+        check(Prefs.clockBrightness(0.8f, 0f) == 0.8f && Prefs.clockBrightness(-1f, 0f) == -1f, "day clock leaves brightness alone");
+        check(Math.abs(Prefs.clockBrightness(0.8f, 1f) - Prefs.CLOCK_NIGHT_BRIGHTNESS) < 0.001f
+            && Prefs.clockBrightness(0.01f, 1f) <= 0.01f, "night clock dims, and never brightens");
+        check("08".equals(Prefs.clockLines(20, 7, false)[0]) && "07".equals(Prefs.clockLines(20, 7, false)[1])
+            && "12".equals(Prefs.clockLines(0, 0, false)[0]) && "00".equals(Prefs.clockLines(0, 0, true)[0]), "clock lines keep two digits");
+        check(java.util.Arrays.equals(Prefs.flapCards(21, 5, false), new String[] {"9", "05", "PM"})
+            && java.util.Arrays.equals(Prefs.flapCards(0, 30, false), new String[] {"12", "30", "AM"})
+            && java.util.Arrays.equals(Prefs.flapCards(9, 5, true), new String[] {"09", "05", ""}), "flap cards print what the leaves would");
+        int[] pic = new int[40 * 30];
+        check(Prefs.clockCrop(pic, 40, 30) == null, "an all-black frame is no clock picture");
+        java.util.Arrays.fill(pic, 240);
+        check(Prefs.clockCrop(pic, 40, 30) == null, "nor is an all-white one");
+        java.util.Arrays.fill(pic, 0);
+        for (int y = 5; y < 25; y++) for (int x = 4; x < 36; x++) pic[y * 40 + x] = 40 + (x < 20 ? 0 : (x * 31 + y * 17) % 200);
+        int[] crop = Prefs.clockCrop(pic, 40, 30);
+        check(crop != null && crop[0] == 4 && crop[1] == 5 && crop[2] == 36 && crop[3] == 25, "black bars are trimmed");
+        check(Prefs.clockFocus(pic, 40, crop, 16) >= 17, "the slice follows the action");
+        java.util.Arrays.fill(pic, 90);
+        check(Prefs.clockFocus(pic, 40, new int[] {0, 0, 40, 30}, 20) == 10, "and stays central when nothing stands out");
+        int[] hist = new int[256];
+        for (int i = 0; i < 60; i++) hist[i] = 100;
+        int[] tone = Prefs.clockTone(hist, 6000);
+        boolean rising = true;
+        for (int i = 1; i < 256; i++) rising &= tone[i] >= tone[i - 1];
+        check(rising && tone[0] >= 255 * Prefs.CLOCK_TONE_FLOOR - 1 && tone[30] > 105 && tone[255] <= 240, "a dark scene is lifted, in order, off black");
+        float[] lab = new float[3];
+        for (int rgb : new int[] {0xFF000000, 0xFFFFFFFF, 0xFFC9573A, 0xFF2040E0}) {
+            Prefs.toLab(rgb, lab);
+            check(Prefs.fromLab(lab[0], lab[1], lab[2], 0f) == rgb, "OKLab round trip " + Integer.toHexString(rgb));
+        }
+        check("Sat 2 January, PM  ·  81% charging  ·  SSX 3".equals(Prefs.clockReveal("Sat 2 January", "PM", 81, true, "SSX 3"))
+            && "Sat 2 January".equals(Prefs.clockReveal("Sat 2 January", "", -1, false, "")), "clock reveal leaves out what it doesn't know");
         check("CART".equals(Prefs.mediaPrefix("snes")) && "DISC".equals(Prefs.mediaPrefix("ps2"))
             && "DISC".equals(Prefs.mediaPrefix("xbox")) && "LAST".equals(Prefs.mediaPrefix("arcade")),
             "truthful media prefix per console");
@@ -609,13 +641,7 @@ public final class LogicTests {
             "archive prefix never emits LAST on box backs");
         // Verify all pure-#000 OLED Desk Clock text tokens (including effective alpha on black) clear WCAG AA >= 4.5:1
         int[][] clockPairs = {
-            {Prefs.CLOCK_FLAP_INK, 255}, {Prefs.CLOCK_FLAP_META, 240},
-            {Prefs.CLOCK_BRAUN_INK, 240}, {Prefs.CLOCK_BRAUN_META, 195},
-            {Prefs.CLOCK_PVM_INK, 255}, {Prefs.CLOCK_PVM_STBY, 255},
-            {Prefs.CLOCK_DMG_INK, 240},
-            {Prefs.CLOCK_SERIF_INK, 240}, {Prefs.CLOCK_SERIF_META, 195},
-            {Prefs.CLOCK_MONOLITH_INK, 255}, {Prefs.CLOCK_MONOLITH_META, 240},
-            {Prefs.CLOCK_WAKE_INK, 198}
+            {Prefs.CLOCK_INK, 255}, {Prefs.CLOCK_META, 255}, {Prefs.CLOCK_EMBER_INK, 255}
         };
         for (int ci = 0; ci < clockPairs.length; ci++) {
             int col = clockPairs[ci][0];
@@ -950,6 +976,46 @@ public final class LogicTests {
         check(mergedCat.games.size() == 3, "Catalogue.merge deduplicates /sdcard vs /storage/emulated/0 and appends new ROMs");
         check("auto:psx:poli".equals(mergedCat.games.get(2).editionId()) && !mergedCat.games.get(2).home(),
             "Catalogue.merge appends new ROM without hijacking curated Home shelf");
+
+        // DroidDeck: only games in its own inventory are offered, and they light up matching curated Steam entries
+        File ddRoot = Files.createTempDirectory("nova-droiddeck").toFile();
+        File ddDir = new File(ddRoot, "ROMs/droiddeck"), gnDir = new File(ddRoot, "ROMs/steam");
+        check(ddDir.mkdirs() && gnDir.mkdirs(), "DroidDeck fixture folders");
+        for (String[] f : new String[][] {{"Portal 2.steam", "620"}, {"Hitman_ Blood Money.steam", "6860"}, {"Hades.epic", "18446744073709551615"}, {"Stray.steam", "1332010"}})
+            Files.write(new File(ddDir, f[0]).toPath(), f[1].getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(gnDir, "Celeste.steam").toPath(), "504230".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(ddDir, ".droiddeck-sync.json").toPath(), ("{\"format\":\"droiddeck-game-files-v1\",\"games\":{"
+            + "\"Portal 2.steam\":\"620\",\"Hitman_ Blood Money.steam\":\"6860\",\"Hades.epic\":\"18446744073709551615\",\"Gone.steam\":\"70\"},"
+            + "\"libraries\":{\"Portal 2.steam\":\"/storage/399A-C000/DroidDeck\",\"Hitman_ Blood Money.steam\":\"/storage/0000-0000/DroidDeck\"}}")
+            .getBytes(StandardCharsets.UTF_8));
+        List<File> ddRoms = Arrays.asList(new File(ddRoot, "ROMs"));
+        check(DroidDeck.entries(ddRoms, none -> false, any -> true).isEmpty(), "no DroidDeck, no DroidDeck games");
+        Catalogue dd = Catalogue.parse(DroidDeck.entries(ddRoms, DroidDeck.PKG::equals, "399A-C000"::equals));
+        check(dd.games.size() == 3, "only inventoried files that exist are listed (not Stray, Gone or GameNative's Celeste)");
+        Map<String, Catalogue.Game> ddBy = new java.util.HashMap<>();
+        for (Catalogue.Game g : dd.games) ddBy.put(g.editionId(), g);
+        Catalogue.Game portal = ddBy.get("steam:620"), hitman = ddBy.get("steam:6860"), hades = ddBy.get("droiddeck:18446744073709551615");
+        check(portal != null && portal.declaredLaunchable() && "microSD".equals(portal.get("x-storage")), "a game on the inserted card is ready");
+        check(hitman != null && !hitman.declaredLaunchable() && hitman.get("x-unavailable").contains("microSD")
+            && "Hitman: Blood Money".equals(hitman.title), "a game on a missing card says so");
+        LaunchSpec ddSpec = LaunchSpec.parse(hades.launch());
+        check(ddSpec.ok() && "com.droiddeck.launcher.FrontEndActivity".equals(ddSpec.className())
+            && "com.droiddeck.launcher.LAUNCH_GAME".equals(ddSpec.action) && "EPIC".equals(ddSpec.extras.get("game_source"))
+            && "18446744073709551615".equals(ddSpec.extras.get("app_id")), "DroidDeck launch follows its documented intent");
+        Catalogue ddMerged = Catalogue.merge(Catalogue.parse("game: Portal 2 (curated)\nfile: catalog/steam-620.catalog\nx-edition-id: steam:620\n"
+            + "x-system-id: pc\nx-launchable: false\nx-route-label: Nova route not configured\nassets.boxFront: art/steam-620.jpg\n\n"), dd);
+        Catalogue.Game both = ddMerged.games.get(0);
+        check(ddMerged.games.size() == 3 && both.declaredLaunchable() && both.title.equals("Portal 2 (curated)")
+            && both.boxArt().equals("art/steam-620.jpg") && both.routeLabel().equals("DroidDeck") && both.file().endsWith("Portal 2.steam"),
+            "an installed Steam game lights up its curated entry, keeping its art");
+        Files.write(new File(ddDir, ".droiddeck-sync.json").toPath(), "{\"format\":".getBytes(StandardCharsets.UTF_8));
+        check(DroidDeck.entries(ddRoms, DroidDeck.PKG::equals, any -> true).isEmpty(), "a half-written inventory is skipped, not fatal");
+        check(DroidDeck.volumeOf("/storage/emulated/0/Games").isEmpty() && DroidDeck.volumeOf("/data/user/0/x").isEmpty()
+            && "399A-C000".equals(DroidDeck.volumeOf("/mnt/media_rw/399A-C000/Steam")), "internal and card paths are told apart");
+        check(ArtFetcher.canFetch(portal) && ArtFetcher.targetFile(new File("/b"), portal).getName().equals("Portal 2.jpg")
+            && ArtFetcher.steamCoverUrls(620).get(0).contains("/620/library_600x900"), "Steam covers come from Steam");
+        check(ArtFetcher.sceneUrls(portal).get(0).endsWith("/620/library_hero.jpg")
+            && ArtFetcher.sceneFile(new File("/b"), portal).getName().equals("Portal 2.scene.jpg"), "a PC game's scene is its Steam banner");
 
         // AutoScan deduplicates case-equivalent ROM roots (ROMs vs Roms on case-insensitive Android FUSE/exFAT)
         File dupRoot = Files.createTempDirectory("nova-autoscan-dedupe").toFile();

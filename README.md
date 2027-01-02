@@ -25,7 +25,7 @@ Use **R2 → Check for updates**, or import [the Obtainium configuration](obtain
 
 ## Privacy and feedback
 
-Storage access lets Koma find games, artwork and previews. Package visibility lets it identify installed apps. Artwork lookup sends game names to Libretro’s thumbnail service when requested. Update checks contact GitHub. Koma has no ads or analytics.
+Storage access lets Koma find games, artwork and previews. Package visibility lets it identify installed apps. Artwork lookup sends game names to Libretro’s thumbnail service, or Steam app numbers to Steam’s image server, and only when you ask for it. Update checks contact GitHub. Koma has no ads or analytics.
 
 For bug reports, include the device, Android and Koma versions, emulator, steps, and what happened. Remove personal file paths and account details. Please keep games, BIOS files and saves out of reports.
 

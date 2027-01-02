@@ -95,12 +95,15 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
             if (Intent.ACTION_TIME_TICK.equals(act)) {
                 syncEffectiveTheme(true);
                 view.invalidate(); // the header clock
+            } else if (Intent.ACTION_TIME_CHANGED.equals(act) || Intent.ACTION_TIMEZONE_CHANGED.equals(act)) {
+                syncEffectiveTheme(true);
+                view.onTimeChanged();
             } else if (Intent.ACTION_POWER_CONNECTED.equals(act)) {
                 if (prefs.dockClock && view != null && !view.isCurtainActive()) {
                     view.enterDeskClock();
                 }
             } else if (Intent.ACTION_POWER_DISCONNECTED.equals(act)) {
-                if (prefs.dockClock && view != null && view.isDeskClockBrowse()) {
+                if (prefs.dockClock && view != null && view.isDeskClock()) {
                     view.wake();
                 }
             } else {
@@ -125,11 +128,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
     private final GamepadInput gamepad = new GamepadInput(new GamepadInput.Sink() {
         @Override public void onMove(int dx, int dy) {
             if (view == null) return;
-            if (view.isCurtainActive()) {
-                if (view.isDeskClockBrowse() && dy == 0 && dx != 0) view.stepCurtainFace(dx);
-                else view.wake();
-                return;
-            }
+            if (view.clockPress(dy == 0 ? dx : 0, false)) return;
             view.wake();
             view.move(dx, dy);
         }
@@ -152,22 +151,21 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
         @Override public void onFlip() {
             if (view == null) return;
-            if (view.isCurtainActive()) { view.wake(); return; }
+            if (view.clockPress(0, false)) return;
             view.wake();
             view.toggleFlip();
         }
         @Override public void onFlipPeek(float fraction) {
             if (view == null) return;
             if (view.isCurtainActive()) {
-                if (fraction > 0.25f) view.wake();
-                return;
+                return; // the full pull arrives as onFlip
             }
             if (fraction > 0.02f) view.wake();
             view.setFlipPeek(fraction);
         }
         @Override public void onPalette() {
             if (view == null) return;
-            if (view.isCurtainActive()) { view.wake(); return; }
+            if (view.clockPress(0, false)) return;
             view.wake();
             view.togglePalette();
         }
@@ -207,7 +205,7 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         prefs.gyroEnabled = sp.getBoolean("gyro_enabled", true);
         prefs.ambientGlow = Prefs.clampAmbientGlow(sp.getInt("ambient_glow", Prefs.GLOW_VIVID));
         prefs.curtainSec = Prefs.normalizeCurtainSec(sp.getInt("curtain_sec", 45));
-        prefs.curtainFace = Prefs.clampCurtainFace(sp.getInt("curtain_face", Prefs.FACE_AUTO));
+        prefs.curtainFace = Prefs.clampCurtainFace(sp.getInt("curtain_face", Prefs.FACE_FRAME));
         prefs.dockClock = sp.getBoolean("dock_clock", false);
         prefs.showBatteryPct = sp.getBoolean("show_battery_pct", true);
         prefs.brightnessPct = Prefs.clampBrightnessPct(sp.getInt("brightness_pct", 0));
@@ -328,8 +326,21 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         syncDualScreen();
     }
 
+    private float clockNight;
+
+    @Override public void onClock(boolean showing, boolean keepOn, float night) {
+        if (keepOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        clockNight = showing ? night : 0f;
+        applyWindowBrightness();
+    }
+
     private void applyWindowBrightness() {
-        float target = prefs.brightnessFloat();
+        float usual = prefs.brightnessFloat();
+        if (clockNight > 0f && usual < 0f)
+            usual = android.provider.Settings.System.getInt(getContentResolver(),
+                android.provider.Settings.System.SCREEN_BRIGHTNESS, 128) / 255f;
+        float target = Prefs.clockBrightness(usual, clockNight);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         if (lp.screenBrightness != target) {
             lp.screenBrightness = target;
@@ -389,6 +400,8 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         applyWindowBrightness();
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_TIME_TICK);
+        f.addAction(Intent.ACTION_TIME_CHANGED);
+        f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         f.addAction(Intent.ACTION_POWER_CONNECTED);
         f.addAction(Intent.ACTION_POWER_DISCONNECTED);
         battery(registerReceiver(power, f));
@@ -892,6 +905,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         return new File(Environment.getExternalStorageDirectory(), "Nova/boxart");
     }
 
+    @Override public List<DroidDeck.Volume> volumes() {
+        List<DroidDeck.Volume> out = new ArrayList<>();
+        File ext = Environment.getExternalStorageDirectory();
+        for (File root : AutoScan.discoverStorageRoots(ext, new File("/storage")))
+            out.add(new DroidDeck.Volume(root.equals(ext) ? "Internal" : "microSD", root.getUsableSpace(), root.getTotalSpace()));
+        return out;
+    }
+
     @Override public boolean isFetchingArt() {
         return artFetchRunning.get();
     }
@@ -929,8 +950,14 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
                         });
                     }
                 }, artFetchCancel);
+                // The sleep clock shows the last game played, so played games also get a scene.
+                for (Catalogue.Game g : snapshot) {
+                    if (artFetchCancel.get()) break;
+                    if (library != null && library.history().starts(g.editionId()) > 0) ArtFetcher.fetchScene(dstRoot, g);
+                }
                 ui.post(() -> {
                     if (view != null) {
+                        view.refreshClockPicture();
                         if (res.fetched > 0) view.clearArtCache();
                         if (res.total == 0) view.say("All covers already present (" + res.skipped + ")");
                         else if (res.cancelled) view.say("Stopped · " + res.fetched + " fetched");
@@ -1308,22 +1335,10 @@ public final class MainActivity extends Activity implements NovaView.Host, Senso
         }
         long now = SystemClock.uptimeMillis();
         if (view != null && view.isCurtainActive()) {
-            if (view.isDeskClockBrowse()) {
-                if (code == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    if (e.getRepeatCount() == 0) view.stepCurtainFace(-1);
-                    return true;
-                }
-                if (code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    if (e.getRepeatCount() == 0) view.stepCurtainFace(1);
-                    return true;
-                }
-                if (code == KeyEvent.KEYCODE_BUTTON_A || code == KeyEvent.KEYCODE_DPAD_CENTER
-                        || code == KeyEvent.KEYCODE_ENTER) {
-                    if (e.getRepeatCount() == 0) view.commitCurtainFace();
-                    return true;
-                }
+            if (e.getRepeatCount() == 0) {
+                int dx = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
+                view.clockPress(dx, code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BACK);
             }
-            view.wake();
             return true;
         }
         if (view != null) view.wake();

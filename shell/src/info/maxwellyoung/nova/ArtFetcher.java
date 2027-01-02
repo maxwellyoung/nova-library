@@ -169,6 +169,59 @@ public final class ArtFetcher {
         return urls;
     }
 
+    /** Whether Koma knows a public source of covers for this game. */
+    public static boolean canFetch(Catalogue.Game g) {
+        return g != null && !g.isApp() && (DroidDeck.steamId(g.editionId()) > 0 || libretroRepo(g.systemId()) != null);
+    }
+
+    /** Steam's own portrait covers, sharpest first. */
+    public static List<String> steamCoverUrls(long appId) {
+        List<String> urls = new ArrayList<>();
+        for (String name : new String[] {"library_600x900_2x.jpg", "library_600x900.jpg"})
+            urls.add("https://cdn.cloudflare.steamstatic.com/steam/apps/" + appId + "/" + name);
+        return urls;
+    }
+
+    /**
+     * A picture of the game itself, for the sleep clock: Steam's text-free banner, or a Libretro gameplay shot.
+     * Same names as the covers, different folder.
+     */
+    public static List<String> sceneUrls(Catalogue.Game g) {
+        List<String> urls = new ArrayList<>();
+        long steam = DroidDeck.steamId(g.editionId());
+        if (steam > 0) {
+            urls.add("https://cdn.cloudflare.steamstatic.com/steam/apps/" + steam + "/library_hero.jpg");
+            return urls;
+        }
+        for (String u : candidateUrls(g.systemId(), g.setTitle(), g.file().isEmpty() ? "" : LastFrame.basename(g.file())))
+            urls.add(u.replace("/Named_Boxarts/", "/Named_Snaps/"));
+        return urls;
+    }
+
+    /** Where the scene sits: beside the cover, as name.scene.jpg or name.scene.png. */
+    public static File sceneFile(File boxartRoot, Catalogue.Game g) {
+        File cover = targetFile(boxartRoot, g);
+        if (cover == null) return null;
+        String n = cover.getName();
+        int dot = n.lastIndexOf('.');
+        return new File(cover.getParentFile(), n.substring(0, dot) + ".scene" + n.substring(dot));
+    }
+
+    public static boolean fetchScene(File boxartRoot, Catalogue.Game g) {
+        File dst = g == null || g.isApp() ? null : sceneFile(boxartRoot, g);
+        if (dst == null) return false;
+        if (dst.isFile() && dst.length() > 64) return true;
+        for (String u : sceneUrls(g)) {
+            byte[] d = download(u);
+            if ((isJpegBytes(d) || isPngBytes(d)) && writeAtomic(dst, d)) return true;
+        }
+        return false;
+    }
+
+    static boolean isJpegBytes(byte[] d) {
+        return d != null && d.length >= 24 && (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xD8 && (d[2] & 0xFF) == 0xFF;
+    }
+
     /** Deterministic local cache filename under <boxartRoot>/<sysId>/<safeName>.png. */
     public static File targetFile(File boxartRoot, Catalogue.Game g) {
         if (boxartRoot == null || g == null) return null;
@@ -178,7 +231,8 @@ public final class ArtFetcher {
         String safe = sanitizeFilename(base);
         if (safe.isEmpty()) safe = sanitizeFilename(g.noteKey());
         if (safe.isEmpty()) return null;
-        return new File(new File(boxartRoot, sys.toLowerCase(Locale.ROOT)), safe + ".png");
+        String ext = DroidDeck.steamId(g.editionId()) > 0 ? ".jpg" : ".png";
+        return new File(new File(boxartRoot, sys.toLowerCase(Locale.ROOT)), safe + ext);
     }
 
     /** Returns an existing cached PNG if previously fetched for this game, else null. */
@@ -207,10 +261,18 @@ public final class ArtFetcher {
         if (dst == null) return false;
         if (dst.isFile() && dst.length() > 64) return true;
 
+        long steam = DroidDeck.steamId(g.editionId());
+        if (steam > 0) {
+            for (String u : steamCoverUrls(steam)) {
+                byte[] jpg = download(u);
+                if (isJpegBytes(jpg) && writeAtomic(dst, jpg)) return true;
+            }
+            return false;
+        }
         String romBase = !g.file().isEmpty() ? LastFrame.basename(g.file()) : "";
         List<String> urls = candidateUrls(g.systemId(), g.setTitle(), romBase);
         for (String u : urls) {
-            byte[] png = downloadPng(u);
+            byte[] png = download(u);
             if (isPngBytes(png)) {
                 if (writeAtomic(dst, png)) return true;
             }
@@ -257,7 +319,7 @@ public final class ArtFetcher {
         return f.isFile() && f.length() > 64;
     }
 
-    private static byte[] downloadPng(String urlStr) {
+    private static byte[] download(String urlStr) {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(urlStr);
